@@ -91,3 +91,5 @@ python scripts/benchmark_roleplay.py --out runs/eval_v2
 ## 交给下游修复
 
 [Repair Handoff](docs/REPAIR_HANDOFF.md)：导出局部几何、实测保留区、修复候选、原网格接缝和文字假说。自带 CPU 预览与几何检查，不修改原始 Mesh。[取证 Agent 实验](docs/EVIDENCE_AGENT.md)提供原生 Mesh 反证、复查预算对照和近期工作分析。[正反面去重](docs/OPPOSITE_SURFACE.md)说明开放 Mesh 的原生面判别和真实元谧墓志试验。[真实碑文逐字评分](docs/YUANMI_READING_EVAL.md)区分字位定位、确切识读和留空。
+
+[亚毫米刻槽标定](docs/RELIEF_CALIBRATION.md)：区分原始网格未采到的几何与渲染漏采；含真实激光扫描 CPU 测试，不作为修复授权。

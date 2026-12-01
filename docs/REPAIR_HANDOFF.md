@@ -69,3 +69,5 @@ Flash-only 的新合成 Mesh（seed 231667，4×4，grid 480，曲面，有独�
       --handoff-audit --out yuanmi-handoff-audit.json
 
 此回放不调用模型。该样本没有损伤任务，不能用来验证修复准确率或授权任何修改。
+
+笔画曲面的接入另见[亚毫米证据标定](RELIEF_CALIBRATION.md)：原始网格未采到的沟槽不能靠放大补回，本节的几何门不授权刻写笔画。

@@ -1,0 +1,170 @@
+{
+  "schema": "stele3d-native-relief-smoke-v1",
+  "scope": "texture-off export fidelity; no transect correspondence, physical calibration, carving or damage labels",
+  "source_sha256": "0b73fda901a525d839e6aef36252dc3d6f5838aed8c046a5cf1d1a14ee7f3c56",
+  "unit": "model_unit",
+  "source_vertices": 5855260,
+  "source_faces": 8565477,
+  "source_parts": 90,
+  "probe_rect_canonical": [
+    -72.8793310546875,
+    -72.8793310546875,
+    72.8793310546875,
+    72.8793310546875
+  ],
+  "levels": [
+    {
+      "resolution": 81,
+      "camera": {
+        "panel": "top",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "up": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "window": [
+          -72.8793310546875,
+          -72.8793310546875,
+          72.8793310546875,
+          72.8793310546875
+        ],
+        "width": 81,
+        "height": 81
+      },
+      "pitch": [
+        1.7994896556712963,
+        1.7994896556712963
+      ],
+      "hits": 6561,
+      "unique_source_faces": 6561,
+      "barycentric_max_residual_model_units": 4.107324232445687e-06,
+      "raw_sha256": "c33167e953ce474d63204a2b8269c8d4898c186da4c67e31fb87499e4004db4c",
+      "images_sha256": {
+        "relief_local": "ee858eb984f9604d0c7f9a08c8a74f196ed17b174c945ebca11bae2d13ef8e09",
+        "raking_light": "018cb3566e20c665d46199de29a6a71a7a8f5a06306d0a210e64b6a03787d8df",
+        "validity": "695cc9ab8e4f1560d190b3aba3fcca2d74d33c73cff66d9affe28202d22256db"
+      }
+    },
+    {
+      "resolution": 243,
+      "camera": {
+        "panel": "top",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "up": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "window": [
+          -72.8793310546875,
+          -72.8793310546875,
+          72.8793310546875,
+          72.8793310546875
+        ],
+        "width": 243,
+        "height": 243
+      },
+      "pitch": [
+        0.5998298852237655,
+        0.5998298852237655
+      ],
+      "hits": 59046,
+      "unique_source_faces": 40351,
+      "barycentric_max_residual_model_units": 4.774083840107573e-06,
+      "raw_sha256": "bee0a8bdab789d56a9626a724b078b072030cb13c2d88c34f00cb4493570a7a9",
+      "images_sha256": {
+        "relief_local": "fa4a2dfe5caf62c61ca44fd2060a9ddf5d9e819463b6917c61a4e30d91df034e",
+        "raking_light": "dbd1acc84b862c4432f36770cbf4cfb9b5284b8024f0ccba3ba1506e1f51cb93",
+        "validity": "afde2a75c367bd7eb471d592429c2b4c18aba33ebfe5aadca559f6cd75131d27"
+      },
+      "nested": {
+        "hit_state_agreement": 1.0,
+        "common_hits": 6561,
+        "common_hit_same_face_fraction": 1.0,
+        "common_hit_max_abs_depth_delta_model_units": 7.105427357601002e-14
+      }
+    },
+    {
+      "resolution": 729,
+      "camera": {
+        "panel": "top",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "up": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "window": [
+          -72.8793310546875,
+          -72.8793310546875,
+          72.8793310546875,
+          72.8793310546875
+        ],
+        "width": 729,
+        "height": 729
+      },
+      "pitch": [
+        0.19994329507458847,
+        0.19994329507458847
+      ],
+      "hits": 531418,
+      "unique_source_faces": 43321,
+      "barycentric_max_residual_model_units": 4.7977910377673174e-06,
+      "raw_sha256": "d712816dbc980a62ac3d794c1136a207c3e29deb5dcb99c7122ddb0d1319e811",
+      "images_sha256": {
+        "relief_local": "f3557544b4e510f482fbd3d8d96c0c7e87f25d94cb329151ffbe9a238773f13f",
+        "raking_light": "1bc8a85c8d6ddea57209a5d78350d036b0be91a11e153d062b5dd6b1eedf9e25",
+        "validity": "7c66ba919ec3f93c33f5550a5f9595232508a4484c51ddb8ba665ee0d761a6e7"
+      },
+      "nested": {
+        "hit_state_agreement": 1.0,
+        "common_hits": 59046,
+        "common_hit_same_face_fraction": 1.0,
+        "common_hit_max_abs_depth_delta_model_units": 1.7763568394002505e-13
+      }
+    }
+  ]
+}
