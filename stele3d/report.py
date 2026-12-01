@@ -18,7 +18,7 @@ def public_report(mesh,s,trace):
     report={**mesh.manifest(),"completion_status":s["status"],"layout":s["layout"],
              "contract":s["contract"],"glyphs":ordered_glyphs(s),
              "regions":list(s["regions"].values()),"evidence":list(s["views"].values()),
-             "damage_candidates":list(s.get("damage",{}).values()),"source_documents":list(s["docs"].values()),"profiles":list(s["profiles"].values()),"groove_measurements":list(s.get("grooves",{}).values()),
+             "damage_candidates":list(s.get("damage",{}).values()),"reviews":list(s.get("reviews",{}).values()),"source_documents":list(s["docs"].values()),"profiles":list(s["profiles"].values()),"groove_measurements":list(s.get("grooves",{}).values()),
              "stats":{"steps":s["steps"],"images_sent":s["images_sent"],"pixels_sent":s["pixels_sent"],
                       "usage":s["usage"],"elapsed_seconds":s["elapsed"],
                       "invalid_or_repeated":sum("error" in a["result"] for a in trace)}}
@@ -49,6 +49,9 @@ def html_report(report,trace):
     for a in report.get("damage_candidates",[]):
         damage.append(f'<tr><td>{H(a["id"])}</td><td>{H(a["damage_status"])}</td><td>{H(a["panel"])}</td>'
                       f'<td>{H(", ".join(a["evidence_ids"]))}</td><td>{H(a["note"])}</td></tr>')
+    reviews=[]
+    for r in report.get("reviews",[]):
+        reviews.append(f'<li>{H(r["id"])} · {H(r["status"])} · {H(r["question"])} · {H(r.get("note",""))}</li>')
     log=[]
     for e in trace:
         tool=(e.get("action") or {}).get("tool","invalid") if isinstance(e.get("action"),dict) else "invalid"
@@ -61,7 +64,7 @@ td,th{padding:6px 12px;border-bottom:1px solid #666;text-align:left}pre{white-sp
         f'<p>已分类区域 {report["coverage"]["classified"]}/{report["coverage"]["required"]}，未读区域 {len(report["unresolved_regions"])}。已调查不等于可识读。</p>'
         f'<p><a href="survey.json">调查 JSON</a> · <a href="trace.jsonl">逐次动作</a></p>'
         '<h2>逐字记录</h2><table><tr><th>ID</th><th>实读</th><th>推断候选</th><th>类别</th><th>损伤候选</th><th>证据</th></tr>'+
-        "".join(records)+'</table><h2>独立损伤候选</h2><table><tr><th>ID</th><th>类别</th><th>面</th><th>证据</th><th>备注</th></tr>'+''.join(damage)+'</table><h2>原网格的观测</h2><div class="gallery">'+''.join(assets)+
+        "".join(records)+'</table><h2>独立损伤候选</h2><table><tr><th>ID</th><th>类别</th><th>面</th><th>证据</th><th>备注</th></tr>'+''.join(damage)+'</table><h2>待复查与已复查</h2><ul>'+''.join(reviews)+'</ul><h2>原网格的观测</h2><div class="gallery">'+''.join(assets)+
         '</div><h2>调用回放</h2>'+''.join(log)+'</html>')
 
 

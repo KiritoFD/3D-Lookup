@@ -9,10 +9,11 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 CHARS="天地玄黃宇宙洪荒日月盈昃辰宿列張寒來暑往秋收冬藏閏餘成歲律呂調陽雲騰致雨露結為霜金生麗水玉出崑岡劍號巨闕珠稱夜光果珍李柰菜重芥薑海鹹河淡鱗潛羽翔龍師火帝鳥官人皇始制文字乃服衣裳推位讓國有虞陶唐吊民伐罪周發殷湯坐朝問道垂拱平章愛育黎首臣伏戎羌遐邇壹體率賓歸王"
 
 
-def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65,challenge=False):
+def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65,challenge=False,erased=0):
     import trimesh
     if not (1<=rows<=16 and 1<=cols<=16 and 64<=grid<=1536 and .05<=depth<=5):
         raise ValueError("invalid synthetic dimensions/depth")
+    if type(erased) is not int or not 0<=erased<=min(rows*cols//4,6): raise ValueError("Invalid erased slot count")
     out,gt_dir=Path(out),Path(gt_dir)
     if gt_dir.resolve()==out.resolve() or gt_dir.resolve().is_relative_to(out.resolve()):
         raise ValueError("GT directory must be separate from input directory")
@@ -57,6 +58,19 @@ def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65,challenge=Fals
         elif label==3: z[m]=np.minimum(base[m]+.06,z[m]+depth*.72)
     crack=(np.abs(R[1]-W*.48-.13*(R[0]-H*.5)-2*np.sin(R[0]*.06))<1.1)&(R[0]>H*.21)&(R[0]<H*.61)
     damage[crack]=5; z[crack]-=depth*1.2
+    if erased:
+        # Independent random stream; targets and text are not put in mesh metadata.
+        slots=np.random.default_rng(seed+81371).choice(len(glyphs),erased,replace=False)
+        for idx in slots:
+            rec=glyphs[int(idx)]
+            x0,y0,x1,y1=rec["world_rect"]
+            slot=(xx>=x0)&(xx<=x1)&(yy>=y0)&(yy<=y1)
+            # Remove the original incision signal while preserving any unrelated
+            # damage overlay such as an intersecting crack. Erasures score separately.
+            add=slot & ~np.isin(damage,[2,3,4])
+            z[add]+=groove[add] * np.where(damage[add]==1,.05 if challenge else .17,1.)
+            z[slot & (damage==3)]=base[slot & (damage==3)]+.06
+            rec["observability"]="fully_erased"
     v=np.arange(W*H,dtype=np.int32).reshape(H,W)
     a,b,c,e=v[:-1,:-1],v[:-1,1:],v[1:,:-1],v[1:,1:]
     faces=np.stack((np.stack((a,c,b),-1),np.stack((b,c,e),-1)),axis=-2).reshape(-1,3)
@@ -74,11 +88,12 @@ def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65,challenge=Fals
     # PLY metadata does not contain a transcript, labels, or original dataset paths.
     (out/"input.ply").write_bytes(mesh.export(file_type="ply"))
     (gt_dir/"intact.ply").write_bytes(clean_mesh.export(file_type="ply"))
-    np.savez_compressed(gt_dir/"damage_mask.npz",damage=damage,clean_z=clean,observed_z=z)
+    np.savez_compressed(gt_dir/"damage_mask.npz",damage=damage,instance_id=damage,clean_z=clean,observed_z=z)
     (gt_dir/"gt.json").write_text(json.dumps({"unit":"mm","seed":seed,"rows":rows,"cols":cols,
         "glyphs":glyphs,"challenge_curved":challenge,
         "damage_grid":{"panel":"front","world_rect":[-w/2,-h/2,w/2,h/2],"shape":[H,W],
                        "row0":"top","pixel_centers":"inclusive_endpoint_vertices",
+                       "instances":[{"id":i,"label":i} for i in range(1,6) if (damage==i).any()],
                        "sha256":hashlib.sha256((gt_dir/"damage_mask.npz").read_bytes()).hexdigest()},
         "mesh_sha256":hashlib.sha256((out/"input.ply").read_bytes()).hexdigest(),
         "damage_labels":{"0":"intact","1":"abrasion","2":"spall","3":"fill","4":"missing","5":"crack"}},

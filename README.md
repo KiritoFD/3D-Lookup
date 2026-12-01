@@ -71,3 +71,11 @@ stele3d run --interactive --mesh data/synthetic/demo01/input.ply --unit mm \
 ```
 
 查看[三轮实操与可复现结果](docs/ROLEPLAY_TUNING.md)。`relief_local` 和 `validity` 分开显示局部凹痕和无命中；`trace_groove` 由模型指一条可疑中心线，宿主根据截面提议窄多边形，先送图复核，再由模型决定是否 `register_damage`。损伤可单独登记，不挤进字符框；字形、损伤均可追加关联的局部证据。默认只发当前需要的图，旧图通过 `recall` 精确召回。
+
+## 6. 评估，不给猜对的字加分
+
+```bash
+python scripts/benchmark_roleplay.py --out runs/eval_v2
+```
+
+这是三组人工轨迹的工程回归，不是 VLM 盲测。对新模型/真人的盲跑，单独运行 Agent 后再调用 `stele3d evaluate --run … --gt … --damage-gt …`。评估区分送达覆盖、字位识读、擦除字位弃答、独立损伤实例和证据绑定，详见[评估协议](docs/EVALUATION.md)。

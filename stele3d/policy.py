@@ -10,6 +10,8 @@ ALLOWED={
     "register_findings":({"region_id","view_id","status","direction","glyphs"},{"region_id","view_id","status"}),
     "trace_groove":({"view_id","polyline","half_width_1000"},{"view_id","polyline"}),
     "register_damage":({"view_id","items"},{"view_id","items"}),
+    "open_review":({"view_id","bbox_1000","kind","question"},{"view_id","bbox_1000","kind","question"}),
+    "close_review":({"review_id","view_id","decision","note"},{"review_id","view_id","decision","note"}),
     "recall":({"view_id","mode"},{"view_id"}),
     "finish":({"summary"},set()),
 }
@@ -48,6 +50,13 @@ def validate(result):
     string(result.get("purpose",""),240,True)
     for key in ("region_id","view_id","view_id_a","view_id_b"):
         if key in a: string(a[key],60)
+    if t=="open_review":
+        bbox1000(a["bbox_1000"])
+        if a["kind"] not in {"text","damage"}: raise ValueError("Review kind must be text or damage")
+        string(a["question"],240)
+    if t=="close_review":
+        string(a["review_id"],60); string(a["note"],240)
+        if a["decision"] not in {"resolved","inconclusive"}: raise ValueError("Invalid review decision")
     if t=="inspect":
         if (set(a)&{"region_id","view_id","bbox_1000"}) not in ({"region_id"},{"view_id","bbox_1000"}):
             raise ValueError("inspect requires region_id OR view_id with bbox_1000")
@@ -108,10 +117,13 @@ def validate(result):
             raise ValueError("Only text regions may record glyphs (max 32 at once)")
         for g in glyphs:
             if not isinstance(g,dict) or set(g)-{"bbox_1000","observed_text","confidence_class",
-                "candidates","damage_status","order_hint","glyph_id","support_view_ids"} or "bbox_1000" not in g:
+                "candidates","damage_status","order_hint","glyph_id","support_view_ids","uncertainty_reason"} or "bbox_1000" not in g:
                 raise ValueError("Invalid glyph schema")
             bbox1000(g["bbox_1000"])
             c=g.get("confidence_class","unknown")
+            if "uncertainty_reason" in g:
+                if c=="observed_clear": raise ValueError("Clear reading cannot have an uncertainty reason")
+                string(g["uncertainty_reason"],180)
             if c not in CONF or g.get("damage_status","unknown") not in DAMAGE: raise ValueError("Invalid glyph class")
             tx=g.get("observed_text")
             if c in {"observed_clear","observed_partial"}:
@@ -143,11 +155,14 @@ profile args: view_id, polyline [[x,y],[x,y],...], optional samples. compare arg
 register_findings args: region_id from pending/coverage, view_id of sufficiently detailed frontal evidence,
 status text/non_text/unresolved, optional direction, and glyphs [{bbox_1000,observed_text:null or one character,
 confidence_class:observed_clear/observed_partial/inferred_from_source/inferred_from_context/unknown,
-candidates:[{text,source_ids:[]}], damage_status, support_view_ids, order_hint, glyph_id (only when updating)}].
+candidates:[{text,source_ids:[]}], damage_status, support_view_ids, uncertainty_reason, order_hint, glyph_id (only when updating)}].
 Direction: vertical_right_to_left, vertical_left_to_right, horizontal_left_to_right, horizontal_right_to_left, mixed, unknown.
 Damage: unknown, none, suspected_erosion, suspected_crack, suspected_spall, suspected_fill, missing_surface.
 trace_groove args: view_id (aligned relief_local observation), polyline, half_width_1000 (relative to long edge); suggests measured width polygon, not diagnosis.
 register_damage args: view_id (frontal), items [{polygon_1000:[[x,y],...],damage_status,support_view_ids:[],support_profile_ids:[],groove_id,note,damage_id (for update)}].
 Record independent polygons, including between glyphs. Use validity plus an inner measured rim for missing surface; do not call a single dark region a hole.
+open_review args: view_id,bbox_1000,kind (text/damage),question; saves an unresolved target.
+close_review args: review_id,view_id (a delivered, different local observation),decision resolved/inconclusive,note.
+If the site remains unreadable, register a null glyph at its location; do not silently skip it or present a guessed character as observed.
 recall args: view_id, optional mode; sends the exact saved image again. Queries consume budget.
 search_text args: query (already observed characters), top_k; finish args: optional summary."""

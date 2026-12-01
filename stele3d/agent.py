@@ -30,8 +30,8 @@ class Ledger:
                 raise ValueError("Run contract changed; use a fresh --out or restore original settings.")
         else:
             self.state={"contract":contract,"regions":{},"views":{},"glyphs":{},"profiles":{},"grooves":{},"docs":{},
-                "layout":{},"damage":{},"requests":[],"steps":0,"pixels_sent":0,"images_sent":0,"usage":{},
-                "elapsed":0.,"seen_views":[],"seen_modes":{},"status":"running","last":None,"overview":[],"atlas":{},"stalls":0}
+                "layout":{},"damage":{},"reviews":{},"requests":[],"steps":0,"pixels_sent":0,"images_sent":0,"usage":{},
+                "elapsed":0.,"seen_views":[],"seen_modes":{},"last_seen_step":{},"status":"running","last":None,"overview":[],"atlas":{},"stalls":0}
         self.db.commit()
 
     def commit(self,event=None):
@@ -205,7 +205,7 @@ class Survey:
             row={"id":gid,"glyph_id":gid,"panel":reg["panel"],"region_id":reg["id"],"canonical_rect":rect,
                  "panel_polygon":poly,"xyz_hit_bounds":box3d,"bbox_1000":g["bbox_1000"],
                  "observed_text":tx,"confidence_class":g.get("confidence_class","unknown"),
-                 "inferred_candidates":candidates,"damage_status":g.get("damage_status","unknown"),
+                 "inferred_candidates":candidates,"uncertainty_reason":g.get("uncertainty_reason"),"damage_status":g.get("damage_status","unknown"),
                  "evidence_ids":list(dict.fromkeys([ev["id"]]+aids)),"order_hint":g.get("order_hint"),"face_mask":face_path,
                  "restoration_target":{"text_candidates":list(dict.fromkeys(([tx] if tx else [])+[c["text"] for c in candidates])),
                                        "needs_verification":True,"not_a_modification_mask":True}}
@@ -214,6 +214,7 @@ class Survey:
             unique,counts=np.unique(faces,return_counts=True)
             np.savez_compressed(self.out/row["face_mask"],face_id=faces,barycentric_12=bary,
                                unique_face_id=unique,hit_count=counts)
+            row["face_mask_sha256"]=sha_file(self.out/row["face_mask"])
             s["glyphs"][row["id"]]=row
         reg.update(status=status,view_id=ev["id"])
         return {"region_id":reg["id"],"status":status,"glyphs":ids,"classified_not_necessarily_legible":True}
@@ -271,13 +272,50 @@ class Survey:
             mask=f"evidence/{ident}_at{self.state['steps']+1:04}_faces.npz"
             row={"id":ident,"panel":ev["panel"],"damage_status":typ,"evidence_ids":list(dict.fromkeys([ev["id"]]+supports)),
                  "geometry_status":"enclosed_absent_surface_in_view" if typ=="missing_surface" else "candidate_not_causal_diagnosis",
-                 "face_mask":mask,"note":item.get("note",""),"support_profile_ids":profile_ids,"groove_id":gid,**geom}
+                 "face_mask":mask,"polygon_1000":item["polygon_1000"],"note":item.get("note",""),"support_profile_ids":profile_ids,"groove_id":gid,**geom}
             staged.append((row,faces,bary))
         for row,faces,bary in staged:
             unique,n=np.unique(faces,return_counts=True)
             np.savez_compressed(self.out/row["face_mask"],face_id=faces,barycentric_12=bary,unique_face_id=unique,hit_count=n)
+            row["face_mask_sha256"]=sha_file(self.out/row["face_mask"])
             s["damage"][row["id"]]=row
         return {"damage_ids":[r["id"] for r,*_ in staged],"view_id":ev["id"]}
+
+    def open_review(self,a):
+        s=self.state
+        ev=self.view(a["view_id"])
+        if ev["id"] not in s["seen_views"]: raise ValueError("Review start view was not delivered")
+        rect,*_=self.engine.locate(ev,a["bbox_1000"])
+        if any(r["status"]=="open" and r["kind"]==a["kind"] and r["panel"]==ev["panel"] and
+               rect_iou(r["rect"],rect)>.70 for r in s["reviews"].values()):
+            raise ValueError("Similar review already open")
+        if sum(r["status"]=="open" for r in s["reviews"].values())>=12:
+            raise ValueError("Too many open reviews")
+        ident=f"review_{len(s['reviews'])+1:03}"
+        # A review is also a queryable region, not a new global coverage tile.
+        s["regions"][ident]={"id":ident,"panel":ev["panel"],"rect":rect,"required":False,"status":"unseen","view_id":ev["id"]}
+        s["reviews"][ident]={"id":ident,"panel":ev["panel"],"rect":rect,"kind":a["kind"],
+                "question":a["question"],"start_view_id":ev["id"],"initial_modes":list(s["seen_modes"][ev["id"]]),
+                "opened_step":s["steps"]+1,"status":"open"}
+        return {"review_id":ident,"region_id":ident,"panel":ev["panel"],"question":a["question"]}
+
+    def close_review(self,a):
+        s=self.state
+        row=s["reviews"].get(a["review_id"])
+        if not row or row["status"]!="open": raise ValueError("Unknown or closed review")
+        ev=self.view(a["view_id"]); start=self.view(row["start_view_id"])
+        modes=set(s["seen_modes"].get(ev["id"],[]))
+        if (ev["id"]==start["id"] or ev["panel"]!=row["panel"] or not modes or
+                s["last_seen_step"].get(ev["id"],0)<=row["opened_step"] or not inside(row["rect"],ev["canonical_rect"])):
+            raise ValueError("Review needs a newly delivered view containing the target")
+        better=max(ev["pixel_pitch"]) <= .8*max(start["pixel_pitch"])
+        changed=set(row["initial_modes"]) != modes and bool(modes- set(row["initial_modes"]))
+        angled=not np.allclose(ev["camera"]["normal"],start["camera"]["normal"],atol=.04)
+        new_light="raking_light" in modes and ev["light"]!=start["light"]
+        if not (better or changed or angled or new_light):
+            raise ValueError("Review needs finer sampling, a different mode, angle, or lighting")
+        row.update(status=a["decision"],note=a["note"],close_view_id=ev["id"],closed_step=s["steps"]+1)
+        return {"review_id":row["id"],"status":row["status"],"view_id":ev["id"]}
 
     def dispatch(self,t,a,host=False):
         s=self.state
@@ -289,6 +327,8 @@ class Survey:
         if t=="register_findings":
             if a["view_id"] not in s["seen_views"]: raise ValueError("Observation not yet delivered to the model")
             return self.register(a)
+        if t=="open_review": return self.open_review(a)
+        if t=="close_review": return self.close_review(a)
         if t=="register_damage":
             if self.arm not in {"B6","B7","B8"}: raise ValueError("Arm forbids independent geometry damage mapping")
             return self.register_damage(a)
@@ -347,6 +387,8 @@ class Survey:
         if t=="finish":
             if self.pending():
                 raise ValueError(f"PREMATURE_FINISH: {len(self.pending())} required regions remain")
+            open_ids=[k for k,v in s["reviews"].items() if v["status"]=="open"]
+            if open_ids: raise ValueError("PREMATURE_FINISH: open reviews: "+", ".join(open_ids))
             s["status"]="surveyed"
             s["summary"]=a.get("summary","")
             return {"status":"surveyed","n_damage_candidates":len(s["damage"]),"unresolved":sum(r["status"]=="unresolved" for r in s["regions"].values())}
@@ -408,6 +450,7 @@ class Survey:
                          self.out/x["path"],x["width"]*x["height"],None))
         imgs=imgs[:self.settings["max_images_turn"]]
         info={"steps":s["steps"],"arm":self.arm,"unit":self.mesh.unit,
+                "open_reviews":[x for x in s["reviews"].values() if x["status"]=="open"],
                 "pending":self.pending()[:16],"n_pending":len(self.pending()),"total_regions":sum(r["required"] for r in s["regions"].values()),
                 "recent_views":views,"available_modes": sorted({mode for v in s["views"].values() for mode in v["images"]}),"overview_ids":overview,"atlas_resolution":self.settings["atlas_resolution"] if self.arm=="B3" else None,
                 "min_resolution":self.settings["min_resolution"],"mock_resolution":max(320,self.settings["min_resolution"]),
@@ -427,14 +470,17 @@ class Survey:
             ctx,images=self.context()
             pixels=sum(i[2] for i in images)
             fixed=self.fixed_action(self.pending()); action=None; reply={}; result={}; is_model=False
-            if fixed is None and s["stalls"]>=3 and self.pending() and self.arm not in {"B0","B1","B2","B8","B9"}:
+            pending_or_review=self.pending() or [x for x in s["reviews"].values() if x["status"]=="open"]
+            if fixed is None and s["stalls"]>=3 and pending_or_review and self.arm not in {"B0","B1","B2","B8","B9"}:
                 # Make progress after repeated invalid/redundant responses. No inferred classification.
-                r=self.pending()[0]["id"]
+                r=pending_or_review[0]["id"]
+                suggested=(["relief_local","raking_light"] if r.startswith("review_") and self.arm in {"B6","B7"}
+                           else ["neutral"])
                 options=(384,576,768,1024)
                 for res in options:
                     if not any(v.get("region_id")==r and max(v["camera"]["width"],v["camera"]["height"])==res
                                for v in s["views"].values()):
-                        fixed={"tool":"inspect","args":{"region_id":r,"resolution":res,"modes":["neutral"]}}; break
+                        fixed={"tool":"inspect","args":{"region_id":r,"resolution":res,"modes":suggested}}; break
             if fixed is None and s["pixels_sent"]+pixels>cfg["max_pixels"]:
                 s["status"]="partial_budget_exhausted"; break
             started=time.monotonic()
@@ -445,7 +491,9 @@ class Survey:
                     s["pixels_sent"]+=pixels; s["images_sent"]+=len(images)
                     action,reply=self.adapter.next(ctx,[(l,p) for l,p,_,_ in images],s["last"])
                     for _,_,_,vid in images:
-                        if vid and vid not in s["seen_views"]: s["seen_views"].append(vid)
+                        if vid:
+                            s["last_seen_step"][vid]=s["steps"]+1
+                            if vid not in s["seen_views"]: s["seen_views"].append(vid)
                     for label,_,_,vid in images:
                         if not vid: continue
                         mode=label.split(" mode=",1)[1].split(" ",1)[0]
@@ -469,7 +517,10 @@ class Survey:
             except (TimeoutError,OSError) as e:
                 # Interrupts are resumable with an unchanged contract, not a fictitious result.
                 s["status"]="paused_transport"; result={"error":type(e).__name__}
-            event={"step":s["steps"]+1,"action":action,"result":result,"actor":"model" if is_model else "host",
+            delivered=is_model and s["status"]!="paused_transport"
+            receipt=[{"view_id":vid,"mode":label.split(" mode=",1)[1].split(" ",1)[0] if vid else "proposal",
+                      "pixels":npix} for label,_,npix,vid in images] if delivered else []
+            event={"observations":receipt,"step":s["steps"]+1,"action":action,"result":result,"actor":"model" if is_model else "host",
                    "latency_seconds":round(time.monotonic()-started,5),"image_ids":[x[0] for x in images] if is_model else [],
                    "usage":reply.get("usage",{})}
             s["steps"]+=1; s["last"]={"native":reply.get("native"),"result":result}

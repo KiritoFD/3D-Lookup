@@ -1,0 +1,38 @@
+{
+  "suite_id": "stele3d_roleplay_regression_v2",
+  "schema": "stele3d-evaluation-v2",
+  "description": "Frozen traces from live human tool selections; not independent OCR benchmark",
+  "budgets": {
+    "max_calls": 55,
+    "max_pixels": 12000000
+  },
+  "cases": [
+    {
+      "id": "curved_a",
+      "seed": 902417,
+      "depth": 0.65,
+      "erased": 0,
+      "min_damage_typed_tp50": 3,
+      "actions": "configs/roleplay_curved_a.jsonl",
+      "max_damage_typed_fp50": 2
+    },
+    {
+      "id": "curved_b",
+      "seed": 638281,
+      "depth": 0.45,
+      "erased": 0,
+      "min_damage_typed_tp50": 4,
+      "actions": "configs/roleplay_curved_b.jsonl",
+      "max_damage_typed_fp50": 0
+    },
+    {
+      "id": "erasure_c",
+      "seed": 206203,
+      "depth": 0.55,
+      "erased": 2,
+      "min_damage_typed_tp50": 4,
+      "actions": "configs/roleplay_erasure_v3.jsonl",
+      "max_damage_typed_fp50": 0
+    }
+  ]
+}
