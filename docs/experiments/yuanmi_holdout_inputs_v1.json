@@ -1,0 +1,255 @@
+{
+  "schema": "stele3d-yuanmi-holdout-v1",
+  "scope": "three new non-overlapping detail crops from the same artifact; not a new artifact",
+  "source_sha256": "3d3bae774a169d10b9ed272fc646aace706d9b47c4183151a093e7415ea78980",
+  "atlas_camera": {
+    "panel": "front",
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "right": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "up": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "window": [
+      -0.5361780626084963,
+      -0.5213307196481352,
+      0.5361780626084963,
+      0.5213307196481352
+    ],
+    "width": 1440,
+    "height": 1400
+  },
+  "pilot_exclusion_canonical_rect": [
+    -0.30610893028921426,
+    -0.32254293122155653,
+    -0.1696272416252334,
+    -0.18611993916410063
+  ],
+  "tasks": [
+    {
+      "id": "a",
+      "rectangle_in_atlas_pixels": [
+        975,
+        387,
+        1135,
+        546
+      ],
+      "camera": {
+        "panel": "front",
+        "origin": [
+          0.24947173746367535,
+          0.17390103291119938,
+          0.0
+        ],
+        "right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "window": [
+          -0.05957534028983291,
+          -0.05957534028983291,
+          0.05957534028983291,
+          0.05957534028983291
+        ],
+        "width": 512,
+        "height": 512
+      },
+      "canonical_rect": [
+        0.18989639717384244,
+        0.11432569262136646,
+        0.30904707775350826,
+        0.2334763732010323
+      ],
+      "view_id": "holdout_a",
+      "raw_sha256": "4b1bdfd7125a7601320267086ada27a3dd62861d51df0707aa910017e1b5ebb5",
+      "image_count": 3,
+      "image_pixels": 786432,
+      "images": [
+        {
+          "mode": "texture",
+          "file": "a/texture.png",
+          "sha256": "79bff8c063c06361c9ac08c431bf16ec61d9d9d96f42e5326a1da562dac06fe2",
+          "pixels": 262144
+        },
+        {
+          "mode": "relief_local",
+          "file": "a/relief_local.png",
+          "sha256": "46ebc28e140b21de3f0f19e576972c5b32ba6a658e2863e443b33fdbf8f8504a",
+          "pixels": 262144
+        },
+        {
+          "mode": "validity",
+          "file": "a/validity.png",
+          "sha256": "bef8bf89b6e0caaaa46e5050f4dea6a62de910349c7da45321faa0ceadf35f84",
+          "pixels": 262144
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "rectangle_in_atlas_pixels": [
+        607,
+        386,
+        767,
+        545
+      ],
+      "camera": {
+        "panel": "front",
+        "origin": [
+          -0.024574827869556115,
+          0.17464579108212527,
+          0.0
+        ],
+        "right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "window": [
+          -0.05957534028983291,
+          -0.05957534028983291,
+          0.05957534028983291,
+          0.05957534028983291
+        ],
+        "width": 512,
+        "height": 512
+      },
+      "canonical_rect": [
+        -0.08415016815938903,
+        0.11507045079229236,
+        0.0350005124202768,
+        0.23422113137195819
+      ],
+      "view_id": "holdout_b",
+      "raw_sha256": "991a82bad57b13a92541efa29e561e3bd4b6df2a500cbb4edb3044428b77004c",
+      "image_count": 3,
+      "image_pixels": 786432,
+      "images": [
+        {
+          "mode": "texture",
+          "file": "b/texture.png",
+          "sha256": "7b3feb49f8d06fb4e5439679297cf4dfb6dc9ddde82d7fd1cda5cacc4f1837de",
+          "pixels": 262144
+        },
+        {
+          "mode": "relief_local",
+          "file": "b/relief_local.png",
+          "sha256": "76ce490a5097e5bfba64a1a28cb11aad07db0d05c50bf5b3e32e75c488d01fe4",
+          "pixels": 262144
+        },
+        {
+          "mode": "validity",
+          "file": "b/validity.png",
+          "sha256": "bef8bf89b6e0caaaa46e5050f4dea6a62de910349c7da45321faa0ceadf35f84",
+          "pixels": 262144
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "rectangle_in_atlas_pixels": [
+        976,
+        857,
+        1135,
+        1018
+      ],
+      "camera": {
+        "panel": "front",
+        "origin": [
+          0.2498440833404868,
+          -0.17688006559490294,
+          0.0
+        ],
+        "right": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "up": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "window": [
+          -0.05995303275953551,
+          -0.05995303275953551,
+          0.05995303275953551,
+          0.05995303275953551
+        ],
+        "width": 512,
+        "height": 512
+      },
+      "canonical_rect": [
+        0.1898910505809513,
+        -0.23683309835443844,
+        0.3097971161000223,
+        -0.11692703283536743
+      ],
+      "view_id": "holdout_c",
+      "raw_sha256": "6a145534d63aae1022dc5085601674ed98f5065beb4851413c6d29d95dfd502d",
+      "image_count": 3,
+      "image_pixels": 786432,
+      "images": [
+        {
+          "mode": "texture",
+          "file": "c/texture.png",
+          "sha256": "050a29294f557fce7a724c8b78106174889482a342dc8ed4138a24087978b2e0",
+          "pixels": 262144
+        },
+        {
+          "mode": "relief_local",
+          "file": "c/relief_local.png",
+          "sha256": "e6ea4ed6581100659030d344a6a802a4d3c6728ff67f07527b280c2259208292",
+          "pixels": 262144
+        },
+        {
+          "mode": "validity",
+          "file": "c/validity.png",
+          "sha256": "bef8bf89b6e0caaaa46e5050f4dea6a62de910349c7da45321faa0ceadf35f84",
+          "pixels": 262144
+        }
+      ]
+    }
+  ],
+  "label_files_in_reader": 0
+}

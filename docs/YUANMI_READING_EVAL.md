@@ -32,3 +32,5 @@
         --first-record docs/experiments/yuanmi_flash_actions.json \
         --reference docs/experiments/yuanmi_slot_reference_v1.json \
         --variant raw --replay docs/experiments/yuanmi_slot_zoom_v1.json --out reread.json
+
+下一轮避开已试字区，另见[预先封存的复核实验](YUANMI_PROSPECTIVE.md)。

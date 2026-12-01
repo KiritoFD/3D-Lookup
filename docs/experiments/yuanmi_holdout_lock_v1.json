@@ -1,0 +1,34 @@
+{
+  "protocol": "same-artifact detail holdout fixed before any model evaluation",
+  "input_manifest_sha256": "7dae3c6207370872ccb31138ec6a1a17cd9f865548724ea5b50b4387d1a84fcd",
+  "reference_sha256": "9672596bf892d85f0c570e8935277ecd9861b3afc8b8e8531fb96e07d1ab051d",
+  "same_object_published_source": "https://www.reed.edu/new-frontiers/Reader%20I%20-%20Transcription%20and%20Images.pdf#page=36",
+  "quality_checks": [
+    {
+      "case": "a",
+      "reference_slots": 9,
+      "measured_rays": 262144,
+      "total_rays": 262144,
+      "reader_images": 3,
+      "reader_pixels": 786432
+    },
+    {
+      "case": "b",
+      "reference_slots": 9,
+      "measured_rays": 262144,
+      "total_rays": 262144,
+      "reader_images": 3,
+      "reader_pixels": 786432
+    },
+    {
+      "case": "c",
+      "reference_slots": 9,
+      "measured_rays": 262144,
+      "total_rays": 262144,
+      "reader_images": 3,
+      "reader_pixels": 786432
+    }
+  ],
+  "reader_bundle_label_files": 0,
+  "new_model_requests": 0
+}
