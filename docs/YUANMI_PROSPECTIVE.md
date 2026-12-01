@@ -26,8 +26,9 @@
       --draft draft.json --out verifier-pairs --limit-per-case 3
 
     PYTHONPATH=. python scripts/score_yuanmi_review.py \
-      --reference <private-label-file> --draft draft.json --review review.json --out compared.json
+      --reference <private-label-file> --draft draft.json --review review.json \
+      --verifier verifier-pairs --out compared.json
 
 复核渲染器对每区使用时间和字符正确性以外的固定规则：按封存的输入哈希和字位 ID 排序，至多挑三个非空字。某字位没有足够原面命中，两臂都跳过，不补抽。两臂共用逐字完全相同的两张 256² 图（原色、凹凸，非方形则留灰边，不拉伸）；独立臂不读另一臂 JSON。只匹配图像/调用预算，不假装额外的提示文本不占语言 token。
 
-评分只接受事先封存的射线摘要和全部案例。草稿是带 `input_manifest_sha256` 的对象；`cases` 每项包含 `id`、`mesh_sha256`、`raw_sha256`、`view_id`、`glyphs`（已审计的原结构）。每份复核明确绑定 `draft_sha256`，每项包含 `id` 和 `decisions`，后者用实际 glyph ID 映射到 `{"action":"keep"}`、`{"action":"withhold"}` 或 `{"action":"replace","text":"…"}`。未复核项原样保留。首读结果尚未收集，因此没有准确率或复核有效性结论。
+评分还会重新计算私有参考文件的 SHA-256，与仓库中的参考锁逐字节比较。事先封存的射线摘要和全部案例必须匹配，字位仅限渲染审计中预先抽中、原面命中达标、两臂图像哈希一致的项目。未抽中或原面不足的字原样计入，两组同覆盖随机基线也只在合格复核子集里抽取，其他字不动。草稿是带 `input_manifest_sha256` 的对象；`cases` 每项包含 `id`、`mesh_sha256`、`raw_sha256`、`view_id`、`glyphs`（已审计的原结构）。每份复核明确绑定 `draft_sha256`、`verifier_audit_sha256` 和 `arm`（`blind` 或 `draft_shown`）。`receipts` 列出每个合格复核调用的样本 `id` 和按提交顺序的 `image_sha256` 列表；缺回执就不计分，保留原输出做检查，不挑一组已返回的项目报告。复核结果的 `cases` 中每项包含 `id` 和 `decisions`，后者用实际 glyph ID 映射到 `{"action":"keep"}`、`{"action":"withhold"}` 或 `{"action":"replace","text":"…"}`。未复核项原样保留。首读结果尚未收集，因此没有准确率或复核有效性结论。

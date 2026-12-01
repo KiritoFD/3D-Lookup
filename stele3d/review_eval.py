@@ -25,10 +25,15 @@ def _rewrite(draft,decisions):
     return new
 
 
-def evaluate_review(reference,draft,decisions,*,mesh_sha256,raw_sha256,view_id):
+def evaluate_review(reference,draft,decisions,*,mesh_sha256,raw_sha256,view_id,eligible_ids):
     args=dict(mesh_sha256=mesh_sha256,raw_sha256=raw_sha256,view_id=view_id)
+    eligible=set(eligible_ids)
+    initial_chars={r["id"] for r in draft if r["observed_text"] is not None}
+    if not eligible<=initial_chars or not set(decisions)<=eligible:
+        raise ValueError("Review addressed a glyph outside the eligible paired set")
     before=score(reference,draft,**args)
-    after=score(reference,_rewrite(draft,decisions),**args)
+    revised=_rewrite(draft,decisions)
+    after=score(reference,revised,**args)
     transitions=Counter()
     for a,b in zip(before["rows"],after["rows"],strict=True):
         if a["slot_id"]!=b["slot_id"] or a.get("glyph_id")!=b.get("glyph_id"):
@@ -38,6 +43,11 @@ def evaluate_review(reference,draft,decisions,*,mesh_sha256,raw_sha256,view_id):
     at_coverage=after["nonnull_predictions"]
     if at_coverage>initial_count:
         raise ValueError("Review cannot add readings for empty slots")
+    eligible_exact=sum(r["status"]=="exact" and r["glyph_id"] in eligible for r in before["rows"])
+    fixed_exact=before["exact_characters"]-eligible_exact
+    fixed_reads=initial_count-len(eligible)
+    retained=sum(r["id"] in eligible and r["observed_text"] is not None for r in revised)
+    expected_exact=fixed_exact+(eligible_exact*retained/len(eligible) if eligible else 0)
     def arm(m):
         return {"exact":m["exact_characters"],"nonnull":m["nonnull_predictions"],
                 "accepted_errors":m["nonnull_predictions"]-m["exact_characters"],
@@ -48,7 +58,6 @@ def evaluate_review(reference,draft,decisions,*,mesh_sha256,raw_sha256,view_id):
             "wrong_withheld":transitions["wrong_character -> unread_slot"],
             "correct_overwritten":transitions["exact -> wrong_character"],
             "correct_withheld":transitions["exact -> unread_slot"],
-            "uniform_retention_at_same_count_expected_exact":
-                before["exact_characters"]*at_coverage/initial_count if initial_count else None,
-            "uniform_retention_at_same_count_expected_errors":
-                (initial_count-before["exact_characters"])*at_coverage/initial_count if initial_count else None}
+            "eligible_nonempty":len(eligible),"eligible_retained":retained,"untouched_nonempty":fixed_reads,
+            "uniform_retention_at_same_count_expected_exact":expected_exact,
+            "uniform_retention_at_same_count_expected_errors":fixed_reads+retained-expected_exact}

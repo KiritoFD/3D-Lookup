@@ -10,11 +10,11 @@ from PIL import Image
 from stele3d.engine import Engine
 from stele3d.geometry import Camera, Mesh, bbox1000, sha_file
 
-INSTRUCTION="只看当前框中的一个字。不能明确区分时返回 null。纹理是外观，不是刻槽深度。"
+from stele3d.review_lock import INSTRUCTION, DRAFT_WARNING
 
 
 def prepare(mesh,manifest,manifest_hash,draft,draft_hash,out,limit=3):
-    if not 1<=limit<=9 or mesh.hash!=manifest["source_sha256"] or draft["input_manifest_sha256"]!=manifest_hash:
+    if not 1<=limit<=3 or mesh.hash!=manifest["source_sha256"] or draft["input_manifest_sha256"]!=manifest_hash:
         raise ValueError("Unexpected mesh, reader bundle or verifier budget")
     tasks={r["id"]:r for r in manifest["tasks"]}
     rows={r["id"]:r for r in draft["cases"]}
@@ -45,7 +45,7 @@ def prepare(mesh,manifest,manifest_hash,draft,draft_hash,out,limit=3):
             _,face,_,_=engine.raw(ev)
             if not face.size or np.mean(face>=0)<.75:
                 # Same predetermined outcome in both arms; never replace it by a handpicked case.
-                audit.append({"case":ident,"glyph_id":g["id"],"status":"ineligible_source_hits"})
+                audit.append({"id":key,"case":ident,"glyph_id":g["id"],"status":"ineligible_source_hits"})
                 continue
             images=[]
             root=out/"reader"/key;root.mkdir(parents=True)
@@ -59,14 +59,14 @@ def prepare(mesh,manifest,manifest_hash,draft,draft_hash,out,limit=3):
             sample={"id":key,"instruction":INSTRUCTION,"images":images}
             blind.append(sample)
             shown.append({**sample,"initial_hypothesis":g["observed_text"],
-                          "hypothesis_warning":"首读是待核对的假设。若画面与首读不符，以画面为先。"})
+                          "hypothesis_warning":DRAFT_WARNING})
             audit.append({"id":key,"case":ident,"glyph_id":g["id"],"raw_sha256":ev["raw_sha256"],
-                          "bbox_1000":g["bbox_1000"],"status":"paired"})
+                          "bbox_1000":g["bbox_1000"],"status":"paired","images":images})
     if not mesh.intact(): raise ValueError("Source changed during verifier bundle preparation")
     for k,data in (("blind",blind),("draft_shown",shown)):
         (out/"reader"/(k+".json")).write_text(json.dumps({"rows":data},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     result={"draft_sha256":draft_hash,"input_manifest_sha256":manifest_hash,
-            "samples":audit,"paired_queries_per_arm":len(blind),"pixels_per_arm":len(blind)*2*256**2}
+            "samples":audit,"limit_per_case":limit,"paired_queries_per_arm":len(blind),"pixels_per_arm":len(blind)*2*256**2}
     (out/"audit.json").write_text(json.dumps(result,indent=2)+"\n")
     return result
 
