@@ -35,7 +35,7 @@ stele3d run --mesh data/raw/aux01/ChineseWoodPiece.glb \
   --mock --actions configs/wood_visual_probe.jsonl --stop-after 6 --out runs/wood_probe
 ```
 
-这是汉堡大学 CC0 中文木刻，不是石碑。已经校验并实际跑通 GLB，45,000 个三角面。材质能看出文字痕迹，公开低模的无纹理观测未确认有足以读字的几何；不要把纹理线索当深度。详见 [下载、授权与验收](docs/DATA.md)。
+这是汉堡大学 CC0 中文木刻，不是石碑。已校验并跑通 45,000 面 GLB，也在 CPU 上从未简化的 12,102,722 面 PLY 渲染了六向观测。材质能看出文字痕迹，公开低模的无纹理观测未确认有足以读字的几何；不要把纹理线索当深度。详见 [下载、授权与验收](docs/DATA.md)。
 
 ## 3. 接入本地 Qwen3.8-27B
 

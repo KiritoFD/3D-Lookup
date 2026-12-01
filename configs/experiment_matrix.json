@@ -1,0 +1,18 @@
+{
+  "proposed_arms": {
+    "B0":"single neutral front",
+    "B1":"host-fixed neutral frontal tiles",
+    "B2":"host-fixed normal/raking/rubbing tiles",
+    "B3":"model-selected literal crop from the frozen dense 2D atlas",
+    "B4":"model-selected frontal neutral mesh rerender",
+    "B5":"B4 plus viewpoint and relighting",
+    "B6":"full visual and geometry tool set without corpus",
+    "B7":"B6 plus licensed local text retrieval (R1 or R2)",
+    "B8":"oracle bounding regions only, no textual oracle or optimized visibility oracle",
+    "B9":"deterministic coverage order and modality policy; model still interprets images"
+  },
+  "dev_synthetic_seeds": [42,43,44],
+  "test_synthetic_seeds": [202,203],
+  "shared_settings": {"tiles":2,"max_calls":100,"max_pixels":30000000,"max_images_turn":12,"max_seconds":1800},
+  "decision_rule":"Compare B6 with B2/B3 at matched realized cost and same model and input; this checkout does not contain model-quality outcomes."
+}

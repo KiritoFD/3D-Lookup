@@ -1,0 +1,6 @@
+{"tool":"inspect","args":{"view_id":"overview_top","bbox_1000":[120,160,890,870],"resolution":640,"modes":["texture","rubbing","raking_light"],"azimuth_deg":90,"elevation_deg":20},"purpose":"Inspect the broad face where the source texture shows strokes; compare against geometry-only render."}
+{"tool":"inspect","args":{"view_id":"v0001","bbox_1000":[160,220,790,600],"resolution":640,"modes":["texture","normal_rgb"],"yaw_deg":15,"pitch_deg":10},"purpose":"Orbit a small patch to check whether the markings are supported by real relief."}
+{"tool":"inspect","args":{"view_id":"v0002","bbox_1000":[230,220,780,800],"resolution":512,"modes":["height","rubbing","texture"]},"purpose":"Map an angled bbox back through actual mesh hits and rerender it in the fixed panel coordinates."}
+{"tool":"compare","args":{"view_id_a":"v0002","view_id_b":"v0003"},"purpose":"Check related angled and frontal evidence and their same-panel overlap."}
+{"tool":"profile","args":{"view_id":"v0003","polyline":[[100,500],[900,500]],"samples":64},"purpose":"Measure a cut through the patch without assuming a metric calibration."}
+{"tool":"finish","args":{"summary":"Intentional test: geometry investigation of one patch must not count as a complete survey."}}

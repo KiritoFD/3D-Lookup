@@ -1,0 +1,378 @@
+"""Bounded single-agent session. SQLite is the source of truth for recovery."""
+import copy,json,sqlite3,time,math,re
+from collections import Counter
+from pathlib import Path
+import numpy as np
+from .engine import Engine,inside,intersect
+from .geometry import sha_file,pixel_slice,Camera
+from .policy import validate,DAMAGE
+from .retrieval import compact
+
+ARMS={"B0","B1","B2","B3","B4","B5","B6","B7","B8","B9"}
+
+
+class Ledger:
+    def __init__(self,out,contract):
+        self.out=Path(out)
+        self.out.mkdir(exist_ok=True,parents=True)
+        self.lock=sqlite3.connect(self.out/"writer.sqlite",timeout=.1)
+        try: self.lock.execute("BEGIN EXCLUSIVE")
+        except sqlite3.OperationalError as e: raise ValueError("Run directory already has an active writer") from e
+        self.db=sqlite3.connect(self.out/"ledger.sqlite")
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS actions (step INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+        row=self.db.execute("SELECT body FROM state WHERE id=1").fetchone()
+        if row:
+            self.state=json.loads(row[0])
+            if self.state["contract"]!=contract:
+                raise ValueError("Run contract changed; use a fresh --out or restore original settings.")
+        else:
+            self.state={"contract":contract,"regions":{},"views":{},"glyphs":{},"profiles":{},"docs":{},
+                "layout":{},"requests":[],"steps":0,"pixels_sent":0,"images_sent":0,"usage":{},
+                "elapsed":0.,"seen_views":[],"status":"running","last":None,"overview":[],"atlas":{},"stalls":0}
+        self.db.commit()
+
+    def commit(self,event=None):
+        with self.db:
+            if event: self.db.execute("INSERT INTO actions VALUES (?,?)",(event["step"],json.dumps(event,ensure_ascii=False)))
+            self.db.execute("INSERT OR REPLACE INTO state VALUES (1,?)",(json.dumps(self.state,ensure_ascii=False,allow_nan=False),))
+
+    def trace(self):
+        return [json.loads(v) for v, in self.db.execute("SELECT body FROM actions ORDER BY step")]
+
+
+def rect_iou(a,b):
+    i=intersect(a,b); area=lambda q:max(0,q[2]-q[0])*max(0,q[3]-q[1])
+    return area(i)/max(area(a)+area(b)-area(i),1e-15)
+
+
+class Survey:
+    def __init__(self,mesh,out,adapter,settings,corpus=None,oracle=None):
+        self.mesh=mesh; self.engine=Engine(mesh,out); self.out=Path(out)
+        self.adapter=adapter; self.settings=settings; self.corpus=corpus
+        self.arm=settings["arm"]; self.oracle=oracle
+        self.ledger=Ledger(out,{"mesh_sha256":mesh.hash,"mesh_dependencies":mesh.dependencies,"unit":mesh.unit,"scale":mesh.scale,**settings})
+        self.state=self.ledger.state
+
+    def boot(self):
+        if self.state["overview"]:
+            for v in list(self.state["views"].values())+list(self.state["atlas"].values()):
+                for f,d in [(v["raw"],v["raw_sha256"])]+[(v["images"][m],h) for m,h in v["image_sha256"].items()]:
+                    if not (self.out/f).is_file() or sha_file(self.out/f)!=d:
+                        raise ValueError("Resume evidence missing or changed: "+f)
+            return
+        s=self.state
+        panels=["front"] if self.arm=="B0" else list(self.mesh.bounds)
+        for panel in panels:
+            name="overview_"+panel
+            res=self.settings["overview_resolution"]
+            modes=("neutral","texture") if self.arm in {"B6","B7","B8","B9"} and any(x[-1] for x in self.mesh.parts) else ("neutral",)
+            ev=self.engine.render(name,panel,res=res,modes=modes)
+            s["views"][name]=ev; s["overview"].append(name)
+            cam=Camera(**ev["camera"])
+            _, fid, _, _ = self.engine.raw(ev)
+            n=1 if self.arm=="B0" else self.settings["tiles"]
+            for j in range(n):
+                for i in range(n):
+                    bb=[round(i*1000/n),round(j*1000/n),round((i+1)*1000/n),round((j+1)*1000/n)]
+                    sl,_=pixel_slice(cam,bb)
+                    if not (fid[sl]>=0).any(): continue
+                    x0,y0,x1,y1=[q/1000 for q in bb]
+                    frame=self.mesh.frames[panel]
+                    lo,hi=cam.unproject([x0,x1],[y1,y0],[0,0])@frame[:2].T
+                    rid=f"{panel}_{j+1}_{i+1}"
+                    s["regions"][rid]={"id":rid,"panel":panel,"rect":[*lo.tolist(),*hi.tolist()],
+                                    "status":"unseen","required":True,"view_id":None}
+            if self.arm=="B3" and ev["hit_fraction"]>0:
+                s["atlas"][panel]=self.engine.render("atlas_"+panel,panel,res=self.settings["atlas_resolution"],
+                                               modes=("neutral","rubbing"))
+        if self.arm=="B8":
+            if not self.oracle: raise ValueError("B8 requires explicit --oracle-gt (ROI only)")
+            delta=self.mesh.center[:2]*self.mesh.scale
+            for reg in self.oracle:
+                r=np.asarray(reg["world_rect"])*self.mesh.scale-np.tile(delta,2)
+                rid=f"oracle_{len(s['regions'])+1}"
+                s["regions"][rid]={"id":rid,"panel":reg["panel"],"rect":r.tolist(),"status":"unseen",
+                                   "required":True,"view_id":None}
+            s["regions"]={k:v for k,v in s["regions"].items() if k.startswith("oracle_")}
+        if not s["regions"]: raise ValueError("No area is visible in initial coverage grid")
+        self.ledger.commit()
+
+    def pending(self):
+        return [r for r in self.state["regions"].values() if r["required"] and r["status"]=="unseen"]
+
+    def view(self,ident):
+        try: return self.state["views"][ident]
+        except KeyError as e: raise ValueError("UNKNOWN_VIEW") from e
+
+    def region(self,ident):
+        try: return self.state["regions"][ident]
+        except KeyError as e: raise ValueError("UNKNOWN_REGION") from e
+
+    def observe(self,a):
+        mode=a.get("modes",["neutral"])
+        region=a.get("region_id")
+        view=a.get("view_id")
+        padding=a.get("padding",0.)
+        if region is not None:
+            reg=self.region(region)
+            panel,rect=reg["panel"],reg["rect"]
+            d=(np.array(rect[2:])-rect[:2])*padding
+            rect=intersect(np.array(rect)+np.r_[-d,d],self.mesh.bounds[panel])
+        else:
+            ev=self.view(view); panel=ev["panel"]
+            rect,*_=self.engine.locate(ev,a["bbox_1000"],padding)
+        yaw,pitch=a.get("yaw_deg",0),a.get("pitch_deg",0)
+        az,el=a.get("azimuth_deg",40),a.get("elevation_deg",22)
+        res=a.get("resolution",512)
+        if self.arm in {"B1","B4"} and (mode!=["neutral"] or yaw or pitch):
+            raise ValueError("Arm permits frontal neutral only")
+        if self.arm=="B3" and (set(mode)-{"neutral","rubbing"} or yaw or pitch):
+            raise ValueError("Arm permits only neutral/rubbing crops from fixed atlas")
+        if self.arm=="B5" and set(mode)-{"neutral","raking_light"}:
+            raise ValueError("Arm permits only neutral/relighting")
+        key=[panel,[round(float(x),7) for x in rect],res if self.arm!="B3" else None,sorted(mode),
+             yaw,pitch,az if "raking_light" in mode else None,el if "raking_light" in mode else None]
+        if key in self.state["requests"]: raise ValueError("DUPLICATE_REQUEST")
+        ident=f"v{self.state['steps']+1:04}"
+        meta=self.engine.render(ident,panel,rect,res,mode,yaw,pitch,az,el,parent=view,
+                                static_atlas=self.state["atlas"].get(panel) if self.arm=="B3" else None)
+        if meta["hit_fraction"]<=0: raise ValueError("EMPTY_HIT")
+        if region is None:
+            region=f"region_{ident}"
+            self.state["regions"][region]={"id":region,"panel":panel,"rect":rect,"status":"unseen",
+                                           "required":False,"view_id":ident}
+        meta["region_id"]=region
+        self.state["views"][ident]=meta
+        self.state["requests"].append(key)
+        return {"view_id":ident,"region_id":region,"hit_fraction":meta["hit_fraction"],
+                "pixel_pitch":meta["pixel_pitch"],"unit":self.mesh.unit}
+
+    def register(self,a):
+        s=self.state; reg=self.region(a["region_id"]); ev=self.view(a["view_id"])
+        if not ev["aligned"] or ev["panel"]!=reg["panel"] or not inside(reg["rect"],ev["canonical_rect"]):
+            raise ValueError("Coverage requires a frontal view containing the entire named region")
+        cam=Camera(**ev["camera"])
+        r=reg["rect"]; er=ev["canonical_rect"]; w,h=np.subtract(er[2:],er[:2])
+        x0=(r[0]-er[0])/w; x1=(r[2]-er[0])/w
+        y0=(er[3]-r[3])/h; y1=(er[3]-r[1])/h
+        y,x=np.indices((cam.height,cam.width))
+        area=((x+.5)/cam.width>=x0)&((x+.5)/cam.width<=x1)&((y+.5)/cam.height>=y0)&((y+.5)/cam.height<=y1)
+        f=self.engine.raw(ev)[1]
+        if not ((f>=0)&area).any():
+            raise ValueError("No measured surface inside the named region")
+        local_length=max((x1-x0)*cam.width,(y1-y0)*cam.height)
+        if self.arm!="B0" and local_length+1e-6<self.settings["min_resolution"]:
+            raise ValueError("Region under-resolved; request a closer frontal image")
+        status=a["status"]
+        direction=a.get("direction","unknown")
+        if direction!="unknown":
+            s["layout"][reg["panel"]]=direction
+        ids=[]
+        new_glyphs=[]
+        for g in a.get("glyphs",[]):
+            rect,faces,bary,box3d=self.engine.locate(ev,g["bbox_1000"])
+            if not inside(rect,reg["rect"]) or rect_iou(rect,reg["rect"])<=0:
+                raise ValueError("Glyph must be contained in surveyed region")
+            tx=g.get("observed_text")
+            if tx and not len(faces): raise ValueError("Observed glyph needs a direct surface hit")
+            if tx and not re.fullmatch(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]",tx):
+                raise ValueError("Expected one CJK ideograph")
+            candidates=g.get("candidates",[])
+            if any(x not in s["docs"] for c in candidates for x in c.get("source_ids",[])):
+                raise ValueError("Unreturned source ID")
+            if g.get("glyph_id"):
+                gid=g["glyph_id"]; old=s["glyphs"].get(gid)
+                if not old or old["panel"]!=reg["panel"] or rect_iou(rect,old["canonical_rect"])<.25:
+                    raise ValueError("Unknown or spatially mismatched glyph update")
+            else:
+                dup=[k for k,v in s["glyphs"].items() if v["panel"]==reg["panel"] and rect_iou(rect,v["canonical_rect"])>.65]
+                if dup: raise ValueError("Overlapping glyph; update existing glyph_id "+dup[0])
+                gid=f"g_{len(s['glyphs'])+len(new_glyphs)+1:05}"
+            if gid in ids or any(rect_iou(rect,o["canonical_rect"])>.65 for o,p,b in new_glyphs):
+                raise ValueError("Overlapping or repeated glyph in batch")
+            # File names are host-generated, not an output path controlled by the model.
+            face_path=f"evidence/{gid}_v{self.state['steps']+1:04}_faces.npz"
+            minxy=np.asarray(rect[:2]); maxxy=np.asarray(rect[2:])
+            poly=[minxy.tolist(),[maxxy[0],minxy[1]],maxxy.tolist(),[minxy[0],maxxy[1]]]
+            row={"id":gid,"glyph_id":gid,"panel":reg["panel"],"region_id":reg["id"],"canonical_rect":rect,
+                 "panel_polygon":poly,"xyz_hit_bounds":box3d,"bbox_1000":g["bbox_1000"],
+                 "observed_text":tx,"confidence_class":g.get("confidence_class","unknown"),
+                 "inferred_candidates":candidates,"damage_status":g.get("damage_status","unknown"),
+                 "evidence_ids":[ev["id"]],"order_hint":g.get("order_hint"),"face_mask":face_path,
+                 "restoration_target":{"text_candidates":list(dict.fromkeys(([tx] if tx else [])+[c["text"] for c in candidates])),
+                                       "needs_verification":True,"not_a_modification_mask":True}}
+            new_glyphs.append((row,faces,bary)); ids.append(gid)
+        for row,faces,bary in new_glyphs:
+            unique,counts=np.unique(faces,return_counts=True)
+            np.savez_compressed(self.out/row["face_mask"],face_id=faces,barycentric_12=bary,
+                               unique_face_id=unique,hit_count=counts)
+            s["glyphs"][row["id"]]=row
+        reg.update(status=status,view_id=ev["id"])
+        return {"region_id":reg["id"],"status":status,"glyphs":ids,"classified_not_necessarily_legible":True}
+
+    def dispatch(self,t,a,host=False):
+        s=self.state
+        if t=="inspect":
+            if self.arm=="B0": raise ValueError("B0 permits one initial front observation only")
+            if self.arm in {"B1","B2","B8","B9"} and not host:
+                raise ValueError("Fixed arm: use the host-selected region and evidence; model zoom is disabled")
+            return self.observe(a)
+        if t=="register_findings":
+            if a["view_id"] not in s["seen_views"]: raise ValueError("Observation not yet delivered to the model")
+            return self.register(a)
+        if t=="profile":
+            if self.arm not in {"B6","B7","B8"}: raise ValueError("Arm forbids geometry profiles")
+            ev=self.view(a["view_id"])
+            key=[t,ev["id"],a["polyline"],a.get("samples",128)]
+            if key in s["requests"]: raise ValueError("DUPLICATE_REQUEST")
+            p=self.engine.profile(ev,a["polyline"],a.get("samples",128))
+            ident=f"p{self.state['steps']+1:04}"; p["id"]=ident; s["profiles"][ident]=p
+            s["requests"].append(key)
+            (self.out/"evidence"/f"{ident}.json").write_text(json.dumps(p,ensure_ascii=False,indent=2),encoding="utf-8")
+            ds=[x for x in p["derived_base_minus_surface"] if x is not None]
+            return {"profile_id":ident,"view_id":ev["id"],"unit":p["unit"],"hit_fraction":p["hit_fraction"],
+                    "derived_base_minus_surface_range":[min(ds),max(ds)] if ds else None,
+                    "sample_count":len(p["distance"]),"profile_samples":list(zip(p["distance"],p["depth_axis_toward_camera"],p["derived_base_minus_surface"]))[::max(1,len(p["distance"])//40)],
+                    "note":p["note"]}
+        if t=="compare":
+            first=self.view(a["view_id_a"]); second=self.view(a["view_id_b"])
+            return {"compare_ids":[first["id"],second["id"]],"same_panel":first["panel"]==second["panel"],
+                    "rect_iou":rect_iou(first["canonical_rect"],second["canonical_rect"]) if first["panel"]==second["panel"] else None}
+        if t=="search_text":
+            if not self.corpus or self.arm!="B7": raise ValueError("Text retrieval disabled")
+            q=compact(a["query"])
+            seq="".join(g["observed_text"] or "□" for g in ordered_glyphs(s))
+            if len(q)<2 or q not in seq: raise ValueError("Only contiguous registered observed text may be queried")
+            docs=self.corpus.search(q,a.get("top_k",4)); s["docs"].update((x["id"],x) for x in docs)
+            return {"documents":docs}
+        if t=="finish":
+            if self.pending():
+                raise ValueError(f"PREMATURE_FINISH: {len(self.pending())} required regions remain")
+            s["status"]="surveyed"
+            s["summary"]=a.get("summary","")
+            return {"status":"surveyed","unresolved":sum(r["status"]=="unresolved" for r in s["regions"].values())}
+        raise AssertionError(t)
+
+    def fixed_action(self,pending):
+        if self.arm not in {"B1","B2","B8","B9"} or not pending: return None
+        reg=pending[0]["id"]
+        if any(v.get("region_id")==reg for v in self.state["views"].values()): return None
+        if self.arm=="B9":
+            view=self.state["views"].get("overview_"+pending[0]["panel"])
+            return {"tool":"inspect","args":{"region_id":reg,"resolution":self.settings["fixed_resolution"],
+                    "modes":["rubbing","raking_light"] if view and view["hit_fraction"]>.4 else ["neutral","normal_rgb"]}}
+        mode=["neutral"] if self.arm=="B1" else ["rubbing","normal_rgb","raking_light"]
+        return {"tool":"inspect","args":{"region_id":reg,"resolution":self.settings["fixed_resolution"],"modes":mode}}
+
+    def context(self):
+        s=self.state
+        views=[x for k,x in s["views"].items() if k not in s["overview"]][-7:]
+        imgs=[]
+        overview=s["overview"]
+        plan=[*overview] if s["steps"]==0 else []
+        if s["steps"]>0:
+            pending=self.pending()
+            if pending:
+                v="overview_"+pending[0]["panel"]
+                if v in s["views"]: plan.append(v)
+            prev=(s["last"] or {}).get("result",{})
+            if prev.get("view_id") in s["views"]: plan.append(prev["view_id"])
+            plan+=prev.get("compare_ids",[])
+            if views: plan.append(views[-1]["id"])
+        priority=[]
+        if s["steps"]==0:
+            priority=[(v,m,p) for m in ("neutral","texture") for v in plan for mm,p in s["views"][v]["images"].items() if m==mm]
+        else:
+            # New query results beat overview if image cap is tight.
+            priority=[(v,m,p) for v in dict.fromkeys(reversed(plan)) for m,p in s["views"][v]["images"].items()]
+        for vid,mode,path in priority:
+            ev=s["views"][vid]
+            imgs.append((f"Evidence {vid} panel={ev['panel']} mode={mode} size={ev['camera']['width']}x{ev['camera']['height']}",
+                         self.out/path,ev["camera"]["width"]*ev["camera"]["height"],vid))
+        imgs=imgs[:self.settings["max_images_turn"]]
+        info={"steps":s["steps"],"arm":self.arm,"unit":self.mesh.unit,
+                "pending":self.pending()[:16],"n_pending":len(self.pending()),"total_regions":sum(r["required"] for r in s["regions"].values()),
+                "recent_views":views,"available_modes": sorted({mode for v in s["views"].values() for mode in v["images"]}),"overview_ids":overview,"atlas_resolution":self.settings["atlas_resolution"] if self.arm=="B3" else None,
+                "min_resolution":self.settings["min_resolution"],"mock_resolution":max(320,self.settings["min_resolution"]),
+                "last":(s["last"] or {}).get("result"),"remaining_calls":self.settings["max_calls"]-s["steps"],
+                "new_documents_allowed":bool(self.corpus),"recent_glyphs":[{k:g[k] for k in ("id","panel","region_id","observed_text","canonical_rect")}
+                                for g in list(s["glyphs"].values())[-25:]]}
+        return info,imgs
+
+    def run(self,stop_after=None):
+        self.boot()
+        s=self.state; cfg=self.settings
+        origin=time.monotonic(); prior=s["elapsed"]
+        while s["status"]=="running":
+            if stop_after is not None and s["steps"]>=stop_after: break
+            if s["steps"]>=cfg["max_calls"] or s["pixels_sent"]>=cfg["max_pixels"] or (cfg["max_tokens"] and s["usage"].get("prompt_tokens",0)>=cfg["max_tokens"]) or time.monotonic()-origin+prior>=cfg["max_seconds"]:
+                s["status"]="partial_budget_exhausted"; break
+            ctx,images=self.context()
+            pixels=sum(i[2] for i in images)
+            fixed=self.fixed_action(self.pending()); action=None; reply={}; result={}; is_model=False
+            if fixed is None and s["stalls"]>=3 and self.pending() and self.arm not in {"B0","B1","B2","B8","B9"}:
+                # Make progress after repeated invalid/redundant responses. No inferred classification.
+                r=self.pending()[0]["id"]
+                options=(384,576,768,1024)
+                for res in options:
+                    if not any(v.get("region_id")==r and max(v["camera"]["width"],v["camera"]["height"])==res
+                               for v in s["views"].values()):
+                        fixed={"tool":"inspect","args":{"region_id":r,"resolution":res,"modes":["neutral"]}}; break
+            if fixed is None and s["pixels_sent"]+pixels>cfg["max_pixels"]:
+                s["status"]="partial_budget_exhausted"; break
+            started=time.monotonic()
+            try:
+                if fixed is not None: action=fixed
+                else:
+                    is_model=True
+                    s["pixels_sent"]+=pixels; s["images_sent"]+=len(images)
+                    action,reply=self.adapter.next(ctx,[(l,p) for l,p,_,_ in images],s["last"])
+                    for _,_,_,vid in images:
+                        if vid not in s["seen_views"]: s["seen_views"].append(vid)
+                    for k,v in reply.get("usage",{}).items():
+                        if isinstance(v,int) and v>=0:s["usage"][k]=s["usage"].get(k,0)+v
+                tool,args=validate(action)
+                # Atomic semantics at the state layer even if a validation/render exception occurs.
+                old=copy.deepcopy(s)
+                try: result=self.dispatch(tool,args,host=fixed is not None)
+                except Exception:
+                    s.clear(); s.update(old); raise
+                s["stalls"]=0
+            except (ValueError,KeyError,TypeError) as e:
+                s["stalls"]+=1; result={"error":str(e)[:320]}
+            except (TimeoutError,OSError) as e:
+                # Interrupts are resumable with an unchanged contract, not a fictitious result.
+                s["status"]="paused_transport"; result={"error":type(e).__name__}
+            event={"step":s["steps"]+1,"action":action,"result":result,"actor":"model" if is_model else "host",
+                   "latency_seconds":round(time.monotonic()-started,5),"image_ids":[x[0] for x in images] if is_model else [],
+                   "usage":reply.get("usage",{})}
+            s["steps"]+=1; s["last"]={"native":reply.get("native"),"result":result}
+            s["elapsed"]=prior+time.monotonic()-origin
+            self.ledger.commit(event)
+        if not self.mesh.intact():
+            s["status"]="source_changed"
+            self.ledger.commit()
+            raise RuntimeError("Input mesh changed during survey")
+        s["elapsed"]=prior+time.monotonic()-origin
+        self.ledger.commit()
+        return s
+
+
+def ordered_glyphs(s):
+    panels=list(dict.fromkeys(v["panel"] for v in s["regions"].values()))
+    def key(g):
+        x0,y0,x1,y1=g["canonical_rect"]
+        x=(x0+x1)/2; y=(y0+y1)/2
+        d=s["layout"].get(g["panel"],"unknown")
+        if g["order_hint"] is not None:
+            return panels.index(g["panel"]),0,g["order_hint"],0,g["id"]
+        cell=min(x1-x0,y1-y0)
+        q=lambda t: round(t/max(cell,.00001))
+        if d=="vertical_right_to_left": a,b=-q(x),-y
+        elif d=="vertical_left_to_right": a,b=q(x),-y
+        elif d=="horizontal_right_to_left": a,b=-q(y),-x
+        else: a,b=-q(y),x
+        return panels.index(g["panel"]),1,a,b,g["id"]
+    return sorted(s["glyphs"].values(),key=key)

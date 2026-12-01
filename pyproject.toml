@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stele3d-lookup"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "Pillow>=9.2", "trimesh>=5.2,<6"]
+
+[project.scripts]
+stele3d = "stele3d.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["stele3d*"]

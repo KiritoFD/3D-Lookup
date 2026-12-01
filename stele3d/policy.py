@@ -1,0 +1,114 @@
+"""Strict message validation; tool arguments cannot name arbitrary files or URLs."""
+import math
+from .geometry import bbox1000, MODES
+
+ALLOWED={
+    "inspect":({"region_id","view_id","bbox_1000","resolution","modes","yaw_deg","pitch_deg","azimuth_deg","elevation_deg","padding"},set()),
+    "profile":({"view_id","polyline","samples"},{"view_id","polyline"}),
+    "compare":({"view_id_a","view_id_b"},{"view_id_a","view_id_b"}),
+    "search_text":({"query","top_k"},{"query"}),
+    "register_findings":({"region_id","view_id","status","direction","glyphs"},{"region_id","view_id","status"}),
+    "finish":({"summary"},set()),
+}
+STATES={"text","non_text","unresolved"}
+CONF={"observed_clear","observed_partial","inferred_from_source","inferred_from_context","unknown"}
+DIRECTIONS={"vertical_right_to_left","vertical_left_to_right","horizontal_left_to_right",
+            "horizontal_right_to_left","mixed","unknown"}
+DAMAGE={"unknown","none","suspected_erosion","suspected_crack","suspected_spall","suspected_fill","missing_surface"}
+
+
+def number(x,lo,hi):
+    if type(x) not in (int,float) or not math.isfinite(x) or not lo<=x<=hi:
+        raise ValueError(f"Expected finite number in [{lo},{hi}]")
+    return x
+
+
+def integer(x,lo,hi):
+    if type(x) is not int: raise ValueError("Expected integer")
+    return number(x,lo,hi)
+
+
+def string(x,n=240,empty=False):
+    if not isinstance(x,str) or len(x)>n or (not empty and not x.strip()):
+        raise ValueError("Invalid text field")
+    return x
+
+
+def validate(result):
+    if not isinstance(result,dict) or set(result)-{"tool","args","purpose"}:
+        raise ValueError("Expected object with tool, args, optional purpose")
+    t=result.get("tool"); a=result.get("args")
+    if not isinstance(t,str) or t not in ALLOWED or not isinstance(a,dict):
+        raise ValueError("Unknown tool or invalid arguments")
+    permitted, needed=ALLOWED[t]
+    if set(a)-permitted or needed-set(a): raise ValueError("Unexpected or missing arguments")
+    string(result.get("purpose",""),240,True)
+    for key in ("region_id","view_id","view_id_a","view_id_b"):
+        if key in a: string(a[key],60)
+    if t=="inspect":
+        if (set(a)&{"region_id","view_id","bbox_1000"}) not in ({"region_id"},{"view_id","bbox_1000"}):
+            raise ValueError("inspect requires region_id OR view_id with bbox_1000")
+        if "bbox_1000" in a: bbox1000(a["bbox_1000"])
+        integer(a.get("resolution",512),64,1536)
+        modes=a.get("modes",["neutral"])
+        if not isinstance(modes,list) or not 1<=len(modes)<=3 or any(x not in MODES for x in modes) or len(set(modes))!=len(modes):
+            raise ValueError("Invalid modes; request 1–3 distinct expressions")
+        for key,lo,hi,default in (("yaw_deg",-60,60,0),("pitch_deg",-60,60,0),
+                 ("azimuth_deg",-360,360,40),("elevation_deg",0,90,22),("padding",0,.2,0)):
+            number(a.get(key,default),lo,hi)
+    if t=="profile":
+        integer(a.get("samples",128),8,384)
+        line=a["polyline"]
+        if not isinstance(line,list) or not 2<=len(line)<=6:
+            raise ValueError("Invalid profile polyline")
+        for p in line:
+            if not isinstance(p,list) or len(p)!=2: raise ValueError("Invalid profile coordinate")
+            for x in p: integer(x,0,1000)
+        if not any(x!=line[0] for x in line): raise ValueError("Degenerate profile")
+    if t=="search_text":
+        string(a["query"],40); integer(a.get("top_k",4),1,8)
+    if t=="finish": string(a.get("summary",""),1000,True)
+    if t=="register_findings":
+        if a["status"] not in STATES or a.get("direction","unknown") not in DIRECTIONS:
+            raise ValueError("Invalid region classification")
+        glyphs=a.get("glyphs",[])
+        if not isinstance(glyphs,list) or len(glyphs)>32 or (glyphs and a["status"]!="text"):
+            raise ValueError("Only text regions may record glyphs (max 32 at once)")
+        for g in glyphs:
+            if not isinstance(g,dict) or set(g)-{"bbox_1000","observed_text","confidence_class",
+                "candidates","damage_status","order_hint","glyph_id"} or "bbox_1000" not in g:
+                raise ValueError("Invalid glyph schema")
+            bbox1000(g["bbox_1000"])
+            c=g.get("confidence_class","unknown")
+            if c not in CONF or g.get("damage_status","unknown") not in DAMAGE: raise ValueError("Invalid glyph class")
+            tx=g.get("observed_text")
+            if c in {"observed_clear","observed_partial"}:
+                string(tx,1)
+                if tx in {"□","?"}: raise ValueError("Use null and unknown for an unread glyph")
+            elif tx is not None: raise ValueError("Inferred glyphs cannot have observed_text")
+            cand=g.get("candidates",[])
+            if not isinstance(cand,list) or len(cand)>5: raise ValueError("Invalid candidates")
+            for item in cand:
+                if not isinstance(item,dict) or set(item)-{"text","source_ids"}: raise ValueError("Invalid candidate")
+                string(item.get("text"),1)
+                ids=item.get("source_ids",[])
+                if not isinstance(ids,list) or len(ids)>4: raise ValueError("Invalid source IDs")
+                for x in ids: string(x,60)
+            if c=="inferred_from_source" and not any(x.get("source_ids") for x in cand):
+                raise ValueError("Source inference must cite a returned document")
+            if "order_hint" in g: integer(g["order_hint"],0,1000000)
+            if "glyph_id" in g: string(g["glyph_id"],60)
+    return t,a
+
+
+TOOL_GUIDE="""Coordinates: bbox_1000=[left,top,right,bottom], integer 0..1000 in the named view. Use IDs provided by host.
+inspect args: region_id OR view_id+bbox_1000; optional resolution (64..1536, normally 384–768), modes
+[neutral,raking_light,height,normal_rgb,rubbing,texture] (1–3), yaw_deg,pitch_deg,azimuth_deg,elevation_deg,padding.
+profile args: view_id, polyline [[x,y],[x,y],...], optional samples. compare args: view_id_a,view_id_b.
+register_findings args: region_id from pending/coverage, view_id of sufficiently detailed frontal evidence,
+status text/non_text/unresolved, optional direction, and glyphs [{bbox_1000,observed_text:null or one character,
+confidence_class:observed_clear/observed_partial/inferred_from_source/inferred_from_context/unknown,
+candidates:[{text,source_ids:[]}], damage_status, order_hint, glyph_id (only when updating)}].
+Direction: vertical_right_to_left, vertical_left_to_right, horizontal_left_to_right, horizontal_right_to_left, mixed, unknown.
+Damage: unknown, none, suspected_erosion, suspected_crack, suspected_spall, suspected_fill, missing_surface.
+search_text args: query (already observed characters), top_k; finish args: optional summary."""
