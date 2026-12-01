@@ -60,3 +60,14 @@ stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
 - `compare`：返回两件可回放的视觉证据与同面板区域重叠；`search_text` 默认关闭，只查显式加载的授权本地材料。
 
 入口也可用 `python scripts/inspect_asset.py`、`make_synthetic.py`、`run_agent.py`、`evaluate.py`、`replay.py`。生成五方开发/测试合成碑：`python scripts/make_suite.py`。
+
+## 5. 人工扮演模型，用图像调循环
+
+```bash
+stele3d run --interactive --mesh data/synthetic/demo01/input.ply --unit mm \
+  --tiles 1 --out runs/live
+# 每轮列出 observation 和图片文件；看过图才输入一行工具 JSON。
+# 例：{"tool":"inspect","args":{"region_id":"front_1_1","resolution":768,"modes":["relief_local","validity","raking_light"]}}
+```
+
+查看[三轮实操与可复现结果](docs/ROLEPLAY_TUNING.md)。`relief_local` 和 `validity` 分开显示局部凹痕和无命中；`trace_groove` 由模型指一条可疑中心线，宿主根据截面提议窄多边形，先送图复核，再由模型决定是否 `register_damage`。损伤可单独登记，不挤进字符框；字形、损伤均可追加关联的局部证据。默认只发当前需要的图，旧图通过 `recall` 精确召回。

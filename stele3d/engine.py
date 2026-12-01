@@ -2,8 +2,9 @@
 from dataclasses import asdict
 from pathlib import Path
 import numpy as np
-from PIL import Image
-from .geometry import Camera,bbox1000,pixel_slice,surface_base,draw,sha_file
+from PIL import Image,ImageDraw
+from scipy.ndimage import binary_fill_holes
+from .geometry import Camera,bbox1000,pixel_slice,surface_base,draw,sha_file,local_relief
 
 
 def inside(a,b,eps=1e-7):
@@ -61,7 +62,9 @@ class Engine:
             normal,tex=self.mesh.color_and_normals(f,b,cam,"texture" in modes)
         root=self.out/"evidence"
         raw=root/f"{name}.npz"
-        np.savez_compressed(raw,z=z,face_id=f,barycentric_12=b,base_z=base)
+        local=local_relief(z,base) if "relief_local" in modes else None
+        np.savez_compressed(raw,z=z,face_id=f,barycentric_12=b,base_z=base,
+                            **({"local_relief":local} if local is not None else {}))
         images={}
         for mode in modes:
             p=root/f"{name}_{mode}.png"
@@ -69,7 +72,7 @@ class Engine:
                 with Image.open(self.out/static_atlas["images"][mode]) as img:
                     img.crop((x0,y0,x1,y1)).save(p)
             else:
-                draw(mode,z,base,normal,tex,azimuth,elevation).save(p)
+                draw(mode,z,base,normal,tex,azimuth,elevation,local=local).save(p)
             images[mode]=str(p.relative_to(self.out))
         valid=f>=0
         return {"id":name,"panel":panel,"mesh_sha256":self.mesh.hash,
@@ -80,6 +83,10 @@ class Engine:
             "raw":str(raw.relative_to(self.out)),"raw_sha256":sha_file(raw),
             "image_sha256":{k:sha_file(self.out/v) for k,v in images.items()},"parent_view_id":parent,
             "provenance":"static_atlas_crop" if static_atlas else "mesh",
+            "display_legend":{m:{"validity":"magenta = enclosed no hit in this view, dark = exterior, pale = measured",
+                                  "relief_local":"dark = local depression; scale display-adaptive, not damage GT",
+                                  "rubbing":"dark = relative depression to fitted reference, display-adaptive"}.get(m,"")
+                              for m in modes},
             "light":{"azimuth_deg":azimuth,"elevation_deg":elevation}}
 
     def locate(self,meta,box,padding=0.):
@@ -109,6 +116,39 @@ class Engine:
             pts=cam.unproject((x+x0+.5)/cam.width,(y+y0+.5)/cam.height,zh[good])
             points3d=[pts.min(0).tolist(),pts.max(0).tolist()]
         return rect, f[sl][good], b[sl][good],points3d
+
+    def groove_overlay(self,meta,polygon,ident):
+        """Color overlay; diagnostic only, linked to the unmodified relief image."""
+        with Image.open(self.out/meta["images"]["relief_local"]) as source:
+            base=source.convert("RGBA")
+        w,h=base.size
+        layer=Image.new("RGBA",(w,h))
+        ImageDraw.Draw(layer).polygon([(x*w/1000,y*h/1000) for x,y in polygon],fill=(35,245,170,145))
+        path=self.out/f"evidence/{ident}_proposal.png"
+        Image.alpha_composite(base,layer).convert("RGB").save(path)
+        return {"path":str(path.relative_to(self.out)),"sha256":sha_file(path),"width":w,"height":h}
+    
+    def damage_geometry(self,meta,vertices):
+        """Polygon on the frontal view; keep observed and unobserved supports distinct."""
+        if not meta["aligned"]:
+            raise ValueError("Damage polygon requires frontal evidence; attach oblique supporting views separately")
+        cam=Camera(**meta["camera"])
+        x,y=np.asarray(vertices,dtype=float).T/1000
+        pos=cam.unproject(x,y,np.zeros_like(x))
+        xy=pos@self.mesh.frames[cam.panel][:2].T
+        bitmap=Image.new("L",(cam.width,cam.height),0)
+        ImageDraw.Draw(bitmap).polygon(list(zip(x*cam.width-.5,y*cam.height-.5)),fill=1)
+        sel=np.asarray(bitmap,dtype=bool)
+        if sel.sum()<4:
+            raise ValueError("Damage polygon under-resolved")
+        _,f,b,_=self.raw(meta)
+        hit=f>=0
+        enclosed=binary_fill_holes(hit)&~hit
+        valid=sel&hit
+        x0,y0=xy.min(0);x1,y1=xy.max(0)
+        return {"canonical_rect":[x0,y0,x1,y1],"panel_polygon":xy.tolist(),
+                "pixel_count":int(sel.sum()),"hit_count":int(valid.sum()),
+                "enclosed_miss_count":int((sel&enclosed).sum())},f[valid],b[valid]
 
     def profile(self,meta,line,n=128):
         cam=Camera(**meta["camera"])

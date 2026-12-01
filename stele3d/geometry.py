@@ -5,6 +5,7 @@ from pathlib import Path
 import math
 import numpy as np
 from PIL import Image
+from scipy.ndimage import binary_fill_holes, gaussian_filter, grey_closing, distance_transform_edt
 
 
 def sha_file(path):
@@ -28,7 +29,7 @@ AXES = {
     "top": ((1,0,0),(0,0,-1),(0,1,0)),
     "bottom": ((1,0,0),(0,0,1),(0,-1,0)),
 }
-MODES = ("neutral", "raking_light", "height", "normal_rgb", "rubbing", "texture")
+MODES = ("neutral", "raking_light", "height", "normal_rgb", "rubbing", "texture", "relief_local", "validity")
 
 
 @dataclass
@@ -287,19 +288,48 @@ def surface_base(z):
     return out
 
 
-def draw(mode,z,base,normal,tex,azimuth=40.,elevation=22.):
+def local_relief(z,base):
+    """Local upper envelope after detrending; never fills missing pixels as evidence."""
     mask=np.isfinite(z)
+    if not mask.any(): return np.full_like(z,np.nan)
+    residual=z-base
+    if not mask.all():
+        # Fill temporarily only for computing the morphological neighborhood.
+        # Original no-hit pixels are still NaN in the returned scalar field.
+        nearest=distance_transform_edt(~mask,return_distances=False,return_indices=True)
+        residual=residual[tuple(nearest)]
+    radius=max(3,min(17,(max(z.shape)//62)|1))
+    upper=grey_closing(residual,size=(radius,radius),mode="nearest")
+    upper=gaussian_filter(upper,sigma=max(1,radius/4),mode="nearest")
+    rel=upper-residual
+    rel[~mask]=np.nan
+    return rel
+
+
+def validity_colors(mask):
+    """Magenta: enclosed no hit in THIS view; dark: exterior/unbounded no hit."""
+    inside=binary_fill_holes(mask)
+    out=np.full((*mask.shape,3),[25,28,32],dtype=np.uint8)
+    out[mask]=[226,226,226]
+    out[inside & ~mask]=[230,44,150]
+    return out
+
+
+def draw(mode,z,base,normal,tex,azimuth=40.,elevation=22.,local=None):
+    mask=np.isfinite(z)
+    if mode=="validity":
+        return Image.fromarray(validity_colors(mask))
     if mode=="texture":
         if tex is None: raise ValueError("UNSUPPORTED_MODE")
         img=tex.copy()
     elif mode=="normal_rgb":
         img=np.uint8(np.clip(normal*.5+.5,0,1)*255)
-    elif mode in {"rubbing","height"}:
-        d=base-z if mode=="rubbing" else z
+    elif mode in {"rubbing","height","relief_local"}:
+        d=(base-z if mode=="rubbing" else local if local is not None else local_relief(z,base)) if mode!="height" else z
         vals=d[mask]
         lo,hi=(np.quantile(vals,[.05,.95]) if len(vals) else (0,1))
         s=np.clip((np.nan_to_num(d,nan=float(lo))-lo)/max(float(hi-lo),1e-9),0,1)
-        vals=np.uint8((.93-.80*s if mode=="rubbing" else .12+.80*s)*255)
+        vals=np.uint8((.93-.80*s if mode in {"rubbing","relief_local"} else .12+.80*s)*255)
         img=np.repeat(vals[:,:,None],3,axis=2)
     elif mode in {"neutral","raking_light"}:
         a,e=np.deg2rad((azimuth,elevation) if mode=="raking_light" else (35.,65.))

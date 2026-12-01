@@ -7,6 +7,7 @@ from .engine import Engine,inside,intersect
 from .geometry import sha_file,pixel_slice,Camera
 from .policy import validate,DAMAGE
 from .retrieval import compact
+from .groove import trace_groove
 
 ARMS={"B0","B1","B2","B3","B4","B5","B6","B7","B8","B9"}
 
@@ -28,9 +29,9 @@ class Ledger:
             if self.state["contract"]!=contract:
                 raise ValueError("Run contract changed; use a fresh --out or restore original settings.")
         else:
-            self.state={"contract":contract,"regions":{},"views":{},"glyphs":{},"profiles":{},"docs":{},
-                "layout":{},"requests":[],"steps":0,"pixels_sent":0,"images_sent":0,"usage":{},
-                "elapsed":0.,"seen_views":[],"status":"running","last":None,"overview":[],"atlas":{},"stalls":0}
+            self.state={"contract":contract,"regions":{},"views":{},"glyphs":{},"profiles":{},"grooves":{},"docs":{},
+                "layout":{},"damage":{},"requests":[],"steps":0,"pixels_sent":0,"images_sent":0,"usage":{},
+                "elapsed":0.,"seen_views":[],"seen_modes":{},"status":"running","last":None,"overview":[],"atlas":{},"stalls":0}
         self.db.commit()
 
     def commit(self,event=None):
@@ -61,6 +62,10 @@ class Survey:
                 for f,d in [(v["raw"],v["raw_sha256"])]+[(v["images"][m],h) for m,h in v["image_sha256"].items()]:
                     if not (self.out/f).is_file() or sha_file(self.out/f)!=d:
                         raise ValueError("Resume evidence missing or changed: "+f)
+            for g in self.state["grooves"].values():
+                o=g["overlay"]
+                if not (self.out/o["path"]).is_file() or sha_file(self.out/o["path"])!=o["sha256"]:
+                    raise ValueError("Resume groove overlay missing or changed")
             return
         s=self.state
         panels=["front"] if self.arm=="B0" else list(self.mesh.bounds)
@@ -180,6 +185,7 @@ class Survey:
             if tx and not re.fullmatch(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]",tx):
                 raise ValueError("Expected one CJK ideograph")
             candidates=g.get("candidates",[])
+            aids=self.support_views(ev,rect,g.get("support_view_ids",[]))
             if any(x not in s["docs"] for c in candidates for x in c.get("source_ids",[])):
                 raise ValueError("Unreturned source ID")
             if g.get("glyph_id"):
@@ -200,7 +206,7 @@ class Survey:
                  "panel_polygon":poly,"xyz_hit_bounds":box3d,"bbox_1000":g["bbox_1000"],
                  "observed_text":tx,"confidence_class":g.get("confidence_class","unknown"),
                  "inferred_candidates":candidates,"damage_status":g.get("damage_status","unknown"),
-                 "evidence_ids":[ev["id"]],"order_hint":g.get("order_hint"),"face_mask":face_path,
+                 "evidence_ids":list(dict.fromkeys([ev["id"]]+aids)),"order_hint":g.get("order_hint"),"face_mask":face_path,
                  "restoration_target":{"text_candidates":list(dict.fromkeys(([tx] if tx else [])+[c["text"] for c in candidates])),
                                        "needs_verification":True,"not_a_modification_mask":True}}
             new_glyphs.append((row,faces,bary)); ids.append(gid)
@@ -212,6 +218,67 @@ class Survey:
         reg.update(status=status,view_id=ev["id"])
         return {"region_id":reg["id"],"status":status,"glyphs":ids,"classified_not_necessarily_legible":True}
 
+    def support_views(self,reference,rect,view_ids):
+        ids=list(dict.fromkeys(view_ids))
+        for vid in ids:
+            v=self.view(vid)
+            if vid not in self.state["seen_views"] or v["panel"]!=reference["panel"] or rect_iou(rect,v["canonical_rect"])<=0:
+                raise ValueError("Supporting view not delivered or doesn't visit the same panel area")
+        return ids
+
+    def register_damage(self,a):
+        s=self.state
+        ev=self.view(a["view_id"])
+        if ev["id"] not in s["seen_views"]:
+            raise ValueError("Primary damage view was not delivered")
+        geometric={"rubbing","relief_local","validity","height","normal_rgb","raking_light","neutral"}
+        if not geometric.intersection(s["seen_modes"].get(ev["id"],[])):
+            raise ValueError("Texture alone does not establish three-dimensional damage")
+        staged=[]
+        for item in a["items"]:
+            geom,faces,bary=self.engine.damage_geometry(ev,item["polygon_1000"])
+            typ=item["damage_status"]
+            if typ=="missing_surface":
+                if "validity" not in s["seen_modes"].get(ev["id"],[]):
+                    raise ValueError("Missing surface requires the validity map as primary evidence")
+                if geom["enclosed_miss_count"]<max(3,geom["pixel_count"]*.08):
+                    raise ValueError("No enclosed absent-surface support inside this polygon")
+            elif not len(faces):
+                raise ValueError("Damage candidate needs a measured hit except for missing surface")
+            supports=self.support_views(ev,geom["canonical_rect"],item.get("support_view_ids",[]))
+            profile_ids=list(dict.fromkeys(item.get("support_profile_ids",[])))
+            for pid in profile_ids:
+                p=s["profiles"].get(pid)
+                if not p or self.view(p["view_id"])["panel"]!=ev["panel"] or p.get("panel_rect") is None or rect_iou(geom["canonical_rect"],p["panel_rect"])<=0:
+                    raise ValueError("Unknown or spatially mismatched supporting profile")
+            gid=item.get("groove_id")
+            if gid:
+                g=s["grooves"].get(gid)
+                if not g or g["view_id"]!=ev["id"] or g["suggested_polygon_1000"]!=item["polygon_1000"]:
+                    raise ValueError("Unknown groove or edited polygon; don't link edits to exact groove output")
+            ident=item.get("damage_id")
+            if ident:
+                prev=s["damage"].get(ident)
+                if not prev or prev["panel"]!=ev["panel"] or rect_iou(prev["canonical_rect"],geom["canonical_rect"])<.15:
+                    raise ValueError("Unknown or mismatched damage update")
+            else:
+                dups=[d["id"] for d in s["damage"].values() if d["panel"]==ev["panel"] and
+                       d["damage_status"]==typ and rect_iou(d["canonical_rect"],geom["canonical_rect"])>.60]
+                if dups: raise ValueError("Duplicate damage; use damage_id "+dups[0])
+                ident=f"d_{len(s['damage'])+len(staged)+1:04}"
+            if ident in [d["id"] for d,*_ in staged]:
+                raise ValueError("Duplicate damage ID in batch")
+            mask=f"evidence/{ident}_at{self.state['steps']+1:04}_faces.npz"
+            row={"id":ident,"panel":ev["panel"],"damage_status":typ,"evidence_ids":list(dict.fromkeys([ev["id"]]+supports)),
+                 "geometry_status":"enclosed_absent_surface_in_view" if typ=="missing_surface" else "candidate_not_causal_diagnosis",
+                 "face_mask":mask,"note":item.get("note",""),"support_profile_ids":profile_ids,"groove_id":gid,**geom}
+            staged.append((row,faces,bary))
+        for row,faces,bary in staged:
+            unique,n=np.unique(faces,return_counts=True)
+            np.savez_compressed(self.out/row["face_mask"],face_id=faces,barycentric_12=bary,unique_face_id=unique,hit_count=n)
+            s["damage"][row["id"]]=row
+        return {"damage_ids":[r["id"] for r,*_ in staged],"view_id":ev["id"]}
+
     def dispatch(self,t,a,host=False):
         s=self.state
         if t=="inspect":
@@ -222,13 +289,43 @@ class Survey:
         if t=="register_findings":
             if a["view_id"] not in s["seen_views"]: raise ValueError("Observation not yet delivered to the model")
             return self.register(a)
+        if t=="register_damage":
+            if self.arm not in {"B6","B7","B8"}: raise ValueError("Arm forbids independent geometry damage mapping")
+            return self.register_damage(a)
+        if t=="recall":
+            ev=self.view(a["view_id"])
+            mode=a.get("mode")
+            if mode is not None and mode not in ev["images"]: raise ValueError("Mode not stored in that view")
+            return {"recall_id":ev["id"],"mode":mode}
+        if t=="trace_groove":
+            if self.arm not in {"B6","B7","B8"}: raise ValueError("Arm forbids geometry groove tracing")
+            ev=self.view(a["view_id"])
+            if not ev["aligned"] or "relief_local" not in s["seen_modes"].get(ev["id"],[]):
+                raise ValueError("Obtain and view aligned relief_local first")
+            with np.load(self.out/ev["raw"],allow_pickle=False) as f:
+                local=f["local_relief"]
+            radius=max(3,round(max(local.shape)*a.get("half_width_1000",14)/1000))
+            key=[t,ev["id"],a["polyline"],radius]
+            if key in s["requests"]: raise ValueError("DUPLICATE_REQUEST")
+            g=trace_groove(local,a["polyline"],radius)
+            ident=f"groove{self.state['steps']+1:04}"
+            g.update(id=ident,view_id=ev["id"],overlay=self.engine.groove_overlay(ev,g["suggested_polygon_1000"],ident))
+            s["grooves"][ident]=g
+            s["requests"].append(key)
+            return {"groove_id":ident,**g}
         if t=="profile":
             if self.arm not in {"B6","B7","B8"}: raise ValueError("Arm forbids geometry profiles")
             ev=self.view(a["view_id"])
             key=[t,ev["id"],a["polyline"],a.get("samples",128)]
             if key in s["requests"]: raise ValueError("DUPLICATE_REQUEST")
             p=self.engine.profile(ev,a["polyline"],a.get("samples",128))
-            ident=f"p{self.state['steps']+1:04}"; p["id"]=ident; s["profiles"][ident]=p
+            ident=f"p{self.state['steps']+1:04}"; p["id"]=ident
+            cam=Camera(**ev["camera"])
+            axy=np.asarray(a["polyline"])/1000
+            xy=cam.unproject(axy[:,0],axy[:,1],np.zeros(len(axy)))@self.mesh.frames[cam.panel][:2].T
+            d=max(cam.pitch)
+            p["panel_rect"]=[*(xy.min(0)-d),*(xy.max(0)+d)] if ev["aligned"] else None
+            s["profiles"][ident]=p
             s["requests"].append(key)
             (self.out/"evidence"/f"{ident}.json").write_text(json.dumps(p,ensure_ascii=False,indent=2),encoding="utf-8")
             ds=[x for x in p["derived_base_minus_surface"] if x is not None]
@@ -252,7 +349,7 @@ class Survey:
                 raise ValueError(f"PREMATURE_FINISH: {len(self.pending())} required regions remain")
             s["status"]="surveyed"
             s["summary"]=a.get("summary","")
-            return {"status":"surveyed","unresolved":sum(r["status"]=="unresolved" for r in s["regions"].values())}
+            return {"status":"surveyed","n_damage_candidates":len(s["damage"]),"unresolved":sum(r["status"]=="unresolved" for r in s["regions"].values())}
         raise AssertionError(t)
 
     def fixed_action(self,pending):
@@ -271,33 +368,51 @@ class Survey:
         views=[x for k,x in s["views"].items() if k not in s["overview"]][-7:]
         imgs=[]
         overview=s["overview"]
-        plan=[*overview] if s["steps"]==0 else []
-        if s["steps"]>0:
-            pending=self.pending()
-            if pending:
-                v="overview_"+pending[0]["panel"]
-                if v in s["views"]: plan.append(v)
-            prev=(s["last"] or {}).get("result",{})
-            if prev.get("view_id") in s["views"]: plan.append(prev["view_id"])
-            plan+=prev.get("compare_ids",[])
-            if views: plan.append(views[-1]["id"])
-        priority=[]
+        prev=(s["last"] or {}).get("result",{})
+        pending=self.pending()
+        next_overview="overview_"+pending[0]["panel"] if pending else None
+        def modes(vid):
+            return [(vid,m,p) for m,p in s["views"][vid]["images"].items()]
         if s["steps"]==0:
-            priority=[(v,m,p) for m in ("neutral","texture") for v in plan for mm,p in s["views"][v]["images"].items() if m==mm]
+            # All neutral views before any texture, so the cap cannot silently prefer one face.
+            priority=[item for m in ("neutral","texture") for v in overview for item in modes(v) if item[1]==m]
+        elif self.settings.get("delivery")=="legacy":
+            plan=[next_overview,prev.get("view_id"),*prev.get("compare_ids",[]),views[-1]["id"] if views else None]
+            priority=[it for vid in dict.fromkeys(reversed(plan)) if vid in s["views"] for it in modes(vid)]
+        elif "recall_id" in prev:
+            priority=[x for x in modes(prev["recall_id"]) if not prev["mode"] or x[1]==prev["mode"]]
+        elif "compare_ids" in prev:
+            picks=[modes(v) for v in prev["compare_ids"]]
+            priority=[xs[i] for i in range(max(map(len,picks))) for xs in picks if i<len(xs)]
+        elif "region_id" in prev and "status" in prev:
+            # After registration only the next face matters. Old evidence stays
+            # addressable with recall, instead of pushing megapixels every turn.
+            priority=modes(next_overview) if next_overview else []
+        elif "profile_id" in prev or "damage_ids" in prev or "groove_id" in prev:
+            priority=[]  # result JSON carries the finding; recover images explicitly as needed.
+        elif "view_id" in prev and prev["view_id"] in s["views"]:
+            priority=modes(prev["view_id"])
+        elif "error" in prev and views:
+            priority=modes(views[-1]["id"])
         else:
-            # New query results beat overview if image cap is tight.
-            priority=[(v,m,p) for v in dict.fromkeys(reversed(plan)) for m,p in s["views"][v]["images"].items()]
+            priority=modes(next_overview) if next_overview else []
         for vid,mode,path in priority:
             ev=s["views"][vid]
             imgs.append((f"Evidence {vid} panel={ev['panel']} mode={mode} size={ev['camera']['width']}x{ev['camera']['height']}",
                          self.out/path,ev["camera"]["width"]*ev["camera"]["height"],vid))
+        if prev.get("groove_id") in s["grooves"]:
+            g=s["grooves"][prev["groove_id"]]
+            x=g["overlay"]
+            # Keep separate from the original evidence-mode visibility ledger.
+            imgs.insert(0,(f"Groove proposal {g['id']} on {g['view_id']} · green is a suggestion, not observed material",
+                         self.out/x["path"],x["width"]*x["height"],None))
         imgs=imgs[:self.settings["max_images_turn"]]
         info={"steps":s["steps"],"arm":self.arm,"unit":self.mesh.unit,
                 "pending":self.pending()[:16],"n_pending":len(self.pending()),"total_regions":sum(r["required"] for r in s["regions"].values()),
                 "recent_views":views,"available_modes": sorted({mode for v in s["views"].values() for mode in v["images"]}),"overview_ids":overview,"atlas_resolution":self.settings["atlas_resolution"] if self.arm=="B3" else None,
                 "min_resolution":self.settings["min_resolution"],"mock_resolution":max(320,self.settings["min_resolution"]),
                 "last":(s["last"] or {}).get("result"),"remaining_calls":self.settings["max_calls"]-s["steps"],
-                "new_documents_allowed":bool(self.corpus),"recent_glyphs":[{k:g[k] for k in ("id","panel","region_id","observed_text","canonical_rect")}
+                "new_documents_allowed":bool(self.corpus),"damage_candidates":list(s["damage"].values())[-12:],"recent_glyphs":[{k:g[k] for k in ("id","panel","region_id","observed_text","canonical_rect")}
                                 for g in list(s["glyphs"].values())[-25:]]}
         return info,imgs
 
@@ -330,7 +445,12 @@ class Survey:
                     s["pixels_sent"]+=pixels; s["images_sent"]+=len(images)
                     action,reply=self.adapter.next(ctx,[(l,p) for l,p,_,_ in images],s["last"])
                     for _,_,_,vid in images:
-                        if vid not in s["seen_views"]: s["seen_views"].append(vid)
+                        if vid and vid not in s["seen_views"]: s["seen_views"].append(vid)
+                    for label,_,_,vid in images:
+                        if not vid: continue
+                        mode=label.split(" mode=",1)[1].split(" ",1)[0]
+                        known=s["seen_modes"].setdefault(vid,[])
+                        if mode not in known: known.append(mode)
                     for k,v in reply.get("usage",{}).items():
                         if isinstance(v,int) and v>=0:s["usage"][k]=s["usage"].get(k,0)+v
                 tool,args=validate(action)
@@ -342,6 +462,10 @@ class Survey:
                 s["stalls"]=0
             except (ValueError,KeyError,TypeError) as e:
                 s["stalls"]+=1; result={"error":str(e)[:320]}
+            except EOFError:
+                # No request was actually answered. Leave the last committed step intact.
+                s["pixels_sent"]-=pixels; s["images_sent"]-=len(images)
+                break
             except (TimeoutError,OSError) as e:
                 # Interrupts are resumable with an unchanged contract, not a fictitious result.
                 s["status"]="paused_transport"; result={"error":type(e).__name__}

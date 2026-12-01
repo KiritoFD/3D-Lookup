@@ -1,6 +1,6 @@
 import argparse,json,os,hashlib
 from pathlib import Path
-from .adapter import Mock,Qwen,ActionScript
+from .adapter import Mock,Qwen,ActionScript,Interactive
 from .agent import Survey,ARMS
 from .assets import fetch,REGISTRY
 from .engine import Engine
@@ -31,15 +31,15 @@ def main(argv=None):
     p=sub.add_parser("synthetic");outarg(p);p.add_argument("--gt-out",required=True,type=Path)
     p.add_argument("--font",default=font_default());p.add_argument("--seed",type=int,default=42)
     p.add_argument("--rows",type=int,default=8);p.add_argument("--cols",type=int,default=8)
-    p.add_argument("--grid",type=int,default=512);p.add_argument("--depth",type=float,default=.65)
+    p.add_argument("--challenge-curved",action="store_true");p.add_argument("--grid",type=int,default=512);p.add_argument("--depth",type=float,default=.65)
     p=sub.add_parser("inspect");mesh_args(p);outarg(p)
     p.add_argument("--resolution",type=int,default=448)
     p.add_argument("--texture",action="store_true")
     p.add_argument("--asset-source",type=Path,help="Optional hash-bound provenance JSON from fetch")
     p=sub.add_parser("run");mesh_args(p);outarg(p)
-    p.add_argument("--mock",action="store_true");p.add_argument("--actions",type=Path,help="Local, scripted mock actions (JSONL); requires --mock");p.add_argument("--endpoint",default="http://127.0.0.1:8000/v1")
+    p.add_argument("--interactive",action="store_true",help="Read one human-chosen action JSON per line");p.add_argument("--mock",action="store_true");p.add_argument("--actions",type=Path,help="Local, scripted mock actions (JSONL); requires --mock");p.add_argument("--endpoint",default="http://127.0.0.1:8000/v1")
     p.add_argument("--model",default="stele-qwen");p.add_argument("--model-revision",default="unspecified")
-    p.add_argument("--native-tools",action="store_true");p.add_argument("--allow-remote",action="store_true")
+    p.add_argument("--delivery",choices=["focused","legacy"],default="focused");p.add_argument("--native-tools",action="store_true");p.add_argument("--allow-remote",action="store_true")
     p.add_argument("--timeout",type=float,default=120);p.add_argument("--output-tokens",type=int,default=2800)
     p.add_argument("--arm",default="B6",choices=sorted(ARMS))
     p.add_argument("--max-calls",type=int,default=160);p.add_argument("--max-seconds",type=float,default=2400)
@@ -54,12 +54,12 @@ def main(argv=None):
     p.add_argument("--oracle-gt",type=Path)
     p.add_argument("--stop-after",type=int,help="Testing: checkpoint after this many completed actions (same output resumes)")
     p=sub.add_parser("replay");p.add_argument("--run",required=True,type=Path);outarg(p)
-    p=sub.add_parser("evaluate");p.add_argument("--run",required=True,type=Path);p.add_argument("--gt",required=True,type=Path);p.add_argument("--out",type=Path)
+    p=sub.add_parser("evaluate");p.add_argument("--run",required=True,type=Path);p.add_argument("--gt",required=True,type=Path);p.add_argument("--damage-gt",type=Path);p.add_argument("--out",type=Path)
     a=ap.parse_args(argv)
     if a.cmd=="fetch": print(fetch(a.asset,a.out,a.unpack));return
-    if a.cmd=="synthetic": print(make(a.out,a.gt_out,a.font,a.seed,a.rows,a.cols,a.grid,a.depth));return
+    if a.cmd=="synthetic": print(make(a.out,a.gt_out,a.font,a.seed,a.rows,a.cols,a.grid,a.depth,a.challenge_curved));return
     if a.cmd=="evaluate":
-        row=evaluate(read(a.run/"survey.json"),read(a.gt))
+        row=evaluate(read(a.run/"survey.json"),read(a.gt),damage_gt=a.damage_gt)
         if a.out:dump(a.out,row)
         print(json.dumps(row,ensure_ascii=False,indent=2));return
     if a.cmd=="replay":
@@ -75,7 +75,7 @@ def main(argv=None):
             source=read(a.asset_source)
             if source.get("sha256")!=m.hash: ap.error("Provenance SHA does not match input")
             man["source"]=source
-        modes=["neutral","height","normal_rgb","rubbing"]+(["texture"] if a.texture else [])
+        modes=["neutral","height","normal_rgb","rubbing","relief_local","validity"]+(["texture"] if a.texture else [])
         obs=[]
         for p in m.bounds:
             obs.append(e.render("audit_"+p,p,res=a.resolution,modes=modes))
@@ -106,20 +106,21 @@ def main(argv=None):
             ap.error("Oracle GT must match source SHA/unit")
         oracle=[{k:item[k] for k in ("panel","world_rect")} for item in gt["glyphs"]]
         if any(x["panel"]!="front" for x in oracle):ap.error("B8 oracle currently supports canonical front only")
+    if a.mock and a.interactive: ap.error("--mock and --interactive are mutually exclusive")
     if a.actions and not a.mock: ap.error("--actions requires --mock")
-    adapter=(ActionScript(a.actions) if a.actions else Mock()) if a.mock else Qwen(a.endpoint,a.model,a.native_tools,a.allow_remote,a.timeout,a.output_tokens)
+    adapter=(Interactive() if a.interactive else (ActionScript(a.actions) if a.actions else Mock()) if a.mock else Qwen(a.endpoint,a.model,a.native_tools,a.allow_remote,a.timeout,a.output_tokens))
     source_digest=hashlib.sha256()
     for f in sorted(Path(__file__).parent.glob("*.py")):
         source_digest.update(f.name.encode()+bytes.fromhex(sha_file(f)))
     settings={"model":adapter.model,"model_revision":a.model_revision,"arm":a.arm,
         "tool_source_sha256":source_digest.hexdigest(),"mock":a.mock,"actions_sha256":sha_file(a.actions) if a.actions else None,"native_tools":a.native_tools,
-        "server_fingerprint":None if a.mock else hashlib.sha256(a.endpoint.encode()).hexdigest(),
+        "server_fingerprint":None if a.mock or a.interactive else hashlib.sha256(a.endpoint.encode()).hexdigest(),
         "max_calls":a.max_calls,"max_seconds":a.max_seconds,"max_pixels":a.max_pixels,"max_tokens":a.max_tokens,
         "max_images_turn":a.max_images_turn,"overview_resolution":a.overview_res,"tiles":a.tiles,
         "min_resolution":a.min_res,"fixed_resolution":a.fixed_res,"atlas_resolution":a.atlas_res,
         "retrieval":a.retrieval,"corpus_sha256":sha_file(a.corpus) if corpus else None,
         "corpus_asset_id":a.corpus_asset_id,"oracle_sha256":sha_file(a.oracle_gt) if oracle else None,
-        "parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens}
+        "delivery":a.delivery,"parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens}
     survey=Survey(m,a.out,adapter,settings,corpus,oracle)
     if survey.state["status"]=="paused_transport":survey.state["status"]="running"
     s=survey.run(a.stop_after)

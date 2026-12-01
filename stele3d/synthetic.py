@@ -9,7 +9,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 CHARS="天地玄黃宇宙洪荒日月盈昃辰宿列張寒來暑往秋收冬藏閏餘成歲律呂調陽雲騰致雨露結為霜金生麗水玉出崑岡劍號巨闕珠稱夜光果珍李柰菜重芥薑海鹹河淡鱗潛羽翔龍師火帝鳥官人皇始制文字乃服衣裳推位讓國有虞陶唐吊民伐罪周發殷湯坐朝問道垂拱平章愛育黎首臣伏戎羌遐邇壹體率賓歸王"
 
 
-def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65):
+def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65,challenge=False):
     import trimesh
     if not (1<=rows<=16 and 1<=cols<=16 and 64<=grid<=1536 and .05<=depth<=5):
         raise ValueError("invalid synthetic dimensions/depth")
@@ -41,6 +41,8 @@ def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65):
     groove=depth*np.minimum(ds/2.5,1.)
     xx,yy=np.meshgrid(xs,ys)
     base=.09*(1-(xx/(w/2))**2)*(1-(yy/(h/2))**2)
+    if challenge:
+        base+=.64*np.sin(xx/31+yy/155)+.34*np.sin(yy/42-xx/100)
     base+=gaussian_filter(rng.normal(0,.065,(H,W)),1.1)
     base[[0,-1],:]=0; base[:,[0,-1]]=0
     clean=base-groove
@@ -50,8 +52,8 @@ def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65):
         return ((R[0]-cy)/(ry*H))**2+((R[1]-cx)/(rx*W))**2<=1
     for label,rx,ry in ((1,.065,.045),(2,.045,.045),(3,.055,.03),(4,.025,.025)):
         m=oval(rx,ry); damage[m]=label
-        if label==1: z[m]=base[m]-.17*groove[m]
-        elif label==2: z[m]=base[m]-.12
+        if label==1: z[m]=base[m]-(.05 if challenge else .17)*groove[m]
+        elif label==2: z[m]=base[m]-(.27 if challenge else .12)
         elif label==3: z[m]=np.minimum(base[m]+.06,z[m]+depth*.72)
     crack=(np.abs(R[1]-W*.48-.13*(R[0]-H*.5)-2*np.sin(R[0]*.06))<1.1)&(R[0]>H*.21)&(R[0]<H*.61)
     damage[crack]=5; z[crack]-=depth*1.2
@@ -74,7 +76,11 @@ def make(out,gt_dir,font,seed=42,rows=8,cols=8,grid=512,depth=.65):
     (gt_dir/"intact.ply").write_bytes(clean_mesh.export(file_type="ply"))
     np.savez_compressed(gt_dir/"damage_mask.npz",damage=damage,clean_z=clean,observed_z=z)
     (gt_dir/"gt.json").write_text(json.dumps({"unit":"mm","seed":seed,"rows":rows,"cols":cols,
-        "glyphs":glyphs,"mesh_sha256":hashlib.sha256((out/"input.ply").read_bytes()).hexdigest(),
+        "glyphs":glyphs,"challenge_curved":challenge,
+        "damage_grid":{"panel":"front","world_rect":[-w/2,-h/2,w/2,h/2],"shape":[H,W],
+                       "row0":"top","pixel_centers":"inclusive_endpoint_vertices",
+                       "sha256":hashlib.sha256((gt_dir/"damage_mask.npz").read_bytes()).hexdigest()},
+        "mesh_sha256":hashlib.sha256((out/"input.ply").read_bytes()).hexdigest(),
         "damage_labels":{"0":"intact","1":"abrasion","2":"spall","3":"fill","4":"missing","5":"crack"}},
         ensure_ascii=False,indent=2),encoding="utf-8")
     return out/"input.ply"
