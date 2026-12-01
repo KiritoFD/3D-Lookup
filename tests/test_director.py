@@ -58,10 +58,13 @@ class Fixture:
 class TestDirector(unittest.TestCase):
     def test_normalizer_preserves_claims_but_drops_untrusted_advisory_fields(self):
         raw=act("register_findings",region_id="r",view_id="v",status="text",glyphs=[
-            {"bbox_1000":[100,100,200,200],"observed_text":"木","confidence_class":"high","order_hint":42}])[0]
+            {"bbox_1000":[100,100,200,200],"observed_text":"木","confidence_class":"high","order_hint":42,"uncertainty_reason":None}])[0]
         valid=normalize_survey_action(raw)
         self.assertEqual(validate(valid)[1]["glyphs"][0],{"bbox_1000":[100,100,200,200],"observed_text":"木","confidence_class":"observed_partial"})
         self.assertEqual(raw["args"]["glyphs"][0]["order_hint"],42)
+        self.assertIsNone(raw["args"]["glyphs"][0]["uncertainty_reason"])
+        raw["args"]["glyphs"][0]["uncertainty_reason"]=False
+        with self.assertRaisesRegex(ValueError,"Invalid text field"): validate(normalize_survey_action(raw))
         self.assertNotIn("direction",validate(normalize_survey_action(act("register_findings",region_id="r",view_id="v",status="non_text",direction=None,glyphs=[])[0]))[1])
         raw["args"]["glyphs"][0]["confidence_class"]="inferred_from_context"
         with self.assertRaisesRegex(ValueError,"SURVEY_OBSERVED_ONLY"): normalize_survey_action(raw)

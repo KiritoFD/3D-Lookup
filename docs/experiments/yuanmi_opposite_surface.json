@@ -1,0 +1,321 @@
+{
+  "fixture_not_ocr": true,
+  "asset": {
+    "asset_id": "mesh_3d3bae774a16",
+    "mesh_sha256": "3d3bae774a169d10b9ed272fc646aace706d9b47c4183151a093e7415ea78980",
+    "unit": "model_unit",
+    "vertices": 624241,
+    "faces": 999999,
+    "dependency_hashes": {},
+    "edge_quantiles": [
+      0.0007631533993948776,
+      0.0015712130650188676,
+      0.0033758305245975492
+    ],
+    "edge_quantile_face_count": 250000,
+    "bounds": {
+      "front": [
+        -0.5361780626084963,
+        -0.5213307196481352,
+        0.5361780626084963,
+        0.5213307196481352
+      ],
+      "back": [
+        -0.5361780626084963,
+        -0.5213307196481352,
+        0.5361780626084963,
+        0.5213307196481352
+      ],
+      "right": [
+        -0.09667240763712535,
+        -0.5213307196481352,
+        0.09667240763712547,
+        0.5213307196481352
+      ],
+      "left": [
+        -0.09667240763712547,
+        -0.5213307196481352,
+        0.09667240763712535,
+        0.5213307196481352
+      ],
+      "top": [
+        -0.5361780626084963,
+        -0.09667240763712535,
+        0.5361780626084963,
+        0.09667240763712547
+      ],
+      "bottom": [
+        -0.5361780626084963,
+        -0.09667240763712547,
+        0.5361780626084963,
+        0.09667240763712535
+      ]
+    },
+    "world_to_canonical": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.2599288867796653
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.1778038203702228
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.6897653205657797
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "parts": [
+      {
+        "face_start": 0,
+        "face_end_exclusive": 107411,
+        "node_id": "Object_10",
+        "geometry_id": "Object_8",
+        "color": "uv"
+      },
+      {
+        "face_start": 107411,
+        "face_end_exclusive": 157144,
+        "node_id": "Object_11",
+        "geometry_id": "Object_9",
+        "color": "uv"
+      },
+      {
+        "face_start": 157144,
+        "face_end_exclusive": 267519,
+        "node_id": "Object_2",
+        "geometry_id": "Object_0",
+        "color": "uv"
+      },
+      {
+        "face_start": 267519,
+        "face_end_exclusive": 377945,
+        "node_id": "Object_3",
+        "geometry_id": "Object_1",
+        "color": "uv"
+      },
+      {
+        "face_start": 377945,
+        "face_end_exclusive": 491350,
+        "node_id": "Object_4",
+        "geometry_id": "Object_2",
+        "color": "uv"
+      },
+      {
+        "face_start": 491350,
+        "face_end_exclusive": 598071,
+        "node_id": "Object_5",
+        "geometry_id": "Object_3",
+        "color": "uv"
+      },
+      {
+        "face_start": 598071,
+        "face_end_exclusive": 705282,
+        "node_id": "Object_6",
+        "geometry_id": "Object_4",
+        "color": "uv"
+      },
+      {
+        "face_start": 705282,
+        "face_end_exclusive": 814232,
+        "node_id": "Object_7",
+        "geometry_id": "Object_5",
+        "color": "uv"
+      },
+      {
+        "face_start": 814232,
+        "face_end_exclusive": 919676,
+        "node_id": "Object_8",
+        "geometry_id": "Object_6",
+        "color": "uv"
+      },
+      {
+        "face_start": 919676,
+        "face_end_exclusive": 999999,
+        "node_id": "Object_9",
+        "geometry_id": "Object_7",
+        "color": "uv"
+      }
+    ],
+    "axis_convention": "canonical axes parallel to file; six candidate views; choose actual reading direction from evidence"
+  },
+  "arms": [
+    {
+      "dedup": false,
+      "texture_assisted": true,
+      "scope": "center square; not whole-tablet coverage",
+      "keep_both_winding_or_owner": null,
+      "coverage": {
+        "required": 2,
+        "classified": 2,
+        "unseen": [],
+        "unresolved": [],
+        "note": "Classification coverage is not readability or complete surface: candidate faces seen by six axis-aligned views only.",
+        "resolved_required": 2,
+        "non_independent_regions": [],
+        "independent_or_unresolved_required": 2
+      },
+      "region_dispositions": {
+        "front": {
+          "status": "text",
+          "opposite_support": null
+        },
+        "back": {
+          "status": "text",
+          "opposite_support": null
+        }
+      },
+      "claims_per_panel": {
+        "front": 1,
+        "back": 1
+      },
+      "survey_calls": {
+        "front": 1,
+        "back": 1
+      },
+      "texture_deliveries": 2,
+      "back_texture_deliveries": 1,
+      "back_alias_pixels_masked": 0,
+      "host_probe_pixels": 0,
+      "delivered_pixels": 3461120
+    },
+    {
+      "dedup": true,
+      "texture_assisted": true,
+      "scope": "center square; not whole-tablet coverage",
+      "keep_both_winding_or_owner": {
+        "status": "opposite_alias_screen_enabled",
+        "owner_panel": "front",
+        "shadow_panel": "back",
+        "overview_pair": [
+          "overview_front",
+          "overview_back"
+        ],
+        "same_source_fraction_over_larger_hit_count": 0.9848621887942115,
+        "front_samples": {
+          "source": 20689,
+          "coincident_ambiguous": 0,
+          "distinct": 318
+        },
+        "winding_fraction": {
+          "front": 0.9977767037216047,
+          "back": 0.0
+        }
+      },
+      "coverage": {
+        "required": 2,
+        "classified": 2,
+        "unseen": [],
+        "unresolved": [
+          "back_1_1"
+        ],
+        "note": "Classification coverage is not readability or complete surface: candidate faces seen by six axis-aligned views only.",
+        "resolved_required": 1,
+        "non_independent_regions": [],
+        "independent_or_unresolved_required": 2
+      },
+      "region_dispositions": {
+        "front": {
+          "status": "text",
+          "opposite_support": null
+        },
+        "back": {
+          "status": "unresolved",
+          "opposite_support": {
+            "source": 102388,
+            "coincident_ambiguous": 0,
+            "distinct": 12
+          }
+        }
+      },
+      "claims_per_panel": {
+        "front": 1,
+        "back": 0
+      },
+      "survey_calls": {
+        "front": 1,
+        "back": 2
+      },
+      "texture_deliveries": 3,
+      "back_texture_deliveries": 2,
+      "back_alias_pixels_masked": 102388,
+      "host_probe_pixels": 102400,
+      "delivered_pixels": 3563520
+    },
+    {
+      "dedup": true,
+      "texture_assisted": false,
+      "scope": "center square; not whole-tablet coverage",
+      "keep_both_winding_or_owner": {
+        "status": "opposite_alias_screen_enabled",
+        "owner_panel": "front",
+        "shadow_panel": "back",
+        "overview_pair": [
+          "overview_front",
+          "overview_back"
+        ],
+        "same_source_fraction_over_larger_hit_count": 0.9848621887942115,
+        "front_samples": {
+          "source": 20689,
+          "coincident_ambiguous": 0,
+          "distinct": 318
+        },
+        "winding_fraction": {
+          "front": 0.9977767037216047,
+          "back": 0.0
+        }
+      },
+      "coverage": {
+        "required": 2,
+        "classified": 2,
+        "unseen": [],
+        "unresolved": [
+          "back_1_1"
+        ],
+        "note": "Classification coverage is not readability or complete surface: candidate faces seen by six axis-aligned views only.",
+        "resolved_required": 1,
+        "non_independent_regions": [],
+        "independent_or_unresolved_required": 2
+      },
+      "region_dispositions": {
+        "front": {
+          "status": "text",
+          "opposite_support": null
+        },
+        "back": {
+          "status": "unresolved",
+          "opposite_support": {
+            "source": 102388,
+            "coincident_ambiguous": 0,
+            "distinct": 12
+          }
+        }
+      },
+      "claims_per_panel": {
+        "front": 1,
+        "back": 0
+      },
+      "survey_calls": {
+        "front": 1,
+        "back": 2
+      },
+      "texture_deliveries": 0,
+      "back_texture_deliveries": 0,
+      "back_alias_pixels_masked": 102388,
+      "host_probe_pixels": 102400,
+      "delivered_pixels": 4153344
+    }
+  ]
+}

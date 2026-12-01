@@ -1,0 +1,222 @@
+[
+  {
+    "texture": false,
+    "action": {
+      "tool": "register_findings",
+      "args": {
+        "region_id": "front_1_1",
+        "view_id": "v0001",
+        "status": "unresolved",
+        "direction": null,
+        "glyphs": []
+      }
+    },
+    "result": {
+      "region_id": "front_1_1",
+      "status": "unresolved",
+      "glyphs": [],
+      "classified_not_necessarily_legible": true
+    },
+    "usage": {
+      "completion_tokens": 72,
+      "prompt_tokens": 2176,
+      "total_tokens": 2248,
+      "completion_tokens_details": {
+        "text_tokens": 72
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "text_tokens": 442,
+        "image_tokens": 1734
+      }
+    },
+    "observations": [
+      {
+        "view_id": "v0001",
+        "mode": "relief_local",
+        "pixels": 589824
+      },
+      {
+        "view_id": "v0001",
+        "mode": "rubbing",
+        "pixels": 589824
+      },
+      {
+        "view_id": "v0001",
+        "mode": "validity",
+        "pixels": 589824
+      }
+    ],
+    "pixel_count": 1769472,
+    "scope": "same one manually selected crop; no transcript passed to the reader"
+  },
+  {
+    "texture": true,
+    "action": {
+      "tool": "register_findings",
+      "args": {
+        "region_id": "front_1_1",
+        "view_id": "v0001",
+        "status": "text",
+        "direction": "vertical_right_to_left",
+        "glyphs": [
+          {
+            "bbox_1000": [
+              833,
+              166,
+              958,
+              291
+            ],
+            "observed_text": null,
+            "uncertainty_reason": "relief_local shows a horizontal stroke but texture is too faint to confirm character"
+          },
+          {
+            "bbox_1000": [
+              833,
+              416,
+              958,
+              541
+            ],
+            "observed_text": "人",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              833,
+              666,
+              958,
+              791
+            ],
+            "observed_text": "勞",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              583,
+              166,
+              708,
+              291
+            ],
+            "observed_text": "翔",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              583,
+              416,
+              708,
+              541
+            ],
+            "observed_text": "鶴",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              583,
+              666,
+              708,
+              791
+            ],
+            "observed_text": "循",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              333,
+              166,
+              458,
+              291
+            ],
+            "observed_text": "高",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              333,
+              416,
+              458,
+              541
+            ],
+            "observed_text": "寢",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              333,
+              666,
+              458,
+              791
+            ],
+            "observed_text": "永",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              83,
+              166,
+              208,
+              291
+            ],
+            "observed_text": "可",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              83,
+              416,
+              208,
+              541
+            ],
+            "observed_text": "終",
+            "uncertainty_reason": null
+          },
+          {
+            "bbox_1000": [
+              83,
+              666,
+              208,
+              791
+            ],
+            "observed_text": "茅",
+            "uncertainty_reason": null
+          }
+        ]
+      }
+    },
+    "result": {
+      "error": "Invalid text field"
+    },
+    "usage": {
+      "completion_tokens": 739,
+      "prompt_tokens": 2189,
+      "total_tokens": 2928,
+      "completion_tokens_details": {
+        "text_tokens": 739
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "text_tokens": 455,
+        "image_tokens": 1734
+      }
+    },
+    "observations": [
+      {
+        "view_id": "v0001",
+        "mode": "relief_local",
+        "pixels": 589824
+      },
+      {
+        "view_id": "v0001",
+        "mode": "texture",
+        "pixels": 589824
+      },
+      {
+        "view_id": "v0001",
+        "mode": "validity",
+        "pixels": 589824
+      }
+    ],
+    "pixel_count": 1769472,
+    "scope": "same one manually selected crop; no transcript passed to the reader"
+  }
+]

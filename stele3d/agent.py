@@ -10,7 +10,9 @@ from .policy import validate,DAMAGE
 from .retrieval import compact
 from .groove import trace_groove
 from .active_view import nominate, GEOMETRIC_MODES
-from . import director
+from . import director, surface_identity
+from dataclasses import asdict
+from PIL import Image, ImageDraw
 from .proposals import grid_gaps, narrow_grooves
 
 ARMS={"B0","B1","B2","B3","B4","B5","B6","B7","B8","B9"}
@@ -59,6 +61,7 @@ class Survey:
         self.arm=settings["arm"]; self.oracle=oracle
         self.ledger=Ledger(out,{"mesh_sha256":mesh.hash,"mesh_dependencies":mesh.dependencies,"unit":mesh.unit,"scale":mesh.scale,**settings})
         self.state=self.ledger.state
+        self._surface_check=None
 
     def boot(self):
         if self.state["overview"]:
@@ -66,6 +69,13 @@ class Survey:
                 for f,d in [(v["raw"],v["raw_sha256"])]+[(v["images"][m],h) for m,h in v["image_sha256"].items()]:
                     if not (self.out/f).is_file() or sha_file(self.out/f)!=d:
                         raise ValueError("Resume evidence missing or changed: "+f)
+                for mode,info in v.get("unmasked_display",{}).items():
+                    if not (self.out/info["path"]).is_file() or sha_file(self.out/info["path"])!=info["sha256"]:
+                        raise ValueError("Resume unmasked display missing or changed: "+mode)
+            for check in self.state.get("surface_checks",{}).values():
+                f=self.out/check["opposite_raw"]
+                if not f.is_file() or sha_file(f)!=check["opposite_raw_sha256"]:
+                    raise ValueError("Resume opposite-surface proof missing or changed")
             for g in self.state["grooves"].values():
                 o=g["overlay"]
                 if not (self.out/o["path"]).is_file() or sha_file(self.out/o["path"])!=o["sha256"]:
@@ -76,7 +86,9 @@ class Survey:
         for panel in panels:
             name="overview_"+panel
             res=self.settings["overview_resolution"]
-            modes=("neutral","texture") if self.arm in {"B6","B7","B8","B9"} and any(x[-1] for x in self.mesh.parts) else ("neutral",)
+            with_texture=(self.settings.get("with_texture",False) if self.settings.get("director")=="bounded"
+                          else self.arm in {"B6","B7","B8","B9"})
+            modes=("neutral","texture") if with_texture and self.has_texture() else ("neutral",)
             ev=self.engine.render(name,panel,res=res,modes=modes)
             s["views"][name]=ev; s["overview"].append(name)
             cam=Camera(**ev["camera"])
@@ -106,7 +118,96 @@ class Survey:
                                    "required":True,"view_id":None}
             s["regions"]={k:v for k,v in s["regions"].items() if k.startswith("oracle_")}
         if not s["regions"]: raise ValueError("No area is visible in initial coverage grid")
+        if self.settings.get("director")=="bounded" and self.settings.get("surface_dedup",True):
+            s["surface_identity"]=surface_identity.classify(self.mesh,self.engine,
+                                                              s["views"]["overview_front"],s["views"]["overview_back"])
+            owner=s["surface_identity"]["owner_panel"]
+            if owner:
+                # Treat the outward-wound view as the primary, even if the imported object faces -Z.
+                s["regions"]={r["id"]:r for r in sorted(s["regions"].values(),key=lambda r:r["panel"]!=owner)}
         self.ledger.commit()
+
+    def has_texture(self):
+        return any(p[-1] is not None for p in self.mesh.parts)
+
+    def surface_masks(self,ev):
+        identity=self.state.get("surface_identity",{})
+        if ev["panel"]!=identity.get("shadow_panel"):
+            return None
+        vid=ev["id"]
+        records=self.state.setdefault("surface_checks",{})
+        if vid in records and self._surface_check and self._surface_check[0]==vid:
+            return self._surface_check[1]
+        z,f,*_=self.engine.raw(ev)
+        if vid in records:
+            rec=records[vid]
+            path=self.out/rec["opposite_raw"]
+            if sha_file(path)!=rec["opposite_raw_sha256"]:
+                raise ValueError("Opposite-surface proof hash mismatch")
+            with np.load(path,allow_pickle=False) as data:
+                oz,of=data["z"],data["face_id"]
+        else:
+            camera=surface_identity.opposite_camera(Camera(**ev["camera"]))
+            oz,of,ob=self.mesh.raster(camera)
+            path=self.out/f"evidence/{vid}_opposite_probe.npz"
+            np.savez_compressed(path,z=oz,face_id=of,barycentric_12=ob)
+            records[vid]={"source_view_id":vid,"source_raw_sha256":ev["raw_sha256"],
+                          "opposite_raw":str(path.relative_to(self.out)),"opposite_raw_sha256":sha_file(path),
+                          "opposite_camera":asdict(camera),"delivery_status":"host_only",
+                          "raster_pixels":camera.height*camera.width}
+        masks=surface_identity.evidence(z,f,np.fliplr(oz),np.fliplr(of),self.mesh.span)
+        self._surface_check=(vid,masks)
+        return masks
+
+    def screen_reverse_display(self,ev,masks=None):
+        """Suppress already observed front-surface pixels in model images, not in ray evidence."""
+        if "unmasked_display" in ev: return
+        masks=self.surface_masks(ev) if masks is None else masks
+        if masks is None: return
+        excluded=masks["source"]|masks["coincident_ambiguous"]
+        if not excluded.any(): return
+        source={}
+        for mode,filename in ev["images"].items():
+            source[mode]={"path":filename,"sha256":ev["image_sha256"][mode]}
+            with Image.open(self.out/filename) as im:
+                rgb=np.array(im.convert("RGB"))
+            rgb[excluded]=(111,118,132)  # slate mask is not the validity map's no-ray class
+            dest=f"evidence/{ev['id']}_{mode}_screened.png"
+            Image.fromarray(rgb).save(self.out/dest)
+            ev["images"][mode]=dest
+            ev["image_sha256"][mode]=sha_file(self.out/dest)
+        ev["unmasked_display"]=source
+        ev["opposite_excluded_pixels"]=int(excluded.sum())
+        ev["display_legend"]["opposite_screen"]="slate pixels are coincident with opposite rays, not missing surface"
+
+    def finish_prime(self,region,ev,result):
+        d=director.init(self.state)
+        rid=region["id"]; vid=ev["id"]
+        d["primed"][rid]=vid
+        masks=self.surface_masks(ev)
+        if masks is not None:
+            cam=Camera(**ev["camera"]); frame=self.mesh.frames[cam.panel]
+            uv=np.asarray(region["rect"]).reshape(2,2)@frame[:2]
+            lo,hi=cam.project(uv)[:,:2].min(0),cam.project(uv)[:,:2].max(0)
+            xx=(np.arange(cam.width)+.5)/cam.width; yy=(np.arange(cam.height)+.5)/cam.height
+            core=((yy>=lo[1])&(yy<=hi[1]))[:,None]&((xx>=lo[0])&(xx<=hi[0]))[None,:]
+            c=surface_identity.counts(masks,core)
+            region["opposite_support"]=c
+            result["opposite_support"]=c
+            if surface_identity.alias_only(c):
+                region.update(status="surface_alias",view_id=vid)
+                result.update(status="surface_alias",owner_panel=self.state["surface_identity"]["owner_panel"])
+            else:
+                self.screen_reverse_display(ev,masks)
+                result["opposite_excluded_pixels"]=ev.get("opposite_excluded_pixels",0)
+        return result
+
+    def assert_independent(self,ev,selection):
+        masks=self.surface_masks(ev)
+        if masks is None: return
+        c=surface_identity.counts(masks,selection)
+        if not surface_identity.permits_claim(c):
+            raise ValueError("OPPOSITE_SURFACE_ALIAS: refine the box onto the distinct measured reverse surface, or mark unresolved")
 
     def pending(self):
         return [r for r in self.state["regions"].values() if r["required"] and r["status"]=="unseen"]
@@ -188,6 +289,7 @@ class Survey:
             if not inside(rect,reg["rect"]) or rect_iou(rect,reg["rect"])<=0:
                 raise ValueError("Glyph must be contained in surveyed region")
             tx=g.get("observed_text")
+            self.assert_independent(gev,pixel_slice(Camera(**gev["camera"]),g["bbox_1000"])[0])
             if tx and not len(faces): raise ValueError("Observed glyph needs a direct surface hit")
             if tx and not re.fullmatch(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]",tx):
                 raise ValueError("Expected one CJK ideograph")
@@ -246,6 +348,14 @@ class Survey:
         for item in a["items"]:
             geom,faces,bary=self.engine.damage_geometry(ev,item["polygon_1000"])
             typ=item["damage_status"]
+            if ev["panel"]==s.get("surface_identity",{}).get("shadow_panel"):
+                if typ=="missing_surface":
+                    raise ValueError("OPPOSITE_SURFACE_ALIAS: no independent void verdict on an alias-screened mixed surface")
+                cam=Camera(**ev["camera"])
+                xy=np.asarray(item["polygon_1000"],float)*[cam.width/1000.,cam.height/1000.]-.5
+                bitmap=Image.new("L",(cam.width,cam.height))
+                ImageDraw.Draw(bitmap).polygon([tuple(p) for p in xy],fill=1)
+                self.assert_independent(ev,np.asarray(bitmap,dtype=bool))
             if typ=="missing_surface":
                 if "validity" not in s["seen_modes"].get(ev["id"],[]):
                     raise ValueError("Missing surface requires the validity map as primary evidence")
@@ -342,12 +452,13 @@ class Survey:
         kind,key=job; s=self.state; d=director.init(s)
         if kind=="prime":
             r=self.region(key)
-            if r["panel"]=="front":
+            with_texture=self.settings.get("with_texture",False) and self.has_texture()
+            preferred=self.state.get("surface_identity",{}).get("owner_panel") or "front"
+            if r["panel"] in {"front",preferred}:
                 args={"region_id":key,"resolution":max(768,self.settings["min_resolution"]),
-                      "modes":["relief_local","rubbing","validity"]}
+                      "modes":["relief_local","texture" if with_texture else "rubbing","validity"]}
                 answer=self.observe(args)
-                d["primed"][key]=answer["view_id"]
-                return answer
+                return self.finish_prime(r,self.view(answer["view_id"]),answer)
             overview=self.view("overview_"+r["panel"])
             cam=Camera(**overview["camera"])
             # A 6×256 side image can be rejected by a VLM gateway. Widen the real camera
@@ -359,14 +470,14 @@ class Survey:
                 ident=f"v{s['steps']+1:04}"
                 ev=self.engine.render(ident,r["panel"],rect,max(384,self.settings["min_resolution"]),("neutral",))
                 ev.update(region_id=key,provenance="padded_camera_window")
-                s["views"][ident]=ev; d["primed"][key]=ident
-                return {"region_id":key,"view_id":ident,"padded_camera_window":True}
-            if max(cam.width,cam.height)/self.settings["tiles"]>=self.settings["min_resolution"]:
-                d["primed"][key]=overview["id"]
-                return {"region_id":key,"view_id":overview["id"],"reused_overview":True}
-            answer=self.observe({"region_id":key,"resolution":max(320,self.settings["min_resolution"]),"modes":["neutral","relief_local","validity"]})
-            d["primed"][key]=answer["view_id"]
-            return answer
+                s["views"][ident]=ev
+                return self.finish_prime(r,ev,{"region_id":key,"view_id":ident,"padded_camera_window":True})
+            if (max(cam.width,cam.height)/self.settings["tiles"]>=self.settings["min_resolution"]
+                and r["panel"]!=self.state.get("surface_identity",{}).get("shadow_panel")):
+                return self.finish_prime(r,overview,{"region_id":key,"view_id":overview["id"],"reused_overview":True})
+            answer=self.observe({"region_id":key,"resolution":max(320,self.settings["min_resolution"]),
+                                 "modes":["texture" if with_texture else "neutral","relief_local","validity"]})
+            return self.finish_prime(r,self.view(answer["view_id"]),answer)
         if kind=="prepare_grid":
             ref=self.view(d["primed"][key])
             glyphs=[g for g in s["glyphs"].values() if g["region_id"]==key]
@@ -383,6 +494,7 @@ class Survey:
                 rect,*_=self.engine.locate(ref,box)
                 ev=self.engine.render(candidate,ref["panel"],rect,420,("relief_local","rubbing","validity"),parent=ref["id"])
                 ev["provenance"]="grid_gap_query"
+                self.screen_reverse_display(ev)
                 s["views"][ev["id"]]=ev
                 jobs.append({"id":candidate,"region_id":key,"view_id":ev["id"],"bbox_1000":box,"status":"ready"})
             d["grid"][key]=jobs
@@ -407,7 +519,9 @@ class Survey:
             made,processed=director.slot_views(self.engine,ref,glyphs,s["steps"]+1)
             for g in glyphs:
                 gid=g["id"]; views=made.get(gid,[])
-                for v in views: s["views"][v["id"]]=v
+                for v in views:
+                    self.screen_reverse_display(v)
+                    s["views"][v["id"]]=v
                 d["slot_jobs"][gid]={"status":"ready" if views else "no_measured_support","views":[v["id"] for v in views]}
             return {"region_id":key,"slot_views":{g["id"]:d["slot_jobs"][g["id"]]["views"] for g in glyphs},
                     "internal_render_pixels":processed}

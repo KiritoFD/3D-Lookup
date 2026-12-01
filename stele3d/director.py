@@ -80,10 +80,14 @@ def model_frame(survey, job):
                 "groove_proposal":({k:s["last"]["result"][k] for k in ("groove_id","suggested_polygon_1000") if k in s["last"]["result"]} if s["last"] else None),
                 "last_error":last}, [(v,m) for m in ("relief_local","validity","rubbing") if m in s["views"][v]["images"]]
     panel=s["regions"][key]["panel"]
-    modes=[m for m in ("relief_local","rubbing","validity","neutral") if m in s["views"][v]["images"]]
-    return {"phase":"survey","allowed_tools":["register_findings"],"region_id":key,"view_id":v,"panel":panel,
+    modes=[m for m in ("relief_local","texture","rubbing","validity","neutral") if m in s["views"][v]["images"]]
+    opposite=s["regions"][key].get("opposite_support")
+    hints=(" 当前纹理只辅助识字，不是刻槽或损伤深度。" if "texture" in modes else "")
+    if opposite is not None:
+        hints+=" 此视图与对面部分使用同一原始三角面，镜像不是第二份碑文。蓝灰色遮罩是排除叠影，不是缺损。只登记由独立表面支持的字位；无法分辨标 unresolved。"
+    return {"phase":"survey","opposite_surface_support":opposite,"allowed_tools":["register_findings"],"region_id":key,"view_id":v,"panel":panel,
             "padded_camera_window":s["views"][v].get("provenance")=="padded_camera_window",
-            "instruction":"黑色未命中背景不是碑面。证据已拍好，不要调用 inspect。只登记当前区域。逐字标 0..1000 框，不可读的有定位字位用 null；逐字只给 bbox_1000、observed_text，必要时加 uncertainty_reason。不要给 confidence_class 或 order_hint；宿主处理。判定整面阅读方向。无字才标 non_text，不确定则 unresolved。",
+            "instruction":"黑色未命中背景不是碑面。证据已拍好，不要调用 inspect。只登记当前区域。逐字标 0..1000 框，不可读的有定位字位用 null；逐字只给 bbox_1000、observed_text，必要时加 uncertainty_reason。不要给 confidence_class 或 order_hint；宿主处理。判定整面阅读方向。无字才标 non_text，不确定则 unresolved。"+hints,
             "example":{"tool":"register_findings","args":{"region_id":key,"view_id":v,"status":"text","direction":"vertical_right_to_left",
                 "glyphs":[{"bbox_1000":[10,20,90,110],"observed_text":None,"uncertainty_reason":"示例，坐标需重测"}]}},
             "last_error":last}, [(v,m) for m in modes]
@@ -102,6 +106,9 @@ def normalize_survey_action(action):
     for g in args["glyphs"]:
         if not isinstance(g,dict): return action
         g=dict(g)
+        # JSON null is equivalent to omitting this optional advisory field, not an OCR decision.
+        if g.get("uncertainty_reason") is None:
+            g.pop("uncertainty_reason",None)
         conf=g.pop("confidence_class",None); g.pop("order_hint",None)
         if conf in ("inferred_from_source","inferred_from_context") or g.get("candidates"):
             raise ValueError("SURVEY_OBSERVED_ONLY: contextual candidates are not observed characters")

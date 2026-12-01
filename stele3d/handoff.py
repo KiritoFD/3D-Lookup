@@ -405,6 +405,12 @@ def build(mesh, run, out):
                                           "alternative_orders":_order_hypotheses(report),
                                           "policy":"do not treat an order hypothesis as textual restoration evidence"},
                 "localized_glyphs":[_semantic(g) for g in report["glyphs"]], "jobs":jobs}
+        if report.get("surface_identity"):
+            # The handoff carries survey disposition, not the underlying full-view proof files.
+            packet["surface_identity_summary"]={
+                "source":report["surface_identity"],
+                "non_independent_region_ids":[r["id"] for r in report["regions"] if r["status"]=="surface_alias"],
+                "policy":"same native face from reverse camera is not independent geometric evidence"}
         dump(stage/"handoff.json",packet)
         os.rename(stage,out)
     return packet

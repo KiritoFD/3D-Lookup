@@ -22,6 +22,10 @@ def public_report(mesh,s,trace):
              "stats":{"steps":s["steps"],"images_sent":s["images_sent"],"pixels_sent":s["pixels_sent"],
                       "usage":s["usage"],"elapsed_seconds":s["elapsed"],
                       "invalid_or_repeated":sum("error" in a["result"] for a in trace)}}
+    if "surface_identity" in s:
+        report["surface_identity"]=s["surface_identity"]
+        report["surface_checks"]=s.get("surface_checks",{})
+        report["stats"]["opposite_probe_pixels"]=sum(x["raster_pixels"] for x in report["surface_checks"].values())
     if "director" in s:
         report["director"]=s["director"]
         report["layout_spans"]=[g for g in s["glyphs"].values() if g.get("layout_span")]
@@ -32,6 +36,8 @@ def public_report(mesh,s,trace):
           "note":"Classification coverage is not readability or complete surface: candidate faces seen by six axis-aligned views only."}
     if "director" in s:
         report["coverage"]["resolved_required"]=sum(r["status"] in {"text","non_text"} for r in required)
+        report["coverage"]["non_independent_regions"]=[r["id"] for r in required if r["status"]=="surface_alias"]
+        report["coverage"]["independent_or_unresolved_required"]=len(required)-len(report["coverage"]["non_independent_regions"])
     report["unresolved_regions"]=report["coverage"]["unseen"]+report["coverage"]["unresolved"]
     return report
 

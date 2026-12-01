@@ -14,6 +14,7 @@
 
 ## 交接包 v1
 
+- bounded director 的正反面去重见[独立表面判定](OPPOSITE_SURFACE.md)。`surface_identity_summary` 给出非独立调查区域；镜像不是新的几何证据。
 - handoff.json、每任务 NPZ 与局部 PNG 可以独立传输；需要合并时仍须外部提供原始 Mesh。包记录源文件/依赖哈希、导入后的顶点与索引数组哈希、坐标变换和单位。调用者应固定可信清单哈希；自带哈希不是外部签名。
 - depth、face_id、barycentric_12：原始首击证据裁切。相机像素中心为 (x+.5,y+.5)，深度沿相机法向；NaN 不是零。单位未知仍是 model_unit。
 - state：0 未观测；1 实测保留；2 实测可疑仍保留；3 有界的射线无命中。preserve 锁住全部已测，proposal 是状态 3 的受限子集，不是源 Mesh 可写掩膜。anchor 仅为实测邻域环。
