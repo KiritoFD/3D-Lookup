@@ -87,3 +87,7 @@ python scripts/benchmark_roleplay.py --out runs/eval_v2
 - `suggest_views(region_id)` 用低分辨率几何预览给复核区域排序；建议不是证据，须实际 `inspect`。
 - `glyph_view_id` 可为字框指定实际送达的斜视图；整区覆盖仍须用正射图。盲跑和同尺寸对照见[主动视角实验](docs/ACTIVE_VIEW.md)。
 - 相关工作与可迁移机制集中在[多模态 Agent 研究附录](docs/MULTIMODAL_EVIDENCE_RESEARCH.md)。
+
+## 交给下游修复
+
+[Repair Handoff](docs/REPAIR_HANDOFF.md)：导出局部几何、实测保留区、修复候选、原网格接缝和文字假说。自带 CPU 预览与几何检查，不修改原始 Mesh。

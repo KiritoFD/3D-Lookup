@@ -9,6 +9,7 @@ from .report import dump,export,html_report,atomic_text
 from .retrieval import Corpus
 from .synthetic import make
 from .evaluate import evaluate
+from .handoff import build as build_handoff, preview as preview_patch, check_native
 
 
 
@@ -56,7 +57,20 @@ def main(argv=None):
     p.add_argument("--stop-after",type=int,help="Testing: checkpoint after this many completed actions (same output resumes)")
     p=sub.add_parser("replay");p.add_argument("--run",required=True,type=Path);outarg(p)
     p=sub.add_parser("evaluate");p.add_argument("--run",required=True,type=Path);p.add_argument("--gt",required=True,type=Path);p.add_argument("--damage-gt",type=Path);p.add_argument("--out",type=Path)
+    p=sub.add_parser("handoff");mesh_args(p);p.add_argument("--run",required=True,type=Path);outarg(p)
+    p=sub.add_parser("repair-preview");p.add_argument("--packet",required=True,type=Path)
+    p.add_argument("--job",required=True);outarg(p)
+    p=sub.add_parser("repair-check");p.add_argument("--packet",required=True,type=Path)
+    p.add_argument("--job",required=True);p.add_argument("--candidate",required=True,type=Path)
     a=ap.parse_args(argv)
+    if a.cmd=="repair-check":
+        print(json.dumps(check_native(a.packet,a.job,a.candidate),ensure_ascii=False));return
+    if a.cmd=="handoff":
+        result=build_handoff(Mesh(a.mesh,a.unit,a.scale),a.run,a.out)
+        print(json.dumps({"jobs":[{k:j[k] for k in ("job_id","action","proposal_samples","native_patch")} for j in result["jobs"]],
+                          "mesh_write_authorized":False},ensure_ascii=False));return
+    if a.cmd=="repair-preview":
+        print(json.dumps(preview_patch(a.packet,a.job,a.out),ensure_ascii=False));return
     if a.cmd=="fetch": print(fetch(a.asset,a.out,a.unpack));return
     if a.cmd=="synthetic": print(make(a.out,a.gt_out,a.font,a.seed,a.rows,a.cols,a.grid,a.depth,a.challenge_curved,a.erase_glyphs,a.cover_fragment,a.erase_behind_cover));return
     if a.cmd=="evaluate":
