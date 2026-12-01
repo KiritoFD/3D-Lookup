@@ -1,0 +1,136 @@
+{
+  "schema": "stele3d-slot-reference-v1",
+  "mesh_sha256": "3d3bae774a169d10b9ed272fc646aace706d9b47c4183151a093e7415ea78980",
+  "view_raw_sha256": "6f034fadb5ce0f34752195c26c5ffd98e71ceae5a6b911982156ad443f533b74",
+  "source": {
+    "accession": "46.23.2a",
+    "transcriber": "Jie Shi",
+    "pdf": "https://www.reed.edu/new-frontiers/Reader%20I%20-%20Transcription%20and%20Images.pdf#page=36",
+    "physical_pdf_page": 36,
+    "pdf_sha256": "1caaadbb1c15013effd5dd84c6b1c4059ca1f74c709fffb93dfcd2ad206d20d7",
+    "localization": "Cell midlines annotated on original 768×768 texture using visible column/row centers, checked against the published line order; top and bottom partial rows excluded.",
+    "scope": "Post-hoc diagnosis of one already-run crop; external transcription and independently drawn spatial slots; not a prospective held-out experiment."
+  },
+  "slots": [
+    {
+      "id": "c1_r1",
+      "text": "一",
+      "bbox_1000": [
+        781,
+        73,
+        1000,
+        365
+      ]
+    },
+    {
+      "id": "c1_r2",
+      "text": "人",
+      "bbox_1000": [
+        781,
+        365,
+        1000,
+        658
+      ]
+    },
+    {
+      "id": "c1_r3",
+      "text": "勞",
+      "bbox_1000": [
+        781,
+        658,
+        1000,
+        940
+      ]
+    },
+    {
+      "id": "c2_r1",
+      "text": "翔",
+      "bbox_1000": [
+        510,
+        73,
+        781,
+        365
+      ]
+    },
+    {
+      "id": "c2_r2",
+      "text": "鵷",
+      "bbox_1000": [
+        510,
+        365,
+        781,
+        658
+      ]
+    },
+    {
+      "id": "c2_r3",
+      "text": "脩",
+      "bbox_1000": [
+        510,
+        658,
+        781,
+        940
+      ]
+    },
+    {
+      "id": "c3_r1",
+      "text": "高",
+      "bbox_1000": [
+        227,
+        73,
+        510,
+        365
+      ]
+    },
+    {
+      "id": "c3_r2",
+      "text": "寢",
+      "bbox_1000": [
+        227,
+        365,
+        510,
+        658
+      ]
+    },
+    {
+      "id": "c3_r3",
+      "text": "永",
+      "bbox_1000": [
+        227,
+        658,
+        510,
+        940
+      ]
+    },
+    {
+      "id": "c4_r1",
+      "text": "何",
+      "bbox_1000": [
+        0,
+        73,
+        227,
+        365
+      ]
+    },
+    {
+      "id": "c4_r2",
+      "text": "終",
+      "bbox_1000": [
+        0,
+        365,
+        227,
+        658
+      ]
+    },
+    {
+      "id": "c4_r3",
+      "text": "第",
+      "bbox_1000": [
+        0,
+        658,
+        227,
+        940
+      ]
+    }
+  ]
+}

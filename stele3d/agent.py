@@ -69,6 +69,10 @@ class Survey:
                 for f,d in [(v["raw"],v["raw_sha256"])]+[(v["images"][m],h) for m,h in v["image_sha256"].items()]:
                     if not (self.out/f).is_file() or sha_file(self.out/f)!=d:
                         raise ValueError("Resume evidence missing or changed: "+f)
+                original=v.get("original_color_display")
+                if original and (not (self.out/original["path"]).is_file() or
+                                 sha_file(self.out/original["path"])!=original["sha256"]):
+                    raise ValueError("Resume original color display missing or changed")
                 for mode,info in v.get("unmasked_display",{}).items():
                     if not (self.out/info["path"]).is_file() or sha_file(self.out/info["path"])!=info["sha256"]:
                         raise ValueError("Resume unmasked display missing or changed: "+mode)
@@ -519,6 +523,13 @@ class Survey:
             made,processed=director.slot_views(self.engine,ref,glyphs,s["steps"]+1)
             for g in glyphs:
                 gid=g["id"]; views=made.get(gid,[])
+                variant=self.settings.get("texture_slot_zoom","off")
+                if (not views and self.settings.get("with_texture",False)
+                    and variant in {"raw","contrast"} and self.has_texture()):
+                    zoom=director.texture_slot(self.engine,ref,g,s["steps"]+1,variant)
+                    if zoom:
+                        views=[zoom]
+                        processed+=zoom["camera"]["width"]*zoom["camera"]["height"]
                 for v in views:
                     self.screen_reverse_display(v)
                     s["views"][v["id"]]=v

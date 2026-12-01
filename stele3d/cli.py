@@ -42,6 +42,8 @@ def main(argv=None):
     p.add_argument("--model",default="stele-qwen");p.add_argument("--model-revision",default="unspecified")
     p.add_argument("--director",choices=["auto","bounded","legacy"],default="auto");p.add_argument("--slot-limit",type=int,default=4)
     p.add_argument("--with-texture",action="store_true",help="Bounded survey: allow original texture to assist glyph reading")
+    p.add_argument("--texture-slot-zoom",choices=["off","raw","contrast"],default="off",
+                   help="Experimental B6 reread of only localized unread slots")
     p.add_argument("--no-surface-dedup",action="store_true",help="Bounded survey: disable opposite-surface screening for matched baselines")
     p.add_argument("--delivery",choices=["focused","legacy"],default="focused");p.add_argument("--native-tools",action="store_true");p.add_argument("--allow-remote",action="store_true")
     p.add_argument("--timeout",type=float,default=120);p.add_argument("--output-tokens",type=int,default=2800)
@@ -126,8 +128,9 @@ def main(argv=None):
     directed=a.director=="bounded" or (a.director=="auto" and a.arm=="B6" and not (a.mock or a.interactive))
     if directed and (a.arm!="B6" or a.max_images_turn<3):
         ap.error("Bounded director requires B6 and at least three images per turn")
-    if not directed and (a.with_texture or a.no_surface_dedup):
+    if not directed and (a.with_texture or a.no_surface_dedup or a.texture_slot_zoom!="off"):
         ap.error("Texture and surface-dedup switches require the bounded director")
+    if a.texture_slot_zoom!="off" and not a.with_texture: ap.error("Texture slot zoom requires --with-texture")
     if a.mock and a.interactive: ap.error("--mock and --interactive are mutually exclusive")
     if a.actions and not a.mock: ap.error("--actions requires --mock")
     adapter=(Interactive() if a.interactive else (ActionScript(a.actions) if a.actions else Mock()) if a.mock else Qwen(a.endpoint,a.model,a.native_tools,a.allow_remote,a.timeout,a.output_tokens))
@@ -144,7 +147,7 @@ def main(argv=None):
         "corpus_asset_id":a.corpus_asset_id,"oracle_sha256":sha_file(a.oracle_gt) if oracle else None,
         "delivery":a.delivery,"parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens}
     if directed: settings.update(director="bounded",slot_limit=a.slot_limit,with_texture=a.with_texture,
-                                 surface_dedup=not a.no_surface_dedup)
+                                 surface_dedup=not a.no_surface_dedup,texture_slot_zoom=a.texture_slot_zoom)
     survey=Survey(m,a.out,adapter,settings,corpus,oracle)
     if survey.state["status"]=="paused_transport":survey.state["status"]="running"
     s=survey.run(a.stop_after)

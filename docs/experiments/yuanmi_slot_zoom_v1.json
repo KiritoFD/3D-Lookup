@@ -1,0 +1,149 @@
+{
+  "variant": "raw",
+  "action": {
+    "tool": "read_slot",
+    "args": {
+      "glyph_id": "g_00001",
+      "view_id": "texture0004_g_00001",
+      "observed_text": null,
+      "reason": "纹理图仅显示模糊色块，无法辨识笔画；几何图为网格噪声，无有效字形特征。"
+    }
+  },
+  "result": {
+    "slot_id": "g_00001",
+    "status": "unresolved"
+  },
+  "observations": [
+    {
+      "view_id": "texture0004_g_00001",
+      "mode": "texture",
+      "pixels": 65536
+    },
+    {
+      "view_id": "texture0004_g_00001",
+      "mode": "relief_local",
+      "pixels": 65536
+    }
+  ],
+  "usage": {
+    "completion_tokens": 88,
+    "prompt_tokens": 460,
+    "total_tokens": 548,
+    "completion_tokens_details": {
+      "text_tokens": 88
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 328,
+      "image_tokens": 132
+    }
+  },
+  "slot_score": {
+    "schema": "stele3d-slot-score-v1",
+    "reference_slots": 12,
+    "reported_slots": 12,
+    "localized_slots": 12,
+    "localization_recall": 1.0,
+    "localization_precision": 1.0,
+    "exact_characters": 7,
+    "wrong_characters_in_matched_slots": 4,
+    "unread_localized_slots": 1,
+    "missed_slots": 0,
+    "nonnull_predictions": 11,
+    "character_precision": 0.6363636363636364,
+    "character_recall": 0.5833333333333334,
+    "matched_read_coverage": 0.9166666666666666,
+    "reading_order_correct_pairs": 66,
+    "reading_order_pairs": 66,
+    "reading_order_accuracy": 1.0,
+    "outside_glyph_ids": [],
+    "duplicate_glyph_ids": [],
+    "rows": [
+      {
+        "slot_id": "c1_r1",
+        "label": "一",
+        "glyph_id": "g_00001",
+        "observed": null,
+        "status": "unread_slot"
+      },
+      {
+        "slot_id": "c1_r2",
+        "label": "人",
+        "glyph_id": "g_00002",
+        "observed": "人",
+        "status": "exact"
+      },
+      {
+        "slot_id": "c1_r3",
+        "label": "勞",
+        "glyph_id": "g_00003",
+        "observed": "勞",
+        "status": "exact"
+      },
+      {
+        "slot_id": "c2_r1",
+        "label": "翔",
+        "glyph_id": "g_00004",
+        "observed": "翔",
+        "status": "exact"
+      },
+      {
+        "slot_id": "c2_r2",
+        "label": "鵷",
+        "glyph_id": "g_00005",
+        "observed": "鶴",
+        "status": "wrong_character"
+      },
+      {
+        "slot_id": "c2_r3",
+        "label": "脩",
+        "glyph_id": "g_00006",
+        "observed": "循",
+        "status": "wrong_character"
+      },
+      {
+        "slot_id": "c3_r1",
+        "label": "高",
+        "glyph_id": "g_00007",
+        "observed": "高",
+        "status": "exact"
+      },
+      {
+        "slot_id": "c3_r2",
+        "label": "寢",
+        "glyph_id": "g_00008",
+        "observed": "寢",
+        "status": "exact"
+      },
+      {
+        "slot_id": "c3_r3",
+        "label": "永",
+        "glyph_id": "g_00009",
+        "observed": "永",
+        "status": "exact"
+      },
+      {
+        "slot_id": "c4_r1",
+        "label": "何",
+        "glyph_id": "g_00010",
+        "observed": "可",
+        "status": "wrong_character"
+      },
+      {
+        "slot_id": "c4_r2",
+        "label": "終",
+        "glyph_id": "g_00011",
+        "observed": "終",
+        "status": "exact"
+      },
+      {
+        "slot_id": "c4_r3",
+        "label": "第",
+        "glyph_id": "g_00012",
+        "observed": "茅",
+        "status": "wrong_character"
+      }
+    ]
+  },
+  "source_kind": "one_localized_unread_slot_no_context"
+}

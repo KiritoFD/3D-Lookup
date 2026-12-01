@@ -8,6 +8,7 @@ from stele3d.agent import Survey
 from stele3d.geometry import Mesh
 from stele3d.metrics import audit_run
 from stele3d.report import export
+from stele3d.slot_eval import score
 
 SHA="3d3bae774a169d10b9ed272fc646aace706d9b47c4183151a093e7415ea78980"
 ROI=[-.30610893028921426,-.32254293122155653,-.1696272416252334,-.18611993916410063]
@@ -25,7 +26,7 @@ class Reader:
         return self.action,{}
 
 
-def replay(mesh,source,root):
+def replay(mesh,source,root,reference=None):
     rows=[]
     for item in source:
         on=item["texture"]
@@ -48,6 +49,13 @@ def replay(mesh,source,root):
             rows.append({"with_texture":on,"replay_result":trace[-1]["result"],"evidence":audit["evidence"]["glyph"],
                          "delivered_pixels":report["stats"]["pixels_sent"],"raw_sha256":s.view("v0001")["raw_sha256"],
                          "observed_nonnull":sum(g["observed_text"] is not None for g in report["glyphs"])})
+            if reference is not None:
+                proof=audit["evidence"]["glyph"]
+                if (proof["ungrounded_ids"] or proof["face_binding_failure_ids"] or
+                    proof["exact_face_bindings_scored"]!=proof["claims"] or audit["delivery"]["invalid_receipts"]):
+                    raise ValueError("Cannot score unbound observations")
+                rows[-1]["slot_score"]=score(reference,report["glyphs"],mesh_sha256=mesh.hash,
+                                              raw_sha256=s.view("v0001")["raw_sha256"],view_id="v0001")
         finally:
             s.ledger.db.close()
             s.ledger.lock.close()
@@ -59,11 +67,13 @@ def main():
     p.add_argument("--mesh",type=Path,required=True)
     p.add_argument("--record",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--reference",type=Path,help="Evaluation-only slot labels, never presented to reader")
     a=p.parse_args()
     mesh=Mesh(a.mesh)
     if mesh.hash!=SHA: raise ValueError("Unexpected Yuan Mi asset digest")
     with tempfile.TemporaryDirectory() as d:
-        rows=replay(mesh,json.loads(a.record.read_text(encoding="utf-8")),Path(d))
+        ref=json.loads(a.reference.read_text(encoding="utf-8")) if a.reference else None
+        rows=replay(mesh,json.loads(a.record.read_text(encoding="utf-8")),Path(d),ref)
     a.out.write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 

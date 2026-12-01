@@ -1,9 +1,9 @@
 """Bounded acquisition scheduler; the reader never owns geometry or task progress."""
 from dataclasses import asdict
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from .geometry import Camera, draw, local_relief, sha_file, pixel_slice
-from .engine import intersect
+from .engine import inside, intersect
 from .active_view import nominate
 from scipy.ndimage import binary_fill_holes, label
 from scipy.spatial import ConvexHull, QhullError
@@ -53,10 +53,17 @@ def model_frame(survey, job):
     last=s["last"]["result"] if s["last"] and s["last"]["result"].get("error") else None
     if kind=="slot":
         views=d["slot_jobs"][key]["views"]
+        texture_only_role=any(s["views"][v].get("provenance")=="native_texture_slot" for v in views)
+        instruction=("这两张图来自同一个已定位但未读出的字位，一张是原始贴图，一张是几何凹凸。"
+                     "只读这个字，不根据别字补全；纹理不是新增深度证据。不确定写 null。"
+                     if texture_only_role else
+                     "每张图是同一个字位的单独测量视图。灰色空白无观测。用 read_slot，选择支持这个字的 view_id，仅认一个字，读不出写 null。不要根据上下文补字。")
+        if any(s["views"][v].get("texture_display_variant")=="contrast" for v in views):
+            instruction+=" 贴图只做过亮暗范围归一化，浅色也可能是反光，不要自动当成刻痕。"
         return {"phase":"slot","allowed_tools":["read_slot"],"glyph_id":key,"view_ids":views,
-                "instruction":"每张图是同一个字位的单独测量视图。灰色空白无观测。用 read_slot，选择支持这个字的 view_id，仅认一个字，读不出写 null。不要根据上下文补字。",
+                "instruction":instruction,
                 "example":{"tool":"read_slot","args":{"glyph_id":key,"view_id":views[0],"observed_text":None,"reason":"笔画不足"}},
-                "last_error":last}, [(i,"relief_local") for i in views]
+                "last_error":last}, [(i,m) for i in views for m in ("texture","relief_local") if m in s["views"][i]["images"]]
     if kind=="gap":
         gap=next(x for v in d["grid"].values() for x in v if x["id"]==key)
         return {"phase":"gap","allowed_tools":["assess_gap"],"candidate_id":key,"view_id":gap["view_id"],
@@ -250,3 +257,38 @@ def geometric_order(glyphs, direction):
     if not vert or direction=="vertical_right_to_left": groups.reverse()
     sign=-1 if vert or direction=="horizontal_right_to_left" else 1
     return [g for group in groups for g in sorted(group,key=lambda x:(sign*centers(x,other),x["id"]))]
+
+
+def texture_slot(engine,ref,g,step,variant):
+    """Same-surface native reprojection of a *located* unknown; not an independent witness."""
+    if not ref["aligned"] or g.get("layout_candidate_id") or g.get("layout_span"):
+        return None
+    cam=Camera(**ref["camera"])
+    box=g.get("layout_bbox_1000",g["bbox_1000"])
+    # Do not bypass the obscured-base protocol just to read foreground texture.
+    if foreground_base(engine,ref,[g]) is not None:
+        return None
+    _,f,*_=engine.raw(ref)
+    sl,_=pixel_slice(cam,box)
+    cut=f[sl]
+    if not cut.size or min(cut.shape)<8 or np.mean(cut>=0)<.75:
+        return None
+    rect=engine.locate(ref,box)[0]
+    spans=np.subtract(rect[2:],rect[:2])
+    if not inside(rect,g["territory"]) or min(spans)<max(spans)/6:
+        return None
+    ident=f"texture{step:04}_{g['id']}"
+    ev=engine.render(ident,ref["panel"],rect,256,("texture","relief_local"),parent=ref["id"])
+    ev.update(provenance="native_texture_slot",slot_id=g["id"],
+              geometric_independence="same_source_native_resampling",texture_display_variant=variant)
+    if variant=="contrast":
+        original=ev["images"]["texture"]
+        with Image.open(engine.out/original) as im:
+            adjusted=ImageOps.autocontrast(im.convert("RGB"),cutoff=2,preserve_tone=True)
+        dest=f"evidence/{ident}_contrast.png"
+        adjusted.save(engine.out/dest)
+        ev["original_color_display"]={"path":original,"sha256":ev["image_sha256"]["texture"]}
+        ev["images"]["texture"]=dest
+        ev["image_sha256"]["texture"]=sha_file(engine.out/dest)
+        ev["display_legend"]["texture"]="same native texture; percentile luminance contrast only, not geometric evidence"
+    return ev

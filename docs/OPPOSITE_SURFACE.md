@@ -30,3 +30,5 @@
 
       OPENBLAS_NUM_THREADS=1 PYTHONPATH=. python scripts/replay_yuanmi_reader.py --mesh yuanmi.glb \
         --record docs/experiments/yuanmi_flash_actions.json --out replay.json
+
+同一块样本的独立释文对齐及真正确切字计分已另记在[元谧墓志逐字评测](YUANMI_READING_EVAL.md)。
