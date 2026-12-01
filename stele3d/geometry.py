@@ -29,7 +29,7 @@ AXES = {
     "top": ((1,0,0),(0,0,-1),(0,1,0)),
     "bottom": ((1,0,0),(0,0,1),(0,-1,0)),
 }
-MODES = ("neutral", "raking_light", "height", "normal_rgb", "rubbing", "texture", "relief_local", "validity")
+MODES = ("neutral", "raking_light", "height", "height_layered", "normal_rgb", "rubbing", "texture", "relief_local", "validity")
 
 
 @dataclass
@@ -172,7 +172,7 @@ class Mesh:
                          for a,b,_,node,g,s in self.parts],
                 "axis_convention":"canonical axes parallel to file; six candidate views; choose actual reading direction from evidence"}
 
-    def camera(self,panel,rect=None,res=512,yaw=0.,pitch=0.):
+    def camera(self,panel,rect=None,res=512,yaw=0.,pitch=0.,center_depth=None):
         rect=np.asarray(self.bounds[panel] if rect is None else rect,dtype=float)
         u,v,n=self.frames[panel]
         ctr=(rect[0]+rect[2])/2*u + (rect[1]+rect[3])/2*v
@@ -182,10 +182,10 @@ class Mesh:
             u,n=np.cos(a)*u-np.sin(a)*n, np.sin(a)*u+np.cos(a)*n
             v,n=np.cos(b)*v-np.sin(b)*n, np.sin(b)*v+np.cos(b)*n
             # Anchor orbit on the visible surface instead of the asset center.
-            probe=self.camera(panel,rect,64)
-            z, _, _ = self.raster(probe)
-            if np.isfinite(z).any():
-                origin=ctr+float(np.nanmedian(z))*self.frames[panel][2]
+            if center_depth is None:
+                z,_,_=self.raster(self.camera(panel,rect,64))
+                center_depth=float(np.nanmedian(z)) if np.isfinite(z).any() else 0.
+            origin=ctr+center_depth*self.frames[panel][2]
         w,h=rect[2:]-rect[:2]
         W=max(1,round(res*w/max(w,h))); H=max(1,round(res*h/max(w,h)))
         return Camera(panel,origin.tolist(),u.tolist(),v.tolist(),n.tolist(),[-w/2,-h/2,w/2,h/2],W,H)
@@ -313,6 +313,29 @@ def validity_colors(mask):
     out[mask]=[226,226,226]
     out[inside & ~mask]=[230,44,150]
     return out
+
+
+def depth_layer(z,pitch):
+    """Return grayscale for the measured far layer, with a visible nearer-layer marker."""
+    present=np.isfinite(z)
+    v=np.sort(z[present])
+    far=present.copy()
+    split=None
+    if len(v)>=40:
+        n=max(2,round(len(v)*.03))
+        gaps=np.diff(v)
+        k=int(n-1+np.argmax(gaps[n-1:len(v)-n]))
+        if gaps[k]>max(4*max(pitch),.12*(v[-n]-v[n])):
+            split=float((v[k]+v[k+1])/2)
+            far=present&(z<=split)
+    lo,hi=(np.quantile(z[far],[.05,.95]) if far.any() else (0,1))
+    val=np.uint8((.12+.80*np.clip((np.nan_to_num(z,nan=float(lo))-lo)/max(float(hi-lo),1e-9),0,1))*255)
+    img=np.repeat(val[:,:,None],3,axis=2)
+    img[present&~far]=[232,155,51]
+    img[~present]=[25,28,32]
+    return Image.fromarray(img),{"split_toward_camera":split,"far_range":[float(lo),float(hi)],
+                                 "nearer_pixel_count":int((present&~far).sum()),
+                                 "note":"Only measured first hits. No rays pass through the foreground."}
 
 
 def draw(mode,z,base,normal,tex,azimuth=40.,elevation=22.,local=None):

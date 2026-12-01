@@ -9,7 +9,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 from .geometry import sha_file
 
-GEOMETRY={"neutral","raking_light","height","normal_rgb","rubbing","relief_local","validity"}
+GEOMETRY={"neutral","raking_light","height","normal_rgb","height_layered","rubbing","relief_local","validity"}
 EVALUATION_SCHEMA="stele3d-evaluation-v2"
 
 
@@ -183,6 +183,24 @@ def audit_run(report, ref, rects, match, run_dir, damage_spec=None, damage_gt=No
     bound=set(classified["ungrounded_ids"])
     qualified=sum(covers[i][0]>=.75 and j in range(len(report["glyphs"])) and report["glyphs"][j]["id"] not in bound
                   for i,j in match.items())
+    stroke_reach=[]
+    for i,(g,box) in enumerate(zip(ref,rects)):
+        if "surface_face_ids" not in g or g.get("observability")=="fully_erased": continue
+        targets=np.asarray(g["surface_face_ids"],dtype=int)
+        vis=np.zeros(len(targets),bool)
+        for v in views.values():
+            if v["panel"]!=g["panel"] or v["id"] not in first_view: continue
+            # Only ever-delivered geometry counts. Exact face ID avoids crediting the occluder.
+            ids=raw_faces(v["id"])[0]
+            vis|=np.isin(targets,np.unique(ids[ids>=0]))
+        evidence=None
+        if i in match and report["glyphs"][match[i]].get("face_mask"):
+            f=_path(run,report["glyphs"][match[i]]["face_mask"])
+            if f.is_file():
+                with np.load(f,allow_pickle=False) as z: n=len(np.intersect1d(targets,z["unique_face_id"]))
+                evidence=ratio(n,len(targets))
+        stroke_reach.append({"order":g["order"],"target_face_count":len(targets),"delivered_exact_stroke_face_recall":ratio(int(vis.sum()),len(targets)),
+                             "accepted_claim_stroke_face_recall":evidence})
     rv=report.get("reviews",[])
     damage_reach=None
     if damage_spec and damage_gt and "instances" in damage_spec:
@@ -215,7 +233,7 @@ def audit_run(report, ref, rects, match, run_dir, damage_spec=None, damage_gt=No
 
     return {"status":"scored","delivery":{"confirmed_images":receipt_images,"confirmed_pixels":receipt_pixels,
                 "attempted_images":report["stats"]["images_sent"],"attempted_pixels":report["stats"]["pixels_sent"],"invalid_receipts":bad_receipts},
-            "damage_acquisition":damage_reach,
+            "damage_acquisition":damage_reach,"occluded_stroke_anchor_audit":stroke_reach,
             "evidence":{"glyph":classified,"damage":check_refs(report.get("damage_candidates",[]))},
             "active_coverage":{"min_projected_pixels_on_short_axis":48,"min_footprint_fraction":.75,"targets":len(ref),
                "measured_covered":reach,"measured_coverage":ratio(reach,len(ref)),

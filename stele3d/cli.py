@@ -31,7 +31,7 @@ def main(argv=None):
     p=sub.add_parser("synthetic");outarg(p);p.add_argument("--gt-out",required=True,type=Path)
     p.add_argument("--font",default=font_default());p.add_argument("--seed",type=int,default=42)
     p.add_argument("--rows",type=int,default=8);p.add_argument("--cols",type=int,default=8)
-    p.add_argument("--challenge-curved",action="store_true");p.add_argument("--erase-glyphs",type=int,default=0);p.add_argument("--grid",type=int,default=512);p.add_argument("--depth",type=float,default=.65)
+    p.add_argument("--challenge-curved",action="store_true");p.add_argument("--erase-glyphs",type=int,default=0);p.add_argument("--cover-fragment",action="store_true");p.add_argument("--erase-behind-cover",action="store_true");p.add_argument("--grid",type=int,default=512);p.add_argument("--depth",type=float,default=.65)
     p=sub.add_parser("inspect");mesh_args(p);outarg(p)
     p.add_argument("--resolution",type=int,default=448)
     p.add_argument("--texture",action="store_true")
@@ -57,7 +57,7 @@ def main(argv=None):
     p=sub.add_parser("evaluate");p.add_argument("--run",required=True,type=Path);p.add_argument("--gt",required=True,type=Path);p.add_argument("--damage-gt",type=Path);p.add_argument("--out",type=Path)
     a=ap.parse_args(argv)
     if a.cmd=="fetch": print(fetch(a.asset,a.out,a.unpack));return
-    if a.cmd=="synthetic": print(make(a.out,a.gt_out,a.font,a.seed,a.rows,a.cols,a.grid,a.depth,a.challenge_curved,a.erase_glyphs));return
+    if a.cmd=="synthetic": print(make(a.out,a.gt_out,a.font,a.seed,a.rows,a.cols,a.grid,a.depth,a.challenge_curved,a.erase_glyphs,a.cover_fragment,a.erase_behind_cover));return
     if a.cmd=="evaluate":
         row=evaluate(read(a.run/"survey.json"),read(a.gt),damage_gt=a.damage_gt,run_dir=a.run)
         if a.out:dump(a.out,row)

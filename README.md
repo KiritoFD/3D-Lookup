@@ -79,3 +79,9 @@ python scripts/benchmark_roleplay.py --out runs/eval_v2
 ```
 
 这是三组人工轨迹的工程回归，不是 VLM 盲测。对新模型/真人的盲跑，单独运行 Agent 后再调用 `stele3d evaluate --run … --gt … --damage-gt …`。评估区分送达覆盖、字位识读、擦除字位弃答、独立损伤实例和证据绑定，详见[评估协议](docs/EVALUATION.md)。
+
+## 7. 有遮挡时换相机，而不是继续放大
+
+- `suggest_views(region_id)` 用低分辨率几何预览给复核区域排序；建议不是证据，须实际 `inspect`。
+- `glyph_view_id` 可为字框指定实际送达的斜视图；整区覆盖仍须用正射图。盲跑和同尺寸对照见[主动视角实验](docs/ACTIVE_VIEW.md)。
+- 相关工作与可迁移机制集中在[多模态 Agent 研究附录](docs/MULTIMODAL_EVIDENCE_RESEARCH.md)。

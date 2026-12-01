@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 from scipy.ndimage import binary_fill_holes
-from .geometry import Camera,bbox1000,pixel_slice,surface_base,draw,sha_file,local_relief
+from .geometry import Camera,bbox1000,pixel_slice,surface_base,draw,sha_file,local_relief,depth_layer
 
 
 def inside(a,b,eps=1e-7):
@@ -65,12 +65,15 @@ class Engine:
         local=local_relief(z,base) if "relief_local" in modes else None
         np.savez_compressed(raw,z=z,face_id=f,barycentric_12=b,base_z=base,
                             **({"local_relief":local} if local is not None else {}))
-        images={}
+        images={}; layer_note=None
         for mode in modes:
             p=root/f"{name}_{mode}.png"
             if static_atlas is not None:
                 with Image.open(self.out/static_atlas["images"][mode]) as img:
                     img.crop((x0,y0,x1,y1)).save(p)
+            elif mode=="height_layered":
+                layer_img,layer_note=depth_layer(z,cam.pitch)
+                layer_img.save(p)
             else:
                 draw(mode,z,base,normal,tex,azimuth,elevation,local=local).save(p)
             images[mode]=str(p.relative_to(self.out))
@@ -85,8 +88,10 @@ class Engine:
             "provenance":"static_atlas_crop" if static_atlas else "mesh",
             "display_legend":{m:{"validity":"magenta = enclosed no hit in this view, dark = exterior, pale = measured",
                                   "relief_local":"dark = local depression; scale display-adaptive, not damage GT",
+                                  "height_layered":"orange is a measured foreground hit in a separated interval; it is not missing",
                                   "rubbing":"dark = relative depression to fitted reference, display-adaptive"}.get(m,"")
                               for m in modes},
+            "height_layered":layer_note,
             "light":{"azimuth_deg":azimuth,"elevation_deg":elevation}}
 
     def locate(self,meta,box,padding=0.):

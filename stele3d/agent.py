@@ -8,6 +8,7 @@ from .geometry import sha_file,pixel_slice,Camera
 from .policy import validate,DAMAGE
 from .retrieval import compact
 from .groove import trace_groove
+from .active_view import nominate, GEOMETRIC_MODES
 
 ARMS={"B0","B1","B2","B3","B4","B5","B6","B7","B8","B9"}
 
@@ -177,7 +178,10 @@ class Survey:
         ids=[]
         new_glyphs=[]
         for g in a.get("glyphs",[]):
-            rect,faces,bary,box3d=self.engine.locate(ev,g["bbox_1000"])
+            gev=self.view(g["glyph_view_id"]) if g.get("glyph_view_id") else ev
+            if gev["panel"]!=ev["panel"] or (gev is not ev and not GEOMETRIC_MODES.intersection(s["seen_modes"].get(gev["id"],[]))):
+                raise ValueError("Glyph view must be a delivered geometric observation of the same panel")
+            rect,faces,bary,box3d=self.engine.locate(gev,g["bbox_1000"])
             if not inside(rect,reg["rect"]) or rect_iou(rect,reg["rect"])<=0:
                 raise ValueError("Glyph must be contained in surveyed region")
             tx=g.get("observed_text")
@@ -185,7 +189,7 @@ class Survey:
             if tx and not re.fullmatch(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]",tx):
                 raise ValueError("Expected one CJK ideograph")
             candidates=g.get("candidates",[])
-            aids=self.support_views(ev,rect,g.get("support_view_ids",[]))
+            aids=self.support_views(gev,rect,g.get("support_view_ids",[]))
             if any(x not in s["docs"] for c in candidates for x in c.get("source_ids",[])):
                 raise ValueError("Unreturned source ID")
             if g.get("glyph_id"):
@@ -206,7 +210,7 @@ class Survey:
                  "panel_polygon":poly,"xyz_hit_bounds":box3d,"bbox_1000":g["bbox_1000"],
                  "observed_text":tx,"confidence_class":g.get("confidence_class","unknown"),
                  "inferred_candidates":candidates,"uncertainty_reason":g.get("uncertainty_reason"),"damage_status":g.get("damage_status","unknown"),
-                 "evidence_ids":list(dict.fromkeys([ev["id"]]+aids)),"order_hint":g.get("order_hint"),"face_mask":face_path,
+                 "evidence_ids":list(dict.fromkeys([gev["id"]]+aids)),"coverage_view_id":ev["id"],"order_hint":g.get("order_hint"),"face_mask":face_path,
                  "restoration_target":{"text_candidates":list(dict.fromkeys(([tx] if tx else [])+[c["text"] for c in candidates])),
                                        "needs_verification":True,"not_a_modification_mask":True}}
             new_glyphs.append((row,faces,bary)); ids.append(gid)
@@ -232,7 +236,7 @@ class Survey:
         ev=self.view(a["view_id"])
         if ev["id"] not in s["seen_views"]:
             raise ValueError("Primary damage view was not delivered")
-        geometric={"rubbing","relief_local","validity","height","normal_rgb","raking_light","neutral"}
+        geometric=GEOMETRIC_MODES
         if not geometric.intersection(s["seen_modes"].get(ev["id"],[])):
             raise ValueError("Texture alone does not establish three-dimensional damage")
         staged=[]
@@ -317,6 +321,20 @@ class Survey:
         row.update(status=a["decision"],note=a["note"],close_view_id=ev["id"],closed_step=s["steps"]+1)
         return {"review_id":row["id"],"status":row["status"],"view_id":ev["id"]}
 
+    def suggest_views(self,a):
+        if self.arm not in {"B5","B6","B7","B8"}:
+            raise ValueError("View planning not available in this arm")
+        reg=self.region(a["region_id"])
+        s=self.state
+        refs=[v for vid,v in reversed(s["views"].items())
+              if v["panel"]==reg["panel"] and rect_iou(v["canonical_rect"],reg["rect"])>0 and
+              GEOMETRIC_MODES.intersection(s["seen_modes"].get(vid,[]))][:6]
+        key=["suggest_views",reg["id"],[v["id"] for v in refs]]
+        if key in s["requests"]: raise ValueError("DUPLICATE_REQUEST")
+        s["requests"].append(key)
+        return {**nominate(self.engine,reg["panel"],reg["rect"],refs,a.get("top_k",3)),
+                "region_id":reg["id"]}
+
     def dispatch(self,t,a,host=False):
         s=self.state
         if t=="inspect":
@@ -327,6 +345,7 @@ class Survey:
         if t=="register_findings":
             if a["view_id"] not in s["seen_views"]: raise ValueError("Observation not yet delivered to the model")
             return self.register(a)
+        if t=="suggest_views": return self.suggest_views(a)
         if t=="open_review": return self.open_review(a)
         if t=="close_review": return self.close_review(a)
         if t=="register_damage":
