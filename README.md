@@ -1,0 +1,62 @@
+# 3D-Lookup · Stele3D
+
+用三角网格调查碑面。先给六向概览，再由模型决定查哪里、是否放大、换光或换视角、量哪条截面。局部图在原网格上重采样，不是把概览插值放大。结果会绑定到 `view_id`、相机和原三角面；实读、候选推断与损伤分开记录。不修改输入模型，不做修复生成。
+
+## 1. CPU 快速验收
+
+Linux / WSL，Python 3.10+。合成示例需要中文字体（Ubuntu: `sudo apt install fonts-noto-cjk`，或传 `--font /path/to/font.ttc`）。原网格渲染不需要 GPU、OpenGL 或模型下载。
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+
+stele3d synthetic --seed 42 --rows 8 --cols 8 --grid 256 \
+  --out data/synthetic/demo01 --gt-out data/eval_private/demo01
+
+# 先跑 7 步，然后用原命令（去掉 --stop-after）恢复。
+stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
+  --mock --max-calls 80 --out runs/demo01 --stop-after 7
+stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
+  --mock --max-calls 80 --out runs/demo01
+stele3d evaluate --run runs/demo01 --gt data/eval_private/demo01/gt.json
+python -m unittest discover -s tests -v
+```
+
+打开 `runs/demo01/report.html`。输出还包括 `survey.json`、`trace.jsonl`、SQLite、每次观测的 PNG 和浮点深度/三角面/重心坐标 NPZ。**模拟模型故意不读真值或假装识字成功**：它触发提前结束、未知视图、重复、斜视回投和测截面，再把实际查过的区域标成「未判读」。`surveyed` 是调查覆盖完成，不等于识字或修复完成。可用 `--mock --actions your_actions.jsonl` 手写查图轨迹，逐轮看图再追加动作时，使用一个新运行目录或事先准备完整脚本；动作文件哈希属于断点合同。
+
+## 2. 下真实网格并跑
+
+```bash
+stele3d fetch aux01 --out data/raw/aux01
+stele3d inspect --mesh data/raw/aux01/ChineseWoodPiece.glb \
+  --asset-source data/raw/aux01/asset_source.json --texture --resolution 512 --out runs/wood_audit
+stele3d run --mesh data/raw/aux01/ChineseWoodPiece.glb \
+  --mock --actions configs/wood_visual_probe.jsonl --stop-after 6 --out runs/wood_probe
+```
+
+这是汉堡大学 CC0 中文木刻，不是石碑。已经校验并实际跑通 GLB，45,000 个三角面。材质能看出文字痕迹，公开低模的无纹理观测未确认有足以读字的几何；不要把纹理线索当深度。详见 [下载、授权与验收](docs/DATA.md)。
+
+## 3. 接入本地 Qwen3.8-27B
+
+请先启动运行视觉权重的 OpenAI-compatible 服务，然后用同一客户端跑。默认 JSON action，若服务器支持原生函数调用再启用 `--native-tools`。模型接到的是实际多图 PNG，不是文件路径。原生函数结果用文本 tool message 回填同一 ID，图片作为下一条多模态消息传入。
+
+```bash
+curl -fsS http://127.0.0.1:8000/v1/models
+stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
+  --endpoint http://127.0.0.1:8000/v1 --model stele-qwen \
+  --model-revision <固定权重revision> --max-calls 80 --max-images-turn 6 \
+  --out runs/qwen-demo01
+```
+
+[部署配置、工具与消融协议](docs/SYSTEM.md)有同卡显存、上下文、调用限制和评测边界。真实 Qwen 推理不在当前 CPU 验收范围。外部端点默认拒绝，必须由操作者显式允许 HTTPS 图片上传；仅本地运行时不要设置该选项。
+
+## 4. 稳定接口
+
+- `inspect`：通过已有视图和左上原点的 0–1000 bbox，或已登记 region ID 定位。若是斜视框，先用真实命中回到面板坐标，再重渲染。
+- `profile`：对原三角网格精确截取 1D 正交射线样本；单位未知就保持 `model_unit`。
+- `register_findings`：用已发送给模型的近景证据登记区域/逐字框。面片掩码带重心采样及像素命中次数，不是可直接改网格的损伤真值。
+- `finish`：强制校验可见区域账本；预算耗尽、网络中断、证据缺失分别记录，不伪造结果。
+- `compare`：返回两件可回放的视觉证据与同面板区域重叠；`search_text` 默认关闭，只查显式加载的授权本地材料。
+
+入口也可用 `python scripts/inspect_asset.py`、`make_synthetic.py`、`run_agent.py`、`evaluate.py`、`replay.py`。生成五方开发/测试合成碑：`python scripts/make_suite.py`。
