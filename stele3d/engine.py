@@ -32,7 +32,7 @@ class Engine:
             return tuple(data[k] for k in ("z","face_id","barycentric_12","base_z"))
 
     def render(self,name,panel,rect=None,res=512,modes=("neutral",),yaw=0.,pitch=0.,azimuth=40.,elevation=22.,
-               parent=None,static_atlas=None):
+               parent=None,static_atlas=None,*,center_depth=None):
         aligned=not (yaw or pitch)
         if static_atlas is not None:
             if not aligned: raise ValueError("Atlas cannot orbit")
@@ -55,7 +55,7 @@ class Engine:
             rect=np.asarray(newwin)+np.tile(off,2)
             z,f,b,base=(x[y0:y1,x0:x1] for x in self.raw(static_atlas))
         else:
-            cam=self.mesh.camera(panel,rect,res,yaw,pitch)
+            cam=self.mesh.camera(panel,rect,res,yaw,pitch,center_depth=center_depth)
             z,f,b,base=self.samples(cam)
         rect=np.asarray(self.mesh.bounds[panel] if rect is None else rect).tolist()
         if static_atlas is None:

@@ -90,4 +90,4 @@ python scripts/benchmark_roleplay.py --out runs/eval_v2
 
 ## 交给下游修复
 
-[Repair Handoff](docs/REPAIR_HANDOFF.md)：导出局部几何、实测保留区、修复候选、原网格接缝和文字假说。自带 CPU 预览与几何检查，不修改原始 Mesh。
+[Repair Handoff](docs/REPAIR_HANDOFF.md)：导出局部几何、实测保留区、修复候选、原网格接缝和文字假说。自带 CPU 预览与几何检查，不修改原始 Mesh。[取证 Agent 实验](docs/EVIDENCE_AGENT.md)提供原生 Mesh 反证、复查预算对照和近期工作分析。

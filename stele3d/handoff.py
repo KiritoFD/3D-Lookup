@@ -10,7 +10,10 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, binary_fill_holes, label
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import spsolve
-from .geometry import Camera, sha_file
+from .geometry import Camera, normalized, sha_file
+from .engine import Engine
+from .director import geometric_order
+from .verify_gap import verify_gap
 from .metrics import audit_run, _path, GEOMETRY
 from .report import dump
 
@@ -184,12 +187,71 @@ def _native_context(mesh,c,holes,fit):
     return context,seam,[]
 
 
+def _render_conflict(mesh, stage, c, witness, ident, parent):
+    """Revisit the measured witness and record whether the display really sees that face."""
+    xyz=np.asarray(witness["xyz_canonical"])
+    frame=mesh.frames[c.panel]
+    center=xyz@frame[:2].T
+    u0,v0,u1,v1=witness["camera_uv_bounds"]
+    r=np.maximum(4*np.asarray(c.pitch),
+                 .75*np.array([(u1-u0)*c.width*c.pitch[0],(v1-v0)*c.height*c.pitch[1]]))
+    rect=np.r_[center-r,center+r]
+    fid=witness["face_id"]
+    engine=Engine(mesh,stage)
+
+    def acquire(label,yaw,tilt):
+        obs=engine.render("verify_"+ident+label,c.panel,rect,192,("validity","relief_local"),
+                          yaw=yaw,pitch=tilt,parent=parent,center_depth=float(xyz@frame[2]))
+        with np.load(stage/obs["raw"],allow_pickle=False) as rays:
+            pixels=int(np.count_nonzero(rays["face_id"]==fid))
+        return {**obs,"delivery_status":"host_verification_only_not_sent_to_reader",
+                "query_pose_deg":[yaw,tilt],"witness_face_pixels":pixels}
+
+    views=[acquire("",0,0)]
+    if views[0]["witness_face_pixels"]<2:
+        tri=mesh.vertices[mesh.faces[fid]]
+        fn=normalized(np.cross(tri[1]-tri[0],tri[2]-tri[0]))
+        # One extra pose: try to enlarge the projected face, not a general scene panorama.
+        poses=[(35,0),(-35,0),(0,35),(0,-35)]
+        def projected_area(pose):
+            cam=mesh.camera(c.panel,rect,192,*pose,center_depth=float(xyz@frame[2]))
+            return abs(fn@np.asarray(cam.normal))
+        views.append(acquire("_oblique",*max(poses,key=projected_area)))
+    chosen=max(views,key=lambda v:v["witness_face_pixels"])
+    return {**chosen,"witness_visibility":"sampled" if chosen["witness_face_pixels"] else "native_receipt_only",
+            "attempts":[{"view_id":v["id"],"pose_deg":v["query_pose_deg"],"witness_face_pixels":v["witness_face_pixels"],
+                         "pixels_rasterized":v["camera"]["width"]*v["camera"]["height"],"raw":v["raw"],
+                         "raw_sha256":v["raw_sha256"]} for v in views]}
+
+
 def _semantic(g):
     observed=g["observed_text"]
     return {"glyph_id":g["id"],"panel":g["panel"],"canonical_rect":g["canonical_rect"],
             "observed":observed,"observability":"located_unread" if observed is None else "reader_hypothesis_with_measured_support",
             "confidence_class":g["confidence_class"],"uncertainty_reason":g.get("uncertainty_reason"),"context_hypotheses":g["inferred_candidates"],"evidence_ids":g["evidence_ids"],
             "policy":"do not engrave a reading or corpus hypothesis automatically"}
+
+
+
+READING_DIRECTIONS=("vertical_right_to_left","vertical_left_to_right",
+                    "horizontal_right_to_left","horizontal_left_to_right")
+
+
+def _order_hypotheses(report):
+    """Export unranked order alternatives, never manufacture a continuous transcription."""
+    panels={}
+    for panel in sorted({g["panel"] for g in report["glyphs"]}):
+        glyphs=[g for g in report["glyphs"] if g["panel"]==panel and not g.get("layout_span")]
+        if not glyphs: continue
+        distinct={}
+        for direction in READING_DIRECTIONS:
+            signature=tuple(g["id"] for g in geometric_order(glyphs,direction))
+            distinct.setdefault(signature,[]).append(direction)
+        panels[panel]={"declared_by_reader":report["layout"].get(panel,"unknown"),
+                       "status":"multiple_unverified_orders" if len(distinct)>1 else "one_order_from_tested_directions_not_verified",
+                       "hypotheses":[{"glyph_ids":list(ids),"compatible_directions":directions}
+                                     for ids,directions in distinct.items()]}
+    return panels
 
 
 def build(mesh, run, out):
@@ -240,7 +302,7 @@ def build(mesh, run, out):
             measured=face>=0; focus=fullpoly[sl]
             suspects=focus&measured if label_name!="missing_surface" else np.zeros_like(measured)
             nohit=np.zeros_like(measured); proposal=nohit.copy(); anchor=nohit.copy(); competing=[]
-            flags=[]; fit=None
+            flags=[]; fit=None; verification=None
             terminal=trace[-1]["result"].get("status")==report["completion_status"]
             if not terminal or report["completion_status"] in {"partial_budget_exhausted","paused_transport"}:
                 flags.append("survey_transport_or_budget_incomplete")
@@ -264,7 +326,12 @@ def build(mesh, run, out):
                         competing=_alternate_witnesses(run,views,c,nohit,fit,ref["id"],delivered)
                         if any(v["near_sheet_hits"]>=max(3,.05*v["target_samples"]) for v in competing):
                             flags.append("another_delivered_view_has_near_sheet_hits")
-                        if not flags: proposal=nohit.copy()
+                        if not flags:
+                            verification=verify_gap(mesh,c,nohit)
+                            if verification["status"]=="no_source_triangle_in_tested_interior":
+                                proposal=nohit.copy()
+                            else:
+                                flags.append(verification["status"])
                 else: flags.append("no_bounded_component_with_enough_overlap")
             else: flags.append("measured_geometry_diagnosis_not_deletion")
             rect=[*vertices.min(0).tolist(),*vertices.max(0).tolist()]
@@ -289,6 +356,8 @@ def build(mesh, run, out):
                     if im.size!=(camera.width,camera.height):raise ValueError("Conditioning raster/camera mismatch")
                     im.crop(window).save(stage/fn)
                 pictures[mode]={"file":fn,"sha256":sha_file(stage/fn),"derived_from_sha256":ref["image_sha256"][mode]}
+            if verification is not None and verification["witness"] is not None:
+                verification["targeted_view"]=_render_conflict(mesh,stage,c,verification["witness"],d["id"],ref["id"])
             native,seam,native_flags=_native_context(mesh,c,proposal,fit if proposal.any() else None)
             np.savez_compressed(stage/rel, depth=z,face_id=face,barycentric_12=bary,state=states,
                                 preserve=measured,proposal=proposal,anchor=anchor,focus=focus,**native)
@@ -297,7 +366,7 @@ def build(mesh, run, out):
                 "camera":asdict(c),"source_pixel_window":window,"pixel_pitch":c.pitch,
                 "data":rel,"data_sha256":sha_file(stage/rel),"proposal_samples":int(proposal.sum()),
                 "action":"preview_missing_sheet_only" if proposal.any() else "diagnostic_only",
-                "flags":flags,"competing_views":competing,"semantic_context":glyphs,
+                "flags":flags,"competing_views":competing,"source_gap_verification":verification,"semantic_context":glyphs,
                 "visual_conditioning":pictures,"neighboring_glyph_hypotheses_reference_only":neighbors,
                 "native_patch":{"status":"seat_candidate_only" if seam else "blocked","seam_vertices":len(seam),
                                 "flags":native_flags,"existing_vertices_and_faces":"immutable"}})
@@ -307,7 +376,16 @@ def build(mesh, run, out):
             raise ValueError("Source run changed while exporting")
         requests=[]
         for j in jobs:
-            if j["kind"]=="missing_surface" and j["action"]=="diagnostic_only":
+            v=j["source_gap_verification"]
+            if v and v["status"]=="source_geometry_in_raster_gap":
+                requests.append({"job_id":j["job_id"],"query":"review_subpixel_source_geometry",
+                                 "preferred":"preserve source; inspect the targeted native face and measured local render",
+                                 "face_id":v["witness"]["face_id"],"xyz_canonical":v["witness"]["xyz_canonical"],
+                                 "targeted_view_id":v["targeted_view"]["id"],"witness_visibility":v["targeted_view"]["witness_visibility"]})
+            elif v and v["status"].startswith("unresolved_"):
+                requests.append({"job_id":j["job_id"],"query":"hold_gap_without_native_countercheck",
+                                 "reason":v["status"],"preferred":"narrow ROI or audit original triangle incidence before preview"})
+            elif j["kind"]=="missing_surface" and j["action"]=="diagnostic_only":
                 requests.append({"job_id":j["job_id"],"query":"confirm_sheet_or_occluder",
                                  "preferred":"aligned validity and separated oblique depth near the rim",
                                  "stop":"bounded rim confirmed, competing surface measured, or held for independent acquisition"})
@@ -323,7 +401,9 @@ def build(mesh, run, out):
                           "depth_meaning":"first hit along camera normal, in canonical mesh units; NaN is unknown",
                           "states":{"0":"no observation","1":"measured preserve","2":"measured suspect preserve","3":"bounded observed ray absence; not a claim of lost original material"}},
                 "survey_status":report["completion_status"],"unresolved_regions":report["unresolved_regions"],
-                "declared_reading_order":{"status":"unverified_reader_hypothesis","panels":report["layout"]},
+                "declared_reading_order":{"status":"unverified_reader_hypothesis","panels":report["layout"],
+                                          "alternative_orders":_order_hypotheses(report),
+                                          "policy":"do not treat an order hypothesis as textual restoration evidence"},
                 "localized_glyphs":[_semantic(g) for g in report["glyphs"]], "jobs":jobs}
         dump(stage/"handoff.json",packet)
         os.rename(stage,out)

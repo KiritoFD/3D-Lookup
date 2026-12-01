@@ -1,0 +1,132 @@
+{
+  "seed": 1723,
+  "stress_meshes": 288,
+  "already_distinct_on_primary": 62,
+  "indistinguishable_on_primary": 226,
+  "true_empty_controls": 24,
+  "source_probe_unresolved": 0,
+  "per_arm": {
+    "primary": {
+      "caught": 0,
+      "false_holds": 0,
+      "wall_ms": 0.0
+    },
+    "aligned_2x": {
+      "caught": 81,
+      "false_holds": 0,
+      "wall_ms": 57.82711800065954
+    },
+    "aligned_4x": {
+      "caught": 111,
+      "false_holds": 0,
+      "wall_ms": 96.02816100141354
+    },
+    "aligned_8x": {
+      "caught": 152,
+      "false_holds": 0,
+      "wall_ms": 274.12837100018805
+    },
+    "four_oblique_4x": {
+      "caught": 148,
+      "false_holds": 0,
+      "wall_ms": 1162.6579829987804
+    },
+    "source_probe": {
+      "caught": 226,
+      "false_holds": 0,
+      "wall_ms": 252.93744499981585
+    }
+  },
+  "by_width_in_primary_pixels": {
+    "0.025": {
+      "primary_indistinguishable": 47,
+      "aligned_2x": 2,
+      "aligned_4x": 5,
+      "aligned_8x": 8,
+      "four_oblique_4x": 9,
+      "source_probe": 47
+    },
+    "0.05": {
+      "primary_indistinguishable": 46,
+      "aligned_2x": 4,
+      "aligned_4x": 6,
+      "aligned_8x": 19,
+      "four_oblique_4x": 20,
+      "source_probe": 46
+    },
+    "0.1": {
+      "primary_indistinguishable": 42,
+      "aligned_2x": 10,
+      "aligned_4x": 18,
+      "aligned_8x": 34,
+      "four_oblique_4x": 28,
+      "source_probe": 42
+    },
+    "0.2": {
+      "primary_indistinguishable": 37,
+      "aligned_2x": 17,
+      "aligned_4x": 28,
+      "aligned_8x": 37,
+      "four_oblique_4x": 37,
+      "source_probe": 37
+    },
+    "0.35": {
+      "primary_indistinguishable": 34,
+      "aligned_2x": 29,
+      "aligned_4x": 34,
+      "aligned_8x": 34,
+      "four_oblique_4x": 34,
+      "source_probe": 34
+    },
+    "0.45": {
+      "primary_indistinguishable": 20,
+      "aligned_2x": 19,
+      "aligned_4x": 20,
+      "aligned_8x": 20,
+      "four_oblique_4x": 20,
+      "source_probe": 20
+    }
+  },
+  "note": "All arms query the same eroded footprint. Four 4x tilted crops use the same pixel count as one 8x. Source-probe timings exclude targeted presentation. Controlled aliasing, not a real-scan benchmark.",
+  "dense_smoke_test": [
+    {
+      "seed": 231667,
+      "source_faces": 686354,
+      "ray_gap_pixels": 610,
+      "source_probe_ms": 271.17305299998407,
+      "method": "source_mesh_projected_interior_v1",
+      "core_cells": 502,
+      "excluded_border_cells": 108,
+      "triangle_rectangle_pairs_checked": 6264,
+      "scanned_faces": 686354,
+      "witness": null,
+      "status": "no_source_triangle_in_tested_interior"
+    },
+    {
+      "seed": 181452,
+      "source_faces": 686338,
+      "ray_gap_pixels": 612,
+      "source_probe_ms": 266.77101899986155,
+      "method": "source_mesh_projected_interior_v1",
+      "core_cells": 504,
+      "excluded_border_cells": 108,
+      "triangle_rectangle_pairs_checked": 5928,
+      "scanned_faces": 686338,
+      "witness": null,
+      "status": "no_source_triangle_in_tested_interior"
+    },
+    {
+      "seed": 467013,
+      "source_faces": 686346,
+      "ray_gap_pixels": 609,
+      "source_probe_ms": 257.1243760000925,
+      "method": "source_mesh_projected_interior_v1",
+      "core_cells": 501,
+      "excluded_border_cells": 108,
+      "triangle_rectangle_pairs_checked": 7880,
+      "scanned_faces": 686346,
+      "witness": null,
+      "status": "no_source_triangle_in_tested_interior"
+    }
+  ]
+}
