@@ -409,6 +409,14 @@ def build(mesh, run, out):
                 "data":rel,"data_sha256":sha_file(stage/rel),"proposal_samples":int(proposal.sum()),
                 "action":"preview_missing_sheet_only" if proposal.any() else "diagnostic_only",
                 "flags":flags,"competing_views":competing,"source_gap_verification":verification,"semantic_context":glyphs,
+                "historical_relief":({
+                    "interior_status":"unresolved","stroke_continuity":"unresolved",
+                    "candidate_status":"hypotheses_only","unique_reconstruction_authorized":False,
+                    "reason":"A view-bounded gap and intact rim constrain seating, not historical interior or stroke continuity.",
+                } if label_name=="missing_surface" else {
+                    "interior_status":"not_assessed","unique_reconstruction_authorized":False,
+                    "reason":"Diagnosis does not authorize alteration of measured relief.",
+                }),
                 "visual_conditioning":pictures,"neighboring_glyph_hypotheses_reference_only":neighbors,
                 "native_patch":{"status":"seat_candidate_only" if seam else "blocked","seam_vertices":len(seam),
                                 "flags":native_flags,"existing_vertices_and_faces":"immutable"}})

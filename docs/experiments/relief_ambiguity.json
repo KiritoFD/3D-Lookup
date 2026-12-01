@@ -1,0 +1,72 @@
+{
+  "scope": "synthetic paired ambiguity; not physical or OCR validation",
+  "observed_mesh_sha256": "b36fb5edeab688c6c5c4a83fcf5f93640a2b30568630bd75f315c1ad6ce90dc0",
+  "observed_mesh_bytes_equal": true,
+  "observed_vertices_core": 5140,
+  "observed_vertices_padded": 13220,
+  "hidden_vertices": 1421,
+  "fixed_semantic_label": "永",
+  "same_observation_traces": 1,
+  "historical_relief": {
+    "interior_status": "unresolved",
+    "stroke_continuity": "unresolved",
+    "candidate_status": "hypotheses_only",
+    "unique_reconstruction_authorized": false,
+    "reason": "A view-bounded gap and intact rim constrain seating, not historical interior or stroke continuity."
+  },
+  "native": {
+    "joined": {
+      "native_gate": {
+        "job_id": "d_0001",
+        "status": "engineering_checks_passed_not_authorized",
+        "locked_seam_vertices": 160,
+        "patch_faces": 3000,
+        "new_vertices": 1421,
+        "proposal_coverage": 1.0,
+        "source_geometry_replaced": 0,
+        "mesh_write_authorized": false
+      },
+      "centerline_runs": 1,
+      "hidden_vertex_mae_mm": {
+        "joined": 0.0,
+        "interrupted": 0.012667135819845179
+      }
+    },
+    "interrupted": {
+      "native_gate": {
+        "job_id": "d_0001",
+        "status": "engineering_checks_passed_not_authorized",
+        "locked_seam_vertices": 160,
+        "patch_faces": 3000,
+        "new_vertices": 1421,
+        "proposal_coverage": 1.0,
+        "source_geometry_replaced": 0,
+        "mesh_write_authorized": false
+      },
+      "centerline_runs": 2,
+      "hidden_vertex_mae_mm": {
+        "joined": 0.012667135819845179,
+        "interrupted": 0.0
+      }
+    }
+  },
+  "harmonic": {
+    "job_id": "d_0001",
+    "generated_samples": 1144,
+    "measured_samples_overwritten": 0,
+    "preview_only": true,
+    "analytic_camera_sample_mae_mm": {
+      "joined": 0.03167395730515131,
+      "interrupted": 0.020626998480014234
+    }
+  },
+  "flat_analytic_camera_sample_mae_mm": {
+    "joined": 0.03028846153846155,
+    "interrupted": 0.018049470071859298
+  },
+  "oracle_center_height_mm": {
+    "joined": -0.3,
+    "interrupted": -0.0
+  },
+  "worst_case_fixed_center_depth_error_lower_bound_mm": 0.15
+}
