@@ -22,7 +22,9 @@ def public_report(mesh,s,trace):
              "stats":{"steps":s["steps"],"images_sent":s["images_sent"],"pixels_sent":s["pixels_sent"],
                       "usage":s["usage"],"elapsed_seconds":s["elapsed"],
                       "invalid_or_repeated":sum("error" in a["result"] for a in trace)}}
-    if "director" in s: report["director"]=s["director"]
+    if "director" in s:
+        report["director"]=s["director"]
+        report["layout_spans"]=[g for g in s["glyphs"].values() if g.get("layout_span")]
     required=[r for r in report["regions"] if r["required"]]
     report["coverage"]={"required":len(required),"classified":sum(r["status"]!="unseen" for r in required),
           "unseen":[r["id"] for r in required if r["status"]=="unseen"],

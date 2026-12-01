@@ -15,6 +15,7 @@ ALLOWED={
     "close_review":({"review_id","view_id","decision","note"},{"review_id","view_id","decision","note"}),
     "recall":({"view_id","mode"},{"view_id"}),
     "director_host":({"kind","key"},{"kind","key"}),
+    "assess_gap":({"candidate_id","view_id","decision","observed_text","reason"},{"candidate_id","view_id","decision","observed_text","reason"}),
     "read_slot":({"glyph_id","view_id","observed_text","reason"},{"glyph_id","view_id","observed_text","reason"}),
     "skip_damage":({"reason"},{"reason"}),
     "finish":({"summary"},set()),
@@ -56,6 +57,11 @@ def validate(result):
         if key in a: string(a[key],60)
     if t=="director_host":
         string(a["kind"],32); string(a["key"],60)
+    if t=="assess_gap":
+        string(a["candidate_id"],60); string(a["reason"],180)
+        if a["decision"] not in {"confirmed","unresolved","reject"}: raise ValueError("Invalid grid decision")
+        if (a["decision"]=="confirmed") != (a["observed_text"] is not None): raise ValueError("Only a confirmed position can assert a glyph")
+        if a["observed_text"] is not None: string(a["observed_text"],1)
     if t=="read_slot":
         string(a["glyph_id"],60); string(a["reason"],180)
         if a["observed_text"] is not None: string(a["observed_text"],1)

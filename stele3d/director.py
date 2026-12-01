@@ -10,7 +10,7 @@ from scipy.spatial import ConvexHull, QhullError
 
 
 def init(state):
-    return state.setdefault("director", {"primed":{}, "slot_jobs":{}, "damage_done":[], "damage_unresolved":{}, "attempts":{}, "skipped":[]})
+    return state.setdefault("director", {"primed":{}, "slot_jobs":{}, "damage_done":[], "damage_unresolved":{}, "grid":{}, "fractures":{}, "attempts":{}, "skipped":[]})
 
 
 def next_job(survey):
@@ -21,7 +21,10 @@ def next_job(survey):
     for r in s["regions"].values():
         rid=r["id"]
         if not r["required"] or rid not in d["primed"] or r["status"] not in {"text","non_text"} or (r["status"]=="non_text" and r["panel"]!="front"): continue
-        null=[g for g in s["glyphs"].values() if g["region_id"]==rid and g["observed_text"] is None]
+        if r["status"]=="text" and rid not in d["grid"]: return ("prepare_grid",rid)
+        for pos in d["grid"].get(rid,[]):
+            if pos["status"]=="ready": return ("gap",pos["id"])
+        null=[g for g in s["glyphs"].values() if g["region_id"]==rid and g["observed_text"] is None and not g.get("layout_span")]
         for g in null:
             gid=g["id"]
             job=d["slot_jobs"].get(gid)
@@ -29,6 +32,8 @@ def next_job(survey):
         if any(g["id"] not in d["slot_jobs"] for g in null) and len(d["slot_jobs"])<survey.settings["slot_limit"]:
             return ("prepare_slots",rid)
         if rid not in d["damage_done"]: return ("damage",rid)
+        if r["status"]=="text" and rid not in d["fractures"]: return ("prepare_fractures",rid)
+        if any(x["status"]=="ready" for x in d["fractures"].get(rid,[])): return ("fracture",rid)
     if pending:
         rid=pending[0]["id"]
         return ("survey" if rid in d["primed"] else "prime",rid)
@@ -38,7 +43,7 @@ def next_job(survey):
 def fixed(survey, job):
     kind,key=job
     d=init(survey.state)
-    if kind in {"prime","prepare_slots","finish"} or d["attempts"].get(kind+":"+key,0)>=2:
+    if kind in {"prime","prepare_grid","prepare_slots","prepare_fractures","finish"} or d["attempts"].get(kind+":"+key,0)>=2:
         return {"tool":"director_host","args":{"kind":kind,"key":key}}
 
 
@@ -52,6 +57,22 @@ def model_frame(survey, job):
                 "instruction":"每张图是同一个字位的单独测量视图。灰色空白无观测。用 read_slot，选择支持这个字的 view_id，仅认一个字，读不出写 null。不要根据上下文补字。",
                 "example":{"tool":"read_slot","args":{"glyph_id":key,"view_id":views[0],"observed_text":None,"reason":"笔画不足"}},
                 "last_error":last}, [(i,"relief_local") for i in views]
+    if kind=="gap":
+        gap=next(x for v in d["grid"].values() for x in v if x["id"]==key)
+        return {"phase":"gap","allowed_tools":["assess_gap"],"candidate_id":key,"view_id":gap["view_id"],
+                "instruction":"这是由相邻字的行列推得的候选空位，不是假定存在的字。可见刻字时 confirmed 并读一字；仍可能是挡住的或风化的，写 unresolved + null；可见清楚空白且不认为是字位时 reject + null。",
+                "example":{"tool":"assess_gap","args":{"candidate_id":key,"view_id":gap["view_id"],"decision":"unresolved","observed_text":None,"reason":"遮挡或不确定"}},
+                "last_error":last},[(gap["view_id"],"relief_local"),(gap["view_id"],"rubbing"),(gap["view_id"],"validity")]
+    if kind=="fracture":
+        v=d["primed"][key]
+        ready=[x for x in d["fractures"][key] if x["status"]=="ready"]
+        offers=[{"groove_id":x["id"],"polygon_1000":s["grooves"][x["id"]]["suggested_polygon_1000"],
+                 "note":"Measured depression; classification is not automatic."} for x in ready]
+        return {"phase":"fracture","allowed_tools":["register_damage","skip_damage"],"view_id":v,
+                "instruction":"绿色是宿主测得窄槽，不必然是裂纹。查看图确认其不属于刻字笔画或凸片边缘；仅接受真实裂纹时 register_damage，原样复制对应 groove_id 与 polygon_1000。否则 skip_damage。",
+                "proposals":offers,"example":{"tool":"register_damage","args":{"view_id":v,"items":[
+                   {"groove_id":offers[0]["groove_id"],"polygon_1000":offers[0]["polygon_1000"],"damage_status":"suspected_crack"}]}},
+                "last_error":last},[(v,"relief_local"),(v,"validity")]
     v=d["primed"][key]
     if kind=="damage":
         return {"phase":"damage","validity_hole_candidates":hole_candidates(survey.engine,s["views"][v]),"allowed_tools":["register_damage","trace_groove","skip_damage"],"view_id":v,
@@ -61,7 +82,8 @@ def model_frame(survey, job):
     panel=s["regions"][key]["panel"]
     modes=[m for m in ("relief_local","rubbing","validity","neutral") if m in s["views"][v]["images"]]
     return {"phase":"survey","allowed_tools":["register_findings"],"region_id":key,"view_id":v,"panel":panel,
-            "instruction":"证据已拍好，不要调用 inspect。只登记当前区域。逐字标 0..1000 框，不可读的有定位字位用 null；逐字只给 bbox_1000、observed_text，必要时加 uncertainty_reason。不要给 confidence_class 或 order_hint；宿主处理。判定整面阅读方向。无字才标 non_text，不确定则 unresolved。",
+            "padded_camera_window":s["views"][v].get("provenance")=="padded_camera_window",
+            "instruction":"黑色未命中背景不是碑面。证据已拍好，不要调用 inspect。只登记当前区域。逐字标 0..1000 框，不可读的有定位字位用 null；逐字只给 bbox_1000、observed_text，必要时加 uncertainty_reason。不要给 confidence_class 或 order_hint；宿主处理。判定整面阅读方向。无字才标 non_text，不确定则 unresolved。",
             "example":{"tool":"register_findings","args":{"region_id":key,"view_id":v,"status":"text","direction":"vertical_right_to_left",
                 "glyphs":[{"bbox_1000":[10,20,90,110],"observed_text":None,"uncertainty_reason":"示例，坐标需重测"}]}},
             "last_error":last}, [(v,m) for m in modes]
@@ -133,7 +155,7 @@ def foreground_base(engine, ref, glyphs):
     if np.mean(np.abs(valid-base)<=4*pitch)<.45: return None
     selected=[]
     for g in glyphs:
-        sl,_=pixel_slice(cam,g["bbox_1000"])
+        sl,_=pixel_slice(cam,g.get("layout_bbox_1000",g["bbox_1000"]))
         a=z[sl]; valid=np.isfinite(a)
         if valid.sum()>=25 and np.mean(valid & (a>base+8*pitch))>=.30:
             selected.append(g)
@@ -148,7 +170,7 @@ def slot_views(engine, ref, glyphs, step):
     mesh=engine.mesh; panel=ref["panel"]; frame=mesh.frames[panel]
     rects={}
     for g in glyphs:
-        rects[g["id"]]=intersect(engine.locate(ref,g["bbox_1000"],padding=.22)[0],g["territory"])
+        rects[g["id"]]=intersect(engine.locate(ref,g.get("layout_bbox_1000",g["bbox_1000"]),padding=.22)[0],g["territory"])
     ar=np.asarray(list(rects.values()))
     roi=np.r_[ar[:,:2].min(0),ar[:,2:].max(0)]
     margin=(roi[2:]-roi[:2])*np.array([1.15,.32])

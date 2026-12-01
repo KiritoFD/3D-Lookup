@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 import numpy as np
 import trimesh
+from PIL import Image
 from stele3d.agent import Survey,ordered_glyphs
 from stele3d.director import normalize_survey_action
 from stele3d.policy import validate
@@ -20,26 +21,34 @@ def act(tool,**kw): return {"tool":tool,"args":kw}, {"usage":{}}
 class Adversary:
     model="test-adversary"
     def next(self,ctx,images,previous=None):
+        # Some hosted VLMs reject narrower PNGs even when their long edge is sufficient.
+        for _,path in images:
+            with Image.open(path) as img:
+                if min(img.size)<32: raise AssertionError("thin image was sent without view padding")
         return act("inspect",region_id="front_1_1",modes=["neutral"])
 
 class Fixture:
     model="test-fixed-not-ocr"
-    def __init__(self,erased=False):
-        self.erased=erased; self.did_forge=False
+    def __init__(self,erased=False,omit=False):
+        self.erased=erased; self.omit=omit; self.did_forge=False
     def next(self,ctx,images,previous=None):
         p=ctx["phase"]
-        if p=="damage": return act("skip_damage",reason="test fixture does not score damage")
+        if p in {"damage","fracture"}: return act("skip_damage",reason="test fixture does not score damage")
+        if p=="gap":
+            return act("assess_gap",candidate_id=ctx["candidate_id"],view_id=ctx["view_id"],
+                       decision="unresolved",observed_text=None,reason="test sees possible cover")
         if p=="slot":
             if not self.did_forge:
                 self.did_forge=True
                 return act("read_slot",glyph_id=ctx["glyph_id"],view_id="overview_front",observed_text="惡",reason="negative test")
-            result=None if self.erased else {"g_00006":"收","g_00007":"讓"}[ctx["glyph_id"]]
+            result=None if self.erased else ({"g_00006":"讓","g_00016":"收"} if self.omit else {"g_00006":"收","g_00007":"讓"})[ctx["glyph_id"]]
             return act("read_slot",glyph_id=ctx["glyph_id"],view_id=ctx["view_ids"][0],observed_text=result,reason="fixture, not OCR")
         if ctx["panel"]!="front":
             return act("register_findings",view_id=ctx["view_id"],region_id=ctx["region_id"],status="non_text")
         text=list("冬重張露龍  律張官盈出鳥邇殷翔")
         glyphs=[]
         for pos,char in enumerate(text):
+            if self.omit and pos==5: continue
             x=[735,515,295,75][pos//4]; y=[120,330,540,750][pos%4]
             glyphs.append({"bbox_1000":[x,y,x+130,y+120],"observed_text":char.strip() or None,
                 "confidence_class":"observed_clear" if char.strip() else "unknown","order_hint":(pos%4)*4+(pos//4)})
@@ -68,7 +77,11 @@ class TestDirector(unittest.TestCase):
             self.assertEqual(len(s.state["director"]["skipped"]),6)
             self.assertEqual({r["status"] for r in s.state["regions"].values()}, {"unresolved"})
             self.assertEqual(sum("PHASE_ACTION_REQUIRED" in e["result"].get("error","") for e in s.ledger.trace()),12)
-            self.assertEqual(sum(v["id"].startswith("v") for v in s.state["views"].values()),1)
+            scheduled=[v for v in s.state["views"].values() if v["id"].startswith("v")]
+            self.assertEqual(len({v["region_id"] for v in scheduled}),len(scheduled))
+            padded=[v for v in scheduled if v["provenance"]=="padded_camera_window"]
+            self.assertTrue(padded)
+            self.assertGreaterEqual(min(min(v["camera"]["height"],v["camera"]["width"]) for v in padded),32)
             close(s)
 
     def test_positive_and_erasure_evidence_with_resume_and_exact_samples(self):
@@ -81,13 +94,15 @@ class TestDirector(unittest.TestCase):
                      cover_fragment=True,erase_behind_cover=erased)
                 m=Mesh(inp/"input.ply","mm")
                 cfg2=cfg(director="bounded",slot_limit=4)
-                reader=Fixture(erased); path=root/"run"; s=Survey(m,path,reader,cfg2)
-                s.run(stop_after=3)
+                reader=Fixture(erased,omit=not erased); path=root/"run"; s=Survey(m,path,reader,cfg2)
+                s.run(stop_after=4 if erased else 5)
                 self.assertTrue(s.state["director"]["slot_jobs"]["g_00006"]["views"])
                 close(s)
                 s=Survey(m,path,reader,cfg2);s.run()
                 self.assertEqual(s.state["status"],"surveyed_with_unresolved")
                 self.assertEqual(len(s.pending()),0)
+                if not erased:
+                    self.assertEqual([g["status"] for g in s.state["director"]["grid"]["front_1_1"]],["confirmed_oblique"])
                 self.assertTrue(any("SLOT_EVIDENCE_MISMATCH" in e["result"].get("error","") for e in s.ledger.trace()))
                 self.assertEqual("".join(g["observed_text"] or " " for g in ordered_glyphs(s.state)),
                     "冬重張露龍"+("  " if erased else "收讓")+"律張官盈出鳥邇殷翔")

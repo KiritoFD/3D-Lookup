@@ -13,7 +13,7 @@ SYSTEM="""你是中文碑刻三维调查员。根据实际图像选择下一次�
 
 # Constrain tool names and top-level argument names. The host strictly checks nested fields.
 _ARRAY={"type":"array","items":{}}
-_PROPS={k: ({"type":"string"} if k in ("region_id","view_id","view_id_a","view_id_b","status","direction","query","summary","mode","kind","question","review_id","decision","note","glyph_id","reason","key")
+_PROPS={k: ({"type":"string"} if k in ("region_id","view_id","view_id_a","view_id_b","status","direction","query","summary","mode","kind","question","review_id","decision","note","glyph_id","reason","key","candidate_id")
         else {"type":["string","null"]} if k=="observed_text"
         else _ARRAY if k in ("bbox_1000","polyline","glyphs","modes","items")
         else {"type":"integer"} if k in ("resolution","samples","top_k","half_width_1000")
@@ -22,7 +22,7 @@ _PROPS={k: ({"type":"string"} if k in ("region_id","view_id","view_id_a","view_i
 def native_tools(names=None):
     return [{"type":"function","function":{"name":k,"description":f"Read-only Stele3D action: {k}. Follow the coordinate and evidence rules.",
             "parameters":{"type":"object","properties":{p:_PROPS[p] for p in sorted(allow)},
-                          "required":sorted(need),"additionalProperties":False}}} for k,(allow,need) in ALLOWED.items() if k!="director_host" and (k in names if names is not None else k not in {"read_slot","skip_damage"})]
+                          "required":sorted(need),"additionalProperties":False}}} for k,(allow,need) in ALLOWED.items() if k!="director_host" and (k in names if names is not None else k not in {"read_slot","skip_damage","assess_gap"})]
 
 
 class Qwen:
