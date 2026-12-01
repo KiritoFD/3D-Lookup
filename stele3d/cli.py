@@ -39,6 +39,7 @@ def main(argv=None):
     p=sub.add_parser("run");mesh_args(p);outarg(p)
     p.add_argument("--interactive",action="store_true",help="Read one human-chosen action JSON per line");p.add_argument("--mock",action="store_true");p.add_argument("--actions",type=Path,help="Local, scripted mock actions (JSONL); requires --mock");p.add_argument("--endpoint",default="http://127.0.0.1:8000/v1")
     p.add_argument("--model",default="stele-qwen");p.add_argument("--model-revision",default="unspecified")
+    p.add_argument("--director",choices=["auto","bounded","legacy"],default="auto");p.add_argument("--slot-limit",type=int,default=4)
     p.add_argument("--delivery",choices=["focused","legacy"],default="focused");p.add_argument("--native-tools",action="store_true");p.add_argument("--allow-remote",action="store_true")
     p.add_argument("--timeout",type=float,default=120);p.add_argument("--output-tokens",type=int,default=2800)
     p.add_argument("--arm",default="B6",choices=sorted(ARMS))
@@ -86,7 +87,7 @@ def main(argv=None):
              "unresolved_regions":[],"evidence":obs,"glyphs":[]}
         atomic_text(a.out/"asset.html",html_report(doc,[]))
         print(a.out/"asset.html");return
-    if not (1<=a.tiles<=8 and 1<=a.max_images_turn<=12 and 64<=a.overview_res<=1024 and
+    if not (0<=a.slot_limit<=8 and 1<=a.tiles<=8 and 1<=a.max_images_turn<=12 and 64<=a.overview_res<=1024 and
             64<=a.min_res<=1024 and a.min_res<=a.fixed_res<=1536 and a.min_res<=a.atlas_res<=3072 and
             1<=a.max_calls<=10000 and 1<=a.max_seconds<=86400 and a.max_pixels>=1 and a.max_tokens>=0
             and 1<=a.timeout<=600 and 64<=a.output_tokens<=12000):
@@ -106,6 +107,9 @@ def main(argv=None):
             ap.error("Oracle GT must match source SHA/unit")
         oracle=[{k:item[k] for k in ("panel","world_rect")} for item in gt["glyphs"]]
         if any(x["panel"]!="front" for x in oracle):ap.error("B8 oracle currently supports canonical front only")
+    directed=a.director=="bounded" or (a.director=="auto" and a.arm=="B6" and not (a.mock or a.interactive))
+    if directed and (a.arm!="B6" or a.max_images_turn<3):
+        ap.error("Bounded director requires B6 and at least three images per turn")
     if a.mock and a.interactive: ap.error("--mock and --interactive are mutually exclusive")
     if a.actions and not a.mock: ap.error("--actions requires --mock")
     adapter=(Interactive() if a.interactive else (ActionScript(a.actions) if a.actions else Mock()) if a.mock else Qwen(a.endpoint,a.model,a.native_tools,a.allow_remote,a.timeout,a.output_tokens))
@@ -121,6 +125,7 @@ def main(argv=None):
         "retrieval":a.retrieval,"corpus_sha256":sha_file(a.corpus) if corpus else None,
         "corpus_asset_id":a.corpus_asset_id,"oracle_sha256":sha_file(a.oracle_gt) if oracle else None,
         "delivery":a.delivery,"parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens}
+    if directed: settings.update(director="bounded",slot_limit=a.slot_limit)
     survey=Survey(m,a.out,adapter,settings,corpus,oracle)
     if survey.state["status"]=="paused_transport":survey.state["status"]="running"
     s=survey.run(a.stop_after)

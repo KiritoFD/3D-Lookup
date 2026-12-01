@@ -14,6 +14,9 @@ ALLOWED={
     "open_review":({"view_id","bbox_1000","kind","question"},{"view_id","bbox_1000","kind","question"}),
     "close_review":({"review_id","view_id","decision","note"},{"review_id","view_id","decision","note"}),
     "recall":({"view_id","mode"},{"view_id"}),
+    "director_host":({"kind","key"},{"kind","key"}),
+    "read_slot":({"glyph_id","view_id","observed_text","reason"},{"glyph_id","view_id","observed_text","reason"}),
+    "skip_damage":({"reason"},{"reason"}),
     "finish":({"summary"},set()),
 }
 STATES={"text","non_text","unresolved"}
@@ -51,6 +54,12 @@ def validate(result):
     string(result.get("purpose",""),240,True)
     for key in ("region_id","view_id","view_id_a","view_id_b"):
         if key in a: string(a[key],60)
+    if t=="director_host":
+        string(a["kind"],32); string(a["key"],60)
+    if t=="read_slot":
+        string(a["glyph_id"],60); string(a["reason"],180)
+        if a["observed_text"] is not None: string(a["observed_text"],1)
+    if t=="skip_damage": string(a["reason"],180)
     if t=="suggest_views": integer(a.get("top_k",3),1,7)
     if t=="open_review":
         bbox1000(a["bbox_1000"])

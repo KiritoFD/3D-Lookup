@@ -8,6 +8,7 @@ from stele3d.adapter import Mock
 from stele3d.engine import Engine
 from stele3d.geometry import Mesh,local_relief,validity_colors
 from stele3d.groove import trace_groove
+from stele3d.director import hole_candidates
 from stele3d.policy import validate
 from test_stele3d import cfg,close
 
@@ -49,6 +50,10 @@ class TestDamage(unittest.TestCase):
             a={"view_id":v,"items":[{"polygon_1000":poly,"damage_status":"missing_surface"}]}
             with self.assertRaisesRegex(ValueError,"validity"):s.register_damage(a)
             s.state["seen_modes"][v].append("validity")
+            proposals=hole_candidates(s.engine,s.view(v))
+            self.assertEqual(len(proposals),1)
+            g,_,_=s.engine.damage_geometry(s.view(v),proposals[0]["polygon_1000"])
+            self.assertGreater(g["enclosed_miss_count"]/g["pixel_count"],.8)
             self.assertEqual(len(s.register_damage(a)["damage_ids"]),1)
             wrong={"view_id":v,"items":[{"polygon_1000":[[0,0],[20,0],[20,20],[0,20]],"damage_status":"missing_surface"}]}
             with self.assertRaisesRegex(ValueError,"enclosed"):s.register_damage(wrong)

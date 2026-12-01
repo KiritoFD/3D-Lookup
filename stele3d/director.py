@@ -1,0 +1,223 @@
+"""Bounded acquisition scheduler; the reader never owns geometry or task progress."""
+from dataclasses import asdict
+import numpy as np
+from PIL import Image
+from .geometry import Camera, draw, local_relief, sha_file, pixel_slice
+from .engine import intersect
+from .active_view import nominate
+from scipy.ndimage import binary_fill_holes, label
+from scipy.spatial import ConvexHull, QhullError
+
+
+def init(state):
+    return state.setdefault("director", {"primed":{}, "slot_jobs":{}, "damage_done":[], "damage_unresolved":{}, "attempts":{}, "skipped":[]})
+
+
+def next_job(survey):
+    s=survey.state
+    d=init(s)
+    pending=survey.pending()
+    # Interpret each classified text tile before leaving it. Store jobs and attempts in SQLite.
+    for r in s["regions"].values():
+        rid=r["id"]
+        if not r["required"] or rid not in d["primed"] or r["status"] not in {"text","non_text"} or (r["status"]=="non_text" and r["panel"]!="front"): continue
+        null=[g for g in s["glyphs"].values() if g["region_id"]==rid and g["observed_text"] is None]
+        for g in null:
+            gid=g["id"]
+            job=d["slot_jobs"].get(gid)
+            if job and job["status"]=="ready": return ("slot",gid)
+        if any(g["id"] not in d["slot_jobs"] for g in null) and len(d["slot_jobs"])<survey.settings["slot_limit"]:
+            return ("prepare_slots",rid)
+        if rid not in d["damage_done"]: return ("damage",rid)
+    if pending:
+        rid=pending[0]["id"]
+        return ("survey" if rid in d["primed"] else "prime",rid)
+    return ("finish","session")
+
+
+def fixed(survey, job):
+    kind,key=job
+    d=init(survey.state)
+    if kind in {"prime","prepare_slots","finish"} or d["attempts"].get(kind+":"+key,0)>=2:
+        return {"tool":"director_host","args":{"kind":kind,"key":key}}
+
+
+def model_frame(survey, job):
+    kind,key=job
+    s=survey.state; d=init(s)
+    last=s["last"]["result"] if s["last"] and s["last"]["result"].get("error") else None
+    if kind=="slot":
+        views=d["slot_jobs"][key]["views"]
+        return {"phase":"slot","allowed_tools":["read_slot"],"glyph_id":key,"view_ids":views,
+                "instruction":"每张图是同一个字位的单独测量视图。灰色空白无观测。用 read_slot，选择支持这个字的 view_id，仅认一个字，读不出写 null。不要根据上下文补字。",
+                "example":{"tool":"read_slot","args":{"glyph_id":key,"view_id":views[0],"observed_text":None,"reason":"笔画不足"}},
+                "last_error":last}, [(i,"relief_local") for i in views]
+    v=d["primed"][key]
+    if kind=="damage":
+        return {"phase":"damage","validity_hole_candidates":hole_candidates(survey.engine,s["views"][v]),"allowed_tools":["register_damage","trace_groove","skip_damage"],"view_id":v,
+                "instruction":"只用当前正面几何证据，登记独立损伤；暗色笔画或凸片轮廓不是损坏。粉色表示未命中；validity_hole_candidates 是几何候选，不自动等同损坏，确认后可用其 polygon_1000。细裂纹不要画大框；先给 trace_groove 中心线，宿主保留计算的候选供下轮确认。无法确认请 skip_damage。",
+                "groove_proposal":({k:s["last"]["result"][k] for k in ("groove_id","suggested_polygon_1000") if k in s["last"]["result"]} if s["last"] else None),
+                "last_error":last}, [(v,m) for m in ("relief_local","validity","rubbing") if m in s["views"][v]["images"]]
+    panel=s["regions"][key]["panel"]
+    modes=[m for m in ("relief_local","rubbing","validity","neutral") if m in s["views"][v]["images"]]
+    return {"phase":"survey","allowed_tools":["register_findings"],"region_id":key,"view_id":v,"panel":panel,
+            "instruction":"证据已拍好，不要调用 inspect。只登记当前区域。逐字标 0..1000 框，不可读的有定位字位用 null；逐字只给 bbox_1000、observed_text，必要时加 uncertainty_reason。不要给 confidence_class 或 order_hint；宿主处理。判定整面阅读方向。无字才标 non_text，不确定则 unresolved。",
+            "example":{"tool":"register_findings","args":{"region_id":key,"view_id":v,"status":"text","direction":"vertical_right_to_left",
+                "glyphs":[{"bbox_1000":[10,20,90,110],"observed_text":None,"uncertainty_reason":"示例，坐标需重测"}]}},
+            "last_error":last}, [(v,m) for m in modes]
+
+
+def normalize_survey_action(action):
+    """Discard unsupported advisory scores without ever changing claimed text or coordinates."""
+    if not isinstance(action,dict) or action.get("tool")!="register_findings": return action
+    args=action.get("args")
+    if not isinstance(args,dict): return action
+    args=dict(args)
+    if args.get("direction") is None: args.pop("direction",None)
+    if "glyphs" not in args: return {**action,"args":args}
+    if not isinstance(args["glyphs"],list): return action
+    glyphs=[]
+    for g in args["glyphs"]:
+        if not isinstance(g,dict): return action
+        g=dict(g)
+        conf=g.pop("confidence_class",None); g.pop("order_hint",None)
+        if conf in ("inferred_from_source","inferred_from_context") or g.get("candidates"):
+            raise ValueError("SURVEY_OBSERVED_ONLY: contextual candidates are not observed characters")
+        if g.get("observed_text") is None:
+            g["confidence_class"]="unknown"
+        elif conf=="observed_clear" and not g.get("uncertainty_reason"):
+            g["confidence_class"]="observed_clear"
+        else:
+            g["confidence_class"]="observed_partial"
+        glyphs.append(g)
+    return {**action,"args":{**args,"glyphs":glyphs}}
+
+
+def hole_candidates(engine, ref):
+    """Conservative convex outline of sufficiently pure enclosed missing-ray components."""
+    if not ref["aligned"] or "validity" not in ref["images"]: return []
+    _,face,_,_=engine.raw(ref)
+    hit=face>=0
+    connected,n=label(binary_fill_holes(hit)&~hit)
+    counts=np.bincount(connected.ravel())
+    out=[]
+    for ident in sorted(range(1,n+1),key=lambda i:-counts[i])[:6]:
+        if counts[ident]<16: continue
+        y,x=np.nonzero(connected==ident)
+        xy=np.c_[(x+.5)/hit.shape[1],(y+.5)/hit.shape[0]]
+        try:
+            poly=np.unique(np.rint(1000*xy[ConvexHull(xy).vertices]).astype(int),axis=0)
+            if len(poly)>24:
+                ext=ConvexHull(poly).vertices
+                poly=poly[ext[np.linspace(0,len(ext),24,endpoint=False,dtype=int)]]
+            poly=poly[ConvexHull(poly).vertices].tolist()
+            g,_,_=engine.damage_geometry(ref,poly)
+        except (QhullError,ValueError):
+            continue
+        if g["enclosed_miss_count"]/g["pixel_count"]>=.55:
+            out.append({"polygon_1000":poly,"enclosed_no_hit_pixels":g["enclosed_miss_count"],
+                        "note":"ray hole on this view, not a causal diagnosis"})
+    return out
+
+
+def foreground_base(engine, ref, glyphs):
+    """Identify separated foreground only when the aligned reference contains a stable low cluster."""
+    cam=Camera(**ref["camera"])
+    z,*_=engine.raw(ref)
+    valid=z[np.isfinite(z)]
+    if len(valid)<100: return None
+    base=float(np.percentile(valid,45))
+    pitch=max(cam.pitch)
+    # An unknown curved surface or very under-resolved tile is not flat-plane evidence.
+    if np.ptp(np.percentile(valid,[12,55]))>4*pitch: return None
+    if np.mean(np.abs(valid-base)<=4*pitch)<.45: return None
+    selected=[]
+    for g in glyphs:
+        sl,_=pixel_slice(cam,g["bbox_1000"])
+        a=z[sl]; valid=np.isfinite(a)
+        if valid.sum()>=25 and np.mean(valid & (a>base+8*pitch))>=.30:
+            selected.append(g)
+    return (base,pitch,selected) if selected else None
+
+
+def slot_views(engine, ref, glyphs, step):
+    """Render wider than ROI, then mask/crop actual first hits with original face and barycentrics."""
+    fitted=foreground_base(engine,ref,glyphs)
+    if fitted is None: return {},0
+    base,pitch,glyphs=fitted
+    mesh=engine.mesh; panel=ref["panel"]; frame=mesh.frames[panel]
+    rects={}
+    for g in glyphs:
+        rects[g["id"]]=intersect(engine.locate(ref,g["bbox_1000"],padding=.22)[0],g["territory"])
+    ar=np.asarray(list(rects.values()))
+    roi=np.r_[ar[:,:2].min(0),ar[:,2:].max(0)]
+    margin=(roi[2:]-roi[:2])*np.array([1.15,.32])
+    window=np.r_[roi[:2]-margin,roi[2:]+margin]
+    nominated=nominate(engine,panel,roi,[ref],1)
+    rank=nominated["candidates"][0]
+    preferred=-40 if rank["yaw_deg"]<0 else 40
+    poses=[(preferred,0),(-preferred,0)] if abs(rank["yaw_deg"])>=abs(rank["pitch_deg"]) else [(0,40),(0,-40)]
+    out={g["id"]:[] for g in glyphs}
+    processed=nominated["preview_pixels_processed"]
+    for index,(yaw,tilt) in enumerate(poses):
+        cam=mesh.camera(panel,window,1024,yaw,tilt,center_depth=base)
+        z,f,b,fit=engine.samples(cam)
+        processed+=cam.width*cam.height
+        norm,_=mesh.color_and_normals(f,b,cam,False)
+        rgb=np.asarray(draw("relief_local",z,fit,norm,None,40,22,local=local_relief(z,fit)).convert("RGB"))
+        yy,xx=np.nonzero(f>=0)
+        xyz=cam.unproject((xx+.5)/cam.width,(yy+.5)/cam.height,z[yy,xx])
+        uv=xyz@frame[:2].T
+        shallow=np.abs(xyz@frame[2]-base)<4*pitch
+        for g in glyphs:
+            gid=g["id"]
+            a,h,c,d=rects[gid]
+            pick=shallow&(uv[:,0]>=a)&(uv[:,0]<=c)&(uv[:,1]>=h)&(uv[:,1]<=d)
+            ys,xs=yy[pick],xx[pick]
+            if len(ys)<100 or np.ptp(ys)<12 or np.ptp(xs)<12: continue
+            ident=f"slot{step:04}_{gid}_{index+1}"
+            x0,x1=int(xs.min()),int(xs.max())+1
+            y0,y1=int(ys.min()),int(ys.max())+1
+            u0,v0,u1,v1=cam.window
+            cc=Camera(panel,cam.origin,cam.right,cam.up,cam.normal,
+                      [u0+x0*cam.pitch[0],v1-y1*cam.pitch[1],u0+x1*cam.pitch[0],v1-y0*cam.pitch[1]],x1-x0,y1-y0)
+            shape=(cc.height,cc.width); select=(ys-y0,xs-x0)
+            color=np.full((*shape,3),134,np.uint8); color[select]=rgb[ys,xs]
+            depth=np.full(shape,np.nan); depth[select]=z[ys,xs]
+            face=np.full(shape,-1,np.int32); face[select]=f[ys,xs]
+            bary=np.zeros((*shape,2),np.float32); bary[select]=b[ys,xs]
+            expected=g["canonical_rect"]
+            minxy=uv[pick].min(0);maxxy=uv[pick].max(0)
+            overlap=max(0,min(expected[2],maxxy[0])-max(expected[0],minxy[0]))*max(0,min(expected[3],maxxy[1])-max(expected[1],minxy[1]))
+            if overlap < .35*(expected[2]-expected[0])*(expected[3]-expected[1]): continue
+            raw=f"evidence/{ident}.npz"; image=f"evidence/{ident}_relief_local.png"
+            Image.fromarray(color).save(engine.out/image)
+            np.savez_compressed(engine.out/raw,z=depth,face_id=face,barycentric_12=bary,base_z=np.full(shape,np.nan))
+            out[gid].append({"id":ident,"panel":panel,"mesh_sha256":mesh.hash,"camera":asdict(cc),"canonical_rect":rects[gid],
+                "aligned":False,"unit":mesh.unit,"pixel_pitch":cc.pitch,"hit_fraction":len(xs)/face.size,
+                "images":{"relief_local":image},"quality_flags":[],"raw":raw,"raw_sha256":sha_file(engine.out/raw),
+                "image_sha256":{"relief_local":sha_file(engine.out/image)},"parent_view_id":ref["id"],"provenance":"masked_measured_slot",
+                "slot_id":gid,"selection":{"base_depth":base,"half_depth_band":4*pitch,"pose":[yaw,tilt],"wide_window":window.tolist()},
+                "display_legend":{"relief_local":"grey mask excludes other depths/slots; preserved pixels are measured first hits"},
+                "light":{"azimuth_deg":40,"elevation_deg":22}})
+    return out,processed
+
+
+def geometric_order(glyphs, direction):
+    """Robust per-panel row/column bins, not bbox-dependent per-item rounding."""
+    if direction not in {"vertical_right_to_left","vertical_left_to_right","horizontal_right_to_left","horizontal_left_to_right"}:
+        return None
+    if not glyphs: return []
+    vert=direction.startswith("vertical")
+    axis=0 if vert else 1; other=1-axis
+    rect=lambda g:g.get("layout_rect",g["canonical_rect"])
+    centers=lambda g,j:(rect(g)[j]+rect(g)[j+2])/2
+    width=np.median([rect(g)[axis+2]-rect(g)[axis] for g in glyphs])
+    groups=[]
+    for g in sorted(glyphs,key=lambda x:(centers(x,axis),x["id"])):
+        if not groups or centers(g,axis)-np.median([centers(x,axis) for x in groups[-1]])>max(1e-7,.6*width):
+            groups.append([])
+        groups[-1].append(g)
+    if not vert or direction=="vertical_right_to_left": groups.reverse()
+    sign=-1 if vert or direction=="horizontal_right_to_left" else 1
+    return [g for group in groups for g in sorted(group,key=lambda x:(sign*centers(x,other),x["id"]))]

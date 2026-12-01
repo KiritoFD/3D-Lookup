@@ -9,6 +9,7 @@ from .policy import validate,DAMAGE
 from .retrieval import compact
 from .groove import trace_groove
 from .active_view import nominate, GEOMETRIC_MODES
+from . import director
 
 ARMS={"B0","B1","B2","B3","B4","B5","B6","B7","B8","B9"}
 
@@ -335,6 +336,94 @@ class Survey:
         return {**nominate(self.engine,reg["panel"],reg["rect"],refs,a.get("top_k",3)),
                 "region_id":reg["id"]}
 
+    def director_host(self,job):
+        kind,key=job; s=self.state; d=director.init(s)
+        if kind=="prime":
+            r=self.region(key)
+            if r["panel"]=="front":
+                args={"region_id":key,"resolution":max(768,self.settings["min_resolution"]),
+                      "modes":["relief_local","rubbing","validity"]}
+                answer=self.observe(args)
+                d["primed"][key]=answer["view_id"]
+                return answer
+            overview=self.view("overview_"+r["panel"])
+            cam=Camera(**overview["camera"])
+            if max(cam.width,cam.height)/self.settings["tiles"]>=self.settings["min_resolution"]:
+                d["primed"][key]=overview["id"]
+                return {"region_id":key,"view_id":overview["id"],"reused_overview":True}
+            answer=self.observe({"region_id":key,"resolution":max(320,self.settings["min_resolution"]),"modes":["neutral","relief_local","validity"]})
+            d["primed"][key]=answer["view_id"]
+            return answer
+        if kind=="prepare_slots":
+            glyphs=[{**g,"territory":self.region(key)["rect"]} for g in s["glyphs"].values()
+                    if g["region_id"]==key and g["observed_text"] is None and g["id"] not in d["slot_jobs"]]
+            glyphs=glyphs[:self.settings["slot_limit"]-len(d["slot_jobs"])]
+            ref=self.view(d["primed"][key])
+            made,processed=director.slot_views(self.engine,ref,glyphs,s["steps"]+1)
+            for g in glyphs:
+                gid=g["id"]; views=made.get(gid,[])
+                for v in views: s["views"][v["id"]]=v
+                d["slot_jobs"][gid]={"status":"ready" if views else "no_measured_support","views":[v["id"] for v in views]}
+            return {"region_id":key,"slot_views":{g["id"]:d["slot_jobs"][g["id"]]["views"] for g in glyphs},
+                    "internal_render_pixels":processed}
+        if kind=="finish":
+            out=self.dispatch("finish",{"summary":"已处理有界调查队列；未读和未核实项目保留。"},host=True)
+            if (d["skipped"] or d["damage_unresolved"] or
+                any(g["observed_text"] is None for g in s["glyphs"].values()) or
+                any(r["required"] and r["status"]=="unresolved" for r in s["regions"].values())):
+                s["status"]="surveyed_with_unresolved"
+                out["status"]=s["status"]
+            return out
+        # Circuit breaker: record the unresolved outcome, never fabricate a successful assessment.
+        d["skipped"].append({"phase":kind,"key":key,"reason":"two failed or nonterminal model actions"})
+        if kind=="survey": self.region(key).update(status="unresolved",view_id=d["primed"][key])
+        if kind=="slot": d["slot_jobs"][key]["status"]="unresolved"
+        if kind=="damage":
+            d["damage_done"].append(key)
+            d["damage_unresolved"][key]="phase exhausted"
+        return {"skipped_phase":kind,"key":key,"status":"unresolved"}
+
+    def directed_dispatch(self,job,tool,args,host):
+        kind,key=job
+        s=self.state; d=director.init(s)
+        if host:
+            if tool!="director_host" or (args["kind"],args["key"])!=job: raise ValueError("invalid host phase")
+            return self.director_host(job)
+        allowed={"survey":{"register_findings"},"slot":{"read_slot"},"damage":{"register_damage","trace_groove","skip_damage"}}
+        if tool not in allowed.get(kind,[]): raise ValueError("PHASE_ACTION_REQUIRED: "+", ".join(sorted(allowed.get(kind,[]))))
+        if kind=="survey":
+            if args["region_id"]!=key or args["view_id"]!=d["primed"][key]: raise ValueError("PHASE_REGION_OR_VIEW_MISMATCH")
+            if args["status"]=="text" and not args.get("glyphs"): raise ValueError("Register localized glyphs or mark unresolved")
+            if any("glyph_id" in g or "glyph_view_id" in g for g in args.get("glyphs",[])): raise ValueError("Survey must use the current view")
+            return self.dispatch(tool,args,host=False)
+        if kind=="damage":
+            if tool=="skip_damage":
+                d["damage_done"].append(key)
+                d["damage_unresolved"][key]=args["reason"]
+                return {"damage_review":"unresolved","reason":args["reason"]}
+            if args["view_id"]!=d["primed"][key]: raise ValueError("PHASE_VIEW_MISMATCH")
+            if tool=="register_damage":
+                for item in args["items"]:
+                    if item["damage_status"]=="suspected_crack" and not item.get("groove_id"):
+                        raise ValueError("CRACK_NEEDS_TRACE_GROOVE: use measured narrow proposal, not an arbitrary polygon")
+            ans=self.dispatch(tool,args,host=False)
+            if tool=="register_damage": d["damage_done"].append(key)
+            return ans
+        g=s["glyphs"][key]; slot=d["slot_jobs"][key]
+        if args["glyph_id"]!=key or args["view_id"] not in slot["views"] or args["view_id"] not in s["seen_views"]:
+            raise ValueError("SLOT_EVIDENCE_MISMATCH")
+        if args["observed_text"] is None:
+            slot["status"]="unresolved"; slot["reason"]=args["reason"]
+            return {"slot_id":key,"status":"unresolved"}
+        primary=args["view_id"]
+        result=self.register({"region_id":g["region_id"],"view_id":g["coverage_view_id"],"status":"text",
+            "glyphs":[{"glyph_id":key,"glyph_view_id":primary,"bbox_1000":[0,0,1000,1000],
+                       "observed_text":args["observed_text"],"confidence_class":"observed_partial","uncertainty_reason":args["reason"]}]})
+        # Stable letter identity/ordering follows the located original cell, not a partially visible oblique footprint.
+        s["glyphs"][key]["layout_rect"]=g.get("layout_rect",g["canonical_rect"])
+        slot["status"]="resolved"
+        return {**result,"slot_id":key,"status":"resolved","evidence_view_id":primary}
+
     def dispatch(self,t,a,host=False):
         s=self.state
         if t=="inspect":
@@ -486,11 +575,25 @@ class Survey:
             if stop_after is not None and s["steps"]>=stop_after: break
             if s["steps"]>=cfg["max_calls"] or s["pixels_sent"]>=cfg["max_pixels"] or (cfg["max_tokens"] and s["usage"].get("prompt_tokens",0)>=cfg["max_tokens"]) or time.monotonic()-origin+prior>=cfg["max_seconds"]:
                 s["status"]="partial_budget_exhausted"; break
-            ctx,images=self.context()
+            use_director=cfg.get("director")=="bounded"
+            job=director.next_job(self) if use_director else None
+            fixed=director.fixed(self,job) if use_director else self.fixed_action(self.pending())
+            if use_director:
+                ctx,images=({},[])
+                if fixed is None:
+                    ctx, pairs=director.model_frame(self,job)
+                    for vid,mode in pairs[:cfg["max_images_turn"]]:
+                        ev=self.view(vid); cam=ev["camera"]
+                        images.append((f"Evidence {vid} panel={ev['panel']} mode={mode} size={cam['width']}x{cam['height']}",
+                                       self.out/ev["images"][mode],cam["width"]*cam["height"],vid))
+                    if job[0]=="damage" and (s["last"] or {}).get("result",{}).get("groove_id") in s["grooves"] and len(images)<cfg["max_images_turn"]:
+                        g=s["grooves"][s["last"]["result"]["groove_id"]]["overlay"]
+                        images.append(("Groove proposal, green is a diagnostic geometry candidate",self.out/g["path"],g["width"]*g["height"],None))
+            else: ctx,images=self.context()
             pixels=sum(i[2] for i in images)
-            fixed=self.fixed_action(self.pending()); action=None; reply={}; result={}; is_model=False
+            action=None; reply={}; result={}; is_model=False
             pending_or_review=self.pending() or [x for x in s["reviews"].values() if x["status"]=="open"]
-            if fixed is None and s["stalls"]>=3 and pending_or_review and self.arm not in {"B0","B1","B2","B8","B9"}:
+            if not use_director and fixed is None and s["stalls"]>=3 and pending_or_review and self.arm not in {"B0","B1","B2","B8","B9"}:
                 # Make progress after repeated invalid/redundant responses. No inferred classification.
                 r=pending_or_review[0]["id"]
                 suggested=(["relief_local","raking_light"] if r.startswith("review_") and self.arm in {"B6","B7"}
@@ -520,10 +623,11 @@ class Survey:
                         if mode not in known: known.append(mode)
                     for k,v in reply.get("usage",{}).items():
                         if isinstance(v,int) and v>=0:s["usage"][k]=s["usage"].get(k,0)+v
-                tool,args=validate(action)
+                normalized=director.normalize_survey_action(action) if use_director and job[0]=="survey" else action
+                tool,args=validate(normalized)
                 # Atomic semantics at the state layer even if a validation/render exception occurs.
                 old=copy.deepcopy(s)
-                try: result=self.dispatch(tool,args,host=fixed is not None)
+                try: result=self.directed_dispatch(job,tool,args,fixed is not None) if use_director else self.dispatch(tool,args,host=fixed is not None)
                 except Exception:
                     s.clear(); s.update(old); raise
                 s["stalls"]=0
@@ -536,6 +640,10 @@ class Survey:
             except (TimeoutError,OSError) as e:
                 # Interrupts are resumable with an unchanged contract, not a fictitious result.
                 s["status"]="paused_transport"; result={"error":type(e).__name__}
+            if use_director and is_model:
+                attempts=director.init(s)["attempts"]
+                attempt_id=":".join(job)
+                attempts[attempt_id]=attempts.get(attempt_id,0)+1
             delivered=is_model and s["status"]!="paused_transport"
             receipt=[{"view_id":vid,"mode":label.split(" mode=",1)[1].split(" ",1)[0] if vid else "proposal",
                       "pixels":npix} for label,_,npix,vid in images] if delivered else []
@@ -544,6 +652,10 @@ class Survey:
                    "usage":reply.get("usage",{})}
             s["steps"]+=1; s["last"]={"native":reply.get("native"),"result":result}
             s["elapsed"]=prior+time.monotonic()-origin
+            if use_director:
+                event["phase"]={"kind":job[0],"key":job[1]}
+                if action is not None and "error" not in result and normalized is not action:
+                    event["validated_action"]=normalized
             self.ledger.commit(event)
         if not self.mesh.intact():
             s["status"]="source_changed"
@@ -569,4 +681,11 @@ def ordered_glyphs(s):
         elif d=="horizontal_right_to_left": a,b=-q(y),-x
         else: a,b=-q(y),x
         return panels.index(g["panel"]),1,a,b,g["id"]
+    if s.get("contract",{}).get("director")=="bounded":
+        out=[]
+        for p in panels:
+            group=[g for g in s["glyphs"].values() if g["panel"]==p]
+            order=director.geometric_order(group,s["layout"].get(p))
+            out.extend(order if order is not None else sorted(group,key=key))
+        return out
     return sorted(s["glyphs"].values(),key=key)

@@ -49,7 +49,9 @@ stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
   --out runs/qwen-demo01
 ```
 
-[部署配置、工具与消融协议](docs/SYSTEM.md)有同卡显存、上下文、调用限制和评测边界。真实 Qwen 推理不在当前 CPU 验收范围。外部端点默认拒绝，必须由操作者显式允许 HTTPS 图片上传；仅本地运行时不要设置该选项。
+[部署配置、工具与消融协议](docs/SYSTEM.md)有同卡显存、上下文、调用限制和评测边界。本地 CPU 回归不代表模型识读能力；模型实验与局限见 [有界取证循环](docs/BOUNDED_DIRECTOR.md)。外部端点默认拒绝，必须由操作者显式允许 HTTPS 图片上传；仅本地运行时不要设置该选项。
+
+标准 B6 Qwen 运行默认先由宿主取得几何证据、锁定任务阶段，再让模型登记或复核；旧的自由工具循环用 `--director legacy`。现有手工回放 / `--interactive` 默认仍走旧循环。
 
 ## 4. 稳定接口
 
