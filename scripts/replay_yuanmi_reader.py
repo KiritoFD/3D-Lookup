@@ -2,11 +2,13 @@
 import argparse
 import json
 from pathlib import Path
+from collections import Counter
 import tempfile
 
 from stele3d.agent import Survey
 from stele3d.geometry import Mesh
 from stele3d.metrics import audit_run
+from stele3d.handoff import build
 from stele3d.report import export
 from stele3d.slot_eval import score
 
@@ -26,7 +28,7 @@ class Reader:
         return self.action,{}
 
 
-def replay(mesh,source,root,reference=None):
+def replay(mesh,source,root,reference=None,handoff_audit=False):
     rows=[]
     for item in source:
         on=item["texture"]
@@ -40,7 +42,7 @@ def replay(mesh,source,root,reference=None):
             r=s.state["regions"]["front_1_1"]
             s.state["regions"]={r["id"]:{**r,"rect":ROI}}
             s.ledger.commit()
-            s.run(stop_after=2)
+            s.run(stop_after=None if handoff_audit else 2)
             trace=s.ledger.trace()
             report=export(run,mesh,s.state,trace)
             audit=audit_run(report,[],[],{},run)
@@ -56,6 +58,15 @@ def replay(mesh,source,root,reference=None):
                     raise ValueError("Cannot score unbound observations")
                 rows[-1]["slot_score"]=score(reference,report["glyphs"],mesh_sha256=mesh.hash,
                                               raw_sha256=s.view("v0001")["raw_sha256"],view_id="v0001")
+            if handoff_audit:
+                packet=build(mesh,run,root/("packet_"+str(on)))
+                glyphs=packet["localized_glyphs"]
+                rows[-1]["handoff_audit"]={
+                    "localized_glyphs":len(glyphs),
+                    "offered_modality_counts":dict(Counter(
+                        g["reading_provenance"]["offered_modality"] for g in glyphs)),
+                    "verified_stroke_geometry":sum(g["native_location_provenance"]["observed_stroke_geometry_verified"] for g in glyphs),
+                    "mesh_write_authorized":packet["policy"]["mesh_write_authorized"]}
         finally:
             s.ledger.db.close()
             s.ledger.lock.close()
@@ -67,13 +78,14 @@ def main():
     p.add_argument("--mesh",type=Path,required=True)
     p.add_argument("--record",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--handoff-audit",action="store_true",help="Also export and audit the repair packet offline")
     p.add_argument("--reference",type=Path,help="Evaluation-only slot labels, never presented to reader")
     a=p.parse_args()
     mesh=Mesh(a.mesh)
     if mesh.hash!=SHA: raise ValueError("Unexpected Yuan Mi asset digest")
     with tempfile.TemporaryDirectory() as d:
         ref=json.loads(a.reference.read_text(encoding="utf-8")) if a.reference else None
-        rows=replay(mesh,json.loads(a.record.read_text(encoding="utf-8")),Path(d),ref)
+        rows=replay(mesh,json.loads(a.record.read_text(encoding="utf-8")),Path(d),ref,a.handoff_audit)
     a.out.write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 

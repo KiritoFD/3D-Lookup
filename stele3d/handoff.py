@@ -45,7 +45,12 @@ def _load_observation(run,v):
 
 
 def _claims(trace):
-    glyphs={}; damage={}; delivered={}
+    glyphs={}; damage={}; delivered={}; reads={}
+    def record(k,observed,candidates,view):
+        glyphs[k]=(observed,candidates)
+        reads.setdefault(k,[]).append({"step":e["step"],"actor":e.get("actor"),"tool":tool,
+                                      "primary_view_id":view,"observed":observed,
+                                      "images":tuple((o["view_id"],o["mode"]) for o in e["observations"] if o.get("view_id"))})
     for e in trace:
         for o in e["observations"]:
             if o["view_id"]: delivered.setdefault(o["view_id"],set()).add(o["mode"])
@@ -57,10 +62,10 @@ def _claims(trace):
                 damage[k]=(i["damage_status"],i["polygon_1000"],args["view_id"])
         if tool=="register_findings":
             for k,i in zip(r.get("glyphs",[]),args.get("glyphs",[]),strict=True):
-                glyphs[k]=(i.get("observed_text"),i.get("candidates",[]))
+                record(k,i.get("observed_text"),i.get("candidates",[]),i.get("glyph_view_id") or args["view_id"])
         if tool in {"read_slot","assess_gap"}:
-            for k in r.get("glyphs",[]): glyphs[k]=(args["observed_text"],[])
-    return glyphs,damage,delivered
+            for k in r.get("glyphs",[]): record(k,args["observed_text"],[],args["view_id"])
+    return glyphs,damage,delivered,reads
 
 
 def _poly_pixels(c, frame, poly):
@@ -224,12 +229,42 @@ def _render_conflict(mesh, stage, c, witness, ident, parent):
                          "raw_sha256":v["raw_sha256"]} for v in views]}
 
 
-def _semantic(g):
+def _semantic(g,history,views,native_hits):
     observed=g["observed_text"]
+    primary=g["evidence_ids"][0]
+    if history[-1]["primary_view_id"]!=primary:
+        raise ValueError("Glyph primary evidence differs from last accepted reader action")
+    offered=history[-1]
+    # Do not infer reading modality from a matching native depth grid, or from a later delivery.
+    actual=[{"view_id":vid,"mode":mode,"image_sha256":views[vid]["image_sha256"][mode],
+             "role":"primary_location_view" if vid==primary else "other_delivered_context"}
+            for vid,mode in dict.fromkeys(offered["images"])]
+    on_slot={row["mode"] for row in actual if row["view_id"]==primary}
+    if offered["actor"]!="model" or not on_slot:
+        modality="unknown_at_claim"
+    elif any(row["mode"]=="texture" for row in actual):
+        modality="texture_available_in_claim_turn"
+    elif on_slot&GEOMETRY:
+        modality="geometric_render_available_in_claim_turn"
+    else:
+        modality="unknown_at_claim"
+    labels=list(dict.fromkeys(r["observed"] for r in history if r["observed"] is not None))
+    status=("disputed_reader_hypotheses" if len(labels)>1 else "located_unread" if observed is None else
+            "reread_same_source_not_independent" if len(history)>1 or offered["tool"]=="read_slot" else "single_reader_unverified")
     return {"glyph_id":g["id"],"panel":g["panel"],"canonical_rect":g["canonical_rect"],
             "observed":observed,"observability":"located_unread" if observed is None else "reader_hypothesis_with_measured_support",
             "confidence_class":g["confidence_class"],"uncertainty_reason":g.get("uncertainty_reason"),"context_hypotheses":g["inferred_candidates"],"evidence_ids":g["evidence_ids"],
+            "reading_provenance":{"claim_step":offered["step"],"tool":offered["tool"],
+                                  "offered_modality":modality,"offered_images":actual,
+                                  "verification_status":status,"earlier_distinct_readings":[x for x in labels if x!=observed],
+                                  "does_not_infer_model_attention":True},
+            "native_location_provenance":{"view_id":primary,"raw_sha256":views[primary]["raw_sha256"],
+                                          "sample_mask_sha256":g["face_mask_sha256"],
+                                          "measured_ray_hits":native_hits,
+                                          "role":"geometry_locates_the_claim_not_the_character" if native_hits else "raster_slot_without_native_hits",
+                                          "observed_stroke_geometry_verified":False},
             "policy":"do not engrave a reading or corpus hypothesis automatically"}
+
 
 
 
@@ -272,7 +307,7 @@ def build(mesh, run, out):
         if c["ungrounded_ids"] or c["face_binding_failure_ids"] or c["exact_face_bindings_scored"]!=c["claims"]:
             raise ValueError("Claim provenance or exact sample binding failed")
     trace=[json.loads(l) for l in (run/"trace.jsonl").read_text(encoding="utf-8").splitlines() if l]
-    read,damage,delivered=_claims(trace)
+    read,damage,delivered,reading_history=_claims(trace)
     source["index_domain"]={"meaning":"canonical imported stele3d indexed triangle arrays; validate before joining",
                             "canonical_vertices_f64le_sha256":_index_digest(mesh.vertices,"<f8"),
                             "face_indices_i64le_sha256":_index_digest(mesh.faces,"<i8"),
@@ -281,6 +316,13 @@ def build(mesh, run, out):
     for g in report["glyphs"]:
         if read.get(g["id"])!=(g["observed_text"],g["inferred_candidates"]):
             raise ValueError("Glyph differs from last accepted reader action")
+    semantics={}
+    for g in report["glyphs"]:
+        path=_path(run,g["face_mask"])
+        if sha_file(path)!=g["face_mask_sha256"]: raise ValueError("Glyph sample mask changed during export")
+        with np.load(path,allow_pickle=False) as samples:
+            native_hits=len(samples["face_id"])
+        semantics[g["id"]]=_semantic(g,reading_history[g["id"]],views,native_hits)
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent,prefix=".handoff-") as tmp:
         stage=Path(tmp)/"packet";stage.mkdir()
@@ -336,12 +378,12 @@ def build(mesh, run, out):
             else: flags.append("measured_geometry_diagnosis_not_deletion")
             rect=[*vertices.min(0).tolist(),*vertices.max(0).tolist()]
             overlap=lambda r: min(r[2],rect[2])>max(r[0],rect[0]) and min(r[3],rect[3])>max(r[1],rect[1])
-            glyphs=[_semantic(g) for g in report["glyphs"] if g["panel"]==ref["panel"] and overlap(g["canonical_rect"])]
+            glyphs=[semantics[g["id"]] for g in report["glyphs"] if g["panel"]==ref["panel"] and overlap(g["canonical_rect"])]
             center=(vertices.min(0)+vertices.max(0))/2
             same=[g for g in report["glyphs"] if g["panel"]==ref["panel"] and g["observed_text"] is not None
                   and g.get("damage_status") in {"unknown","none"} and not overlap(g["canonical_rect"])]
             same.sort(key=lambda g: (np.linalg.norm((np.asarray(g["canonical_rect"][:2])+g["canonical_rect"][2:])/2-center),g["id"]))
-            neighbors=[_semantic(g) for g in same[:4]]
+            neighbors=[semantics[g["id"]] for g in same[:4]]
             states=np.zeros_like(face,np.uint8);states[measured]=1;states[suspects]=2;states[nohit]=3
             rel=f"{d['id']}.npz"
             if len(d["id"])!=6 or not d["id"].startswith("d_") or not d["id"][2:].isdigit():
@@ -398,13 +440,14 @@ def build(mesh, run, out):
         packet={"schema":SCHEMA,"source":source,"reacquisition_requests":requests,
                 "dependencies":input_hashes,
                 "policy":{"mesh_write_authorized":False,"printing_or_engraving_authorized":False,
+                          "text_evidence":"Claim images describe availability, not causal attribution. Native bindings locate a claim, never verify engraved text. Missing legacy provenance is unknown.",
                           "depth_meaning":"first hit along camera normal, in canonical mesh units; NaN is unknown",
                           "states":{"0":"no observation","1":"measured preserve","2":"measured suspect preserve","3":"bounded observed ray absence; not a claim of lost original material"}},
                 "survey_status":report["completion_status"],"unresolved_regions":report["unresolved_regions"],
                 "declared_reading_order":{"status":"unverified_reader_hypothesis","panels":report["layout"],
                                           "alternative_orders":_order_hypotheses(report),
                                           "policy":"do not treat an order hypothesis as textual restoration evidence"},
-                "localized_glyphs":[_semantic(g) for g in report["glyphs"]], "jobs":jobs}
+                "localized_glyphs":[semantics[g["id"]] for g in report["glyphs"]], "jobs":jobs}
         if report.get("surface_identity"):
             # The handoff carries survey disposition, not the underlying full-view proof files.
             packet["surface_identity_summary"]={

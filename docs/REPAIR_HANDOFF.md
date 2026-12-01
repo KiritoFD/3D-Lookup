@@ -20,6 +20,7 @@
 - state：0 未观测；1 实测保留；2 实测可疑仍保留；3 有界的射线无命中。preserve 锁住全部已测，proposal 是状态 3 的受限子集，不是源 Mesh 可写掩膜。anchor 仅为实测邻域环。
 - 每个任务带原网格局部顶点/三角面、索引映射。存在唯一匹配接缝时另有严格有序 seam_vertex_ids 与原坐标，不准重编号后未经映射直接拼。
 - visual_conditioning 包含已交付的凹凸/有效性等局部 PNG、源图和裁切哈希。相交字位、附近参考字、观察字、未读、异本候选独立。附近字只供书体参考，阅读顺序只标假说。
+- 所有字义条目（全局、损伤邻域、近邻参考）各自携带 `reading_provenance` 和 `native_location_provenance`。从实际获准登记该字的动作读取同轮图像模式与哈希，区分该轮有纹理、有几何显示或未知；后来才调用的图像不回填成最初证据。模式说明模型**收到什么**，不声称模型实际依赖了哪张图。已复读或曾有不同字符另行标记，不把同一个 Mesh 的复读当独立复核。原始三角面及重心哈希只授权定位，不构成字符正确性或可生成笔画深度的证据。旧包没有细目时一律为未知。字段 `observability` 为兼容保留，不可单独解释为已测到字形。
 - `source_gap_verification`：进入补片之前，有界扫描原生三角面，不把栅格空白当空白几何。原生反例附 face ID、重心权重、canonical 坐标、局部回拍原始数据和至少一个停机理由。回拍明确标记未交付 Flash。搜索超预算或没有可测试的内核即保持诊断。旧包要重导出才有这项核验。
 - `reacquisition_requests` 是给 Agent 的反馈：有亚像素原生反例则保留并检查指定面；有缺测/遮挡冲突则复测有效性和斜视；缺原生环则查询 Mesh 邻接或新扫描；实测裂纹则拿截面和邻纹。不自动回调模型或发给外部系统。
 - `declared_reading_order.alternative_orders` 保留各面不重复的横/竖读序候选，仅包含 glyph IDs 与方向，不串接成恢复文本，不按模型自报置信度排序。
@@ -58,3 +59,13 @@ Flash-only 的新合成 Mesh（seed 231667，4×4，grid 480，曲面，有独�
 | 181452 既有 Flash 轨迹重放，仅重新导出 | 0.0529 | 0.0729 | 0.1145 | 0.0618 |
 
 误差用私有 clean-z 栅格在同坐标插值，仅评价高度通道，不是原历史笔画恢复率。两例都不足以选择生成器；下一步要加入带真值笔画的擦除/缺面组合、背面真字反例、独立视角反证和真实扫描。先比较保护约束轻量高度模型与原生局部修复模型，不从全 Mesh 重生成开始。
+
+### 同一射线网格，不同的文字取证
+
+[元谧墓志的实包回放](experiments/yuanmi_handoff_provenance.json)复用两条已记录的 Flash 响应。纯几何组登记 0 个字位；贴图组在完全相同的原始射线摘要下登记 12 个字位（11 个字符、1 个留空）。后者的包内条目全部保留 `texture_available_in_claim_turn`，不会因为有原三角面命中就变成「刻槽已验证」。[独立释文评分](YUANMI_READING_EVAL.md)有 4 个非空误读。资料同时支持两件不同的事：几何能定位，而文字识读仍可能错。
+
+    PYTHONPATH=. python scripts/replay_yuanmi_reader.py --mesh yuanmi.glb \
+      --record docs/experiments/yuanmi_flash_actions.json \
+      --handoff-audit --out yuanmi-handoff-audit.json
+
+此回放不调用模型。该样本没有损伤任务，不能用来验证修复准确率或授权任何修改。

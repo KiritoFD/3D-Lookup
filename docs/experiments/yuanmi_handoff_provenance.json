@@ -1,0 +1,69 @@
+[
+  {
+    "with_texture": false,
+    "replay_result": {
+      "region_id": "front_1_1",
+      "status": "unresolved",
+      "glyphs": [],
+      "classified_not_necessarily_legible": true
+    },
+    "evidence": {
+      "claims": 0,
+      "ungrounded_ids": [],
+      "evidence_pass_rate": null,
+      "exact_face_bindings_scored": 0,
+      "face_binding_failure_ids": [],
+      "face_binding_pass_rate": null
+    },
+    "delivered_pixels": 1769472,
+    "raw_sha256": "6f034fadb5ce0f34752195c26c5ffd98e71ceae5a6b911982156ad443f533b74",
+    "observed_nonnull": 0,
+    "handoff_audit": {
+      "localized_glyphs": 0,
+      "offered_modality_counts": {},
+      "verified_stroke_geometry": 0,
+      "mesh_write_authorized": false
+    }
+  },
+  {
+    "with_texture": true,
+    "replay_result": {
+      "region_id": "front_1_1",
+      "status": "text",
+      "glyphs": [
+        "g_00001",
+        "g_00002",
+        "g_00003",
+        "g_00004",
+        "g_00005",
+        "g_00006",
+        "g_00007",
+        "g_00008",
+        "g_00009",
+        "g_00010",
+        "g_00011",
+        "g_00012"
+      ],
+      "classified_not_necessarily_legible": true
+    },
+    "evidence": {
+      "claims": 12,
+      "ungrounded_ids": [],
+      "evidence_pass_rate": 1.0,
+      "exact_face_bindings_scored": 12,
+      "face_binding_failure_ids": [],
+      "face_binding_pass_rate": 1.0
+    },
+    "delivered_pixels": 1769472,
+    "raw_sha256": "6f034fadb5ce0f34752195c26c5ffd98e71ceae5a6b911982156ad443f533b74",
+    "observed_nonnull": 11,
+    "handoff_audit": {
+      "localized_glyphs": 12,
+      "offered_modality_counts": {
+        "texture_available_in_claim_turn": 12
+      },
+      "verified_stroke_geometry": 0,
+      "mesh_write_authorized": false
+    }
+  }
+]
