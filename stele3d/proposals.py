@@ -1,12 +1,13 @@
 """Conservative host-only proposals. Neither a predicted glyph nor a damage diagnosis."""
 import numpy as np
-from scipy.ndimage import binary_closing, binary_dilation, label
+from scipy.ndimage import binary_closing, binary_dilation, binary_opening, label
+from scipy.spatial import ConvexHull, QhullError
 from .geometry import Camera, pixel_slice
 from .groove import trace_groove
 
 
-def grid_gaps(glyphs):
-    """Infer only interior holes of a well-supported locally rectangular layout."""
+def grid_gaps(glyphs, allow_three_neighbor_edge=False):
+    """Infer interior holes (and optional tight 3-neighbor edge holes) of a locally rectangular layout."""
     if len(glyphs)<9: return []
     rects=np.asarray([g.get("layout_bbox_1000",g["bbox_1000"]) for g in glyphs],float)
     sizes=rects[:,2:]-rects[:,:2]
@@ -41,7 +42,21 @@ def grid_gaps(glyphs):
                   or not any((i,b) in occupied for b in range(j+1,len(xs)))): continue
             bb=np.rint([cx-w/2,cy-h/2,cx+w/2,cy+h/2]).astype(int).tolist()
             if min(bb)>=0 and max(bb)<=1000: result.append(bb)
+    if allow_three_neighbor_edge and len(result)<3 and len(occupied)>=.78*len(xs)*len(ys):
+        for i,cy in enumerate(ys):
+            for j,cx in enumerate(xs):
+                if (i,j) in occupied or (0<i<len(ys)-1 and 0<j<len(xs)-1): continue
+                nbrs=sum((i+di,j+dj) in occupied for di,dj in ((-1,0),(1,0),(0,-1),(0,1)))
+                if nbrs<3: continue
+                bb=np.rint([cx-w/2,cy-h/2,cx+w/2,cy+h/2]).astype(int).tolist()
+                if min(bb)>=0 and max(bb)<=1000: result.append(bb)
     return result[:3]
+
+
+def _polyline_close(a_pts, b_pts, tol_1000=42.0):
+    a=np.asarray(a_pts,float); b=np.asarray(b_pts,float)
+    d=np.linalg.norm(a[:,None,:]-b[None,:,:],axis=2)
+    return float(np.median(d.min(1)))<tol_1000 and float(np.median(d.min(0)))<tol_1000
 
 
 def narrow_grooves(engine, ref, glyphs, limit=2):
@@ -92,8 +107,56 @@ def narrow_grooves(engine, ref, glyphs, limit=2):
             except ValueError:
                 continue
             if fit["strong_section_fraction"]<.80 or fit["median_width_px"]>.02*max(H,W): continue
-            if any(np.linalg.norm(ctr-o[1])<.06*max(H,W) for o in found): continue
+            if any(_polyline_close(coords, o[2]["polyline_1000"]) for o in found): continue
             fit["polyline_1000"]=coords
             fit["proposal_only"]=True
             found.append(((hi-lo)*fit["strong_section_fraction"],ctr,fit))
     return [x[2] for x in sorted(found,key=lambda x:-x[0])[:limit]]
+
+
+def shallow_spall_candidates(engine, ref, glyphs, limit=2):
+    """Independent conservative geometric channel for broad shallow depressions outside glyph strokes."""
+    if not ref["aligned"] or "relief_local" not in ref["images"]: return []
+    with np.load(engine.out/ref["raw"],allow_pickle=False) as data:
+        local=data["local_relief"]
+    H,W=local.shape
+    outside=np.zeros(local.shape,bool)
+    cam=Camera(**ref["camera"])
+    for g in glyphs:
+        box=g.get("layout_bbox_1000",g["bbox_1000"])
+        sl,_=pixel_slice(cam,box)
+        outside[sl]=True
+    finite=np.isfinite(local)
+    use=finite & ~binary_dilation(outside,iterations=3) & ~binary_dilation(~finite,iterations=5)
+    if use.sum()<200: return []
+    vals=local[use]
+    mid=float(np.median(vals))
+    sigma=float(1.4826*np.median(np.abs(vals-mid)))
+    th=mid+max(3.5*sigma,1e-9)
+    mask=binary_opening((local>th)&use,structure=np.ones((5,5)))
+    blob,n=label(mask)
+    counts=np.bincount(blob.ravel())
+    min_area=max(96,int(0.0018*H*W))
+    out=[]
+    for k in sorted(range(1,n+1),key=lambda i:-counts[i])[:8]:
+        if counts[k]<min_area: continue
+        yy,xx=np.nonzero(blob==k)
+        xy=np.c_[xx,yy].astype(float)
+        p=xy-xy.mean(0)
+        eig,_=np.linalg.eigh(p.T@p/len(p))
+        # Reject slender cracks (handled by narrow_grooves) and keep compact spall basins.
+        if min(eig)<=0 or np.sqrt(eig[1]/eig[0])>3.8: continue
+        norm_xy=np.c_[(xx+.5)/W,(yy+.5)/H]
+        try:
+            poly=np.unique(np.rint(1000*norm_xy[ConvexHull(norm_xy).vertices]).astype(int),axis=0)
+            if len(poly)<3: continue
+            poly=poly[ConvexHull(poly).vertices].tolist()
+        except (QhullError,ValueError):
+            continue
+        out.append({"polygon_1000":poly,"area_px":int(counts[k]),
+                    "mean_depression_sigma":round(float((local[yy,xx].mean()-mid)/max(sigma,1e-9)),3),
+                    "proposal_only":True,
+                    "note":"Measured broad shallow depression outside glyph cells; verify causal class manually."})
+        if len(out)>=limit: break
+    return out
+

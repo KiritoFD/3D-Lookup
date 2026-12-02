@@ -157,22 +157,38 @@ def hole_candidates(engine, ref):
 
 
 def foreground_base(engine, ref, glyphs):
-    """Identify separated foreground only when the aligned reference contains a stable low cluster."""
+    """Identify separated foreground on flat or detrended locally stable curved surfaces."""
     cam=Camera(**ref["camera"])
-    z,*_=engine.raw(ref)
-    valid=z[np.isfinite(z)]
+    z,_,_,base_z=engine.raw(ref)
+    valid_mask=np.isfinite(z)
+    valid=z[valid_mask]
     if len(valid)<100: return None
     base=float(np.percentile(valid,45))
     pitch=max(cam.pitch)
-    # An unknown curved surface or very under-resolved tile is not flat-plane evidence.
-    if np.ptp(np.percentile(valid,[12,55]))>4*pitch: return None
-    if np.mean(np.abs(valid-base)<=4*pitch)<.45: return None
+    flat_ok=(np.ptp(np.percentile(valid,[12,55]))<=4*pitch and np.mean(np.abs(valid-base)<=4*pitch)>=.45)
+    detrended=None
+    if not flat_ok:
+        # Curved/tilted fallback: verify stability against the fitted upper-biased base surface.
+        if base_z is None or not np.isfinite(base_z[valid_mask]).all():
+            return None
+        detrended=z-base_z
+        dvalid=detrended[valid_mask]
+        dmed=float(np.percentile(dvalid,45))
+        if np.ptp(np.percentile(dvalid,[12,55]))>4.5*pitch or np.mean(np.abs(dvalid-dmed)<=4.5*pitch)<.45:
+            return None
     selected=[]
     for g in glyphs:
         sl,_=pixel_slice(cam,g.get("layout_bbox_1000",g["bbox_1000"]))
-        a=z[sl]; valid=np.isfinite(a)
-        if valid.sum()>=25 and np.mean(valid & (a>base+8*pitch))>=.30:
-            selected.append(g)
+        if flat_ok:
+            a=z[sl]; ok=np.isfinite(a)
+            if ok.sum()>=25 and np.mean(ok & (a>base+8*pitch))>=.30:
+                selected.append(g)
+        else:
+            a=detrended[sl]; b_local=base_z[sl]; ok=np.isfinite(a)&np.isfinite(b_local)
+            if ok.sum()>=25 and np.mean(ok & (a>8*pitch))>=.30:
+                g_copy=dict(g)
+                g_copy["_local_base"]=float(np.median(b_local[ok]))
+                selected.append(g_copy)
     return (base,pitch,selected) if selected else None
 
 
@@ -189,7 +205,7 @@ def slot_views(engine, ref, glyphs, step):
     roi=np.r_[ar[:,:2].min(0),ar[:,2:].max(0)]
     margin=(roi[2:]-roi[:2])*np.array([1.15,.32])
     window=np.r_[roi[:2]-margin,roi[2:]+margin]
-    nominated=nominate(engine,panel,roi,[ref],1)
+    nominated=nominate(engine,panel,roi,[ref],2,adaptive=True)
     rank=nominated["candidates"][0]
     preferred=-40 if rank["yaw_deg"]<0 else 40
     poses=[(preferred,0),(-preferred,0)] if abs(rank["yaw_deg"])>=abs(rank["pitch_deg"]) else [(0,40),(0,-40)]
@@ -204,9 +220,11 @@ def slot_views(engine, ref, glyphs, step):
         yy,xx=np.nonzero(f>=0)
         xyz=cam.unproject((xx+.5)/cam.width,(yy+.5)/cam.height,z[yy,xx])
         uv=xyz@frame[:2].T
-        shallow=np.abs(xyz@frame[2]-base)<4*pitch
+        depth_along_n=xyz@frame[2]
         for g in glyphs:
             gid=g["id"]
+            g_base=g.get("_local_base",base)
+            shallow=np.abs(depth_along_n-g_base)<4*pitch
             a,h,c,d=rects[gid]
             pick=shallow&(uv[:,0]>=a)&(uv[:,0]<=c)&(uv[:,1]>=h)&(uv[:,1]<=d)
             ys,xs=yy[pick],xx[pick]
@@ -233,7 +251,8 @@ def slot_views(engine, ref, glyphs, step):
                 "aligned":False,"unit":mesh.unit,"pixel_pitch":cc.pitch,"hit_fraction":len(xs)/face.size,
                 "images":{"relief_local":image},"quality_flags":[],"raw":raw,"raw_sha256":sha_file(engine.out/raw),
                 "image_sha256":{"relief_local":sha_file(engine.out/image)},"parent_view_id":ref["id"],"provenance":"masked_measured_slot",
-                "slot_id":gid,"selection":{"base_depth":base,"half_depth_band":4*pitch,"pose":[yaw,tilt],"wide_window":window.tolist()},
+                "slot_id":gid,"selection":{"base_depth":g_base,"half_depth_band":4*pitch,"pose":[yaw,tilt],"wide_window":window.tolist(),
+                "curved_detrended": "_local_base" in g},
                 "display_legend":{"relief_local":"grey mask excludes other depths/slots; preserved pixels are measured first hits"},
                 "light":{"azimuth_deg":40,"elevation_deg":22}})
     return out,processed

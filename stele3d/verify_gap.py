@@ -58,6 +58,9 @@ def verify_gap(mesh,camera,nohit,*,pair_limit=PAIR_LIMIT):
         return {**base,"status":status,**kwargs}
     if not len(rects): return row("unresolved_no_interior")
     if len(mesh.faces)>FACE_LIMIT: return row("unresolved_face_budget")
+    # Prioritize largest interior runs so genuine counterexamples hit earlier in the pair budget.
+    rect_areas=(rects[:,2]-rects[:,0])*(rects[:,3]-rects[:,1])
+    rects=rects[np.argsort(-rect_areas,kind="stable")]
     crop_min=rects[:,:2].min(0); crop_max=rects[:,2:].max(0)
     grid=np.array([camera.width,camera.height])
     for start in range(0,len(mesh.faces),CHUNK):
@@ -65,8 +68,10 @@ def verify_gap(mesh,camera,nohit,*,pair_limit=PAIR_LIMIT):
         # Keep arithmetic in pixel-cell coordinates (centers are at integer + 0.5).
         tris=camera.project(mesh.vertices[batch])[...,:2]*grid
         low,high=tris.min(1),tris.max(1)
+        e1=tris[:,1]-tris[:,0]; e2=tris[:,2]-tris[:,0]
+        non_degen=np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0])>2e-12
         base["scanned_faces"]+=len(batch)
-        broad=np.flatnonzero(((high>crop_min)&(low<crop_max)).all(1))
+        broad=np.flatnonzero(non_degen & ((high>crop_min)&(low<crop_max)).all(1))
         for i in broad:
             # Count broad-phase box/rectangle work as well, including pairs that miss.
             if base["triangle_rectangle_pairs_checked"]+len(rects)>pair_limit:

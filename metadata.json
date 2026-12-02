@@ -1,0 +1,5 @@
+{
+  "name": "Stele3D 3D-Lookup Agent Showcase",
+  "description": "Interactive 3D epigraphy lookup agent showcase featuring bounded acquisition, coarse-to-fine active viewpoint selection, curved-surface de-occlusion, and multi-channel geometric damage inspection.",
+  "requestFramePermissions": []
+}
