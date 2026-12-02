@@ -275,6 +275,12 @@ class Mesh:
             ns=np.cross(vv[:,1]-vv[:,0],vv[:,2]-vv[:,0])
         else:
             ns=np.einsum("ni,nij->nj",weights,self.normals[vi])
+            # Some PLY exporters write invalid authored normals. Recover
+            # shading from the native hit face without changing any ray data.
+            fallback=(~np.isfinite(ns).all(1)) | (np.einsum("ni,ni->n",ns,ns)<=1e-24)
+            if fallback.any():
+                vv=self.vertices[vi[fallback]]
+                ns[fallback]=np.cross(vv[:,1]-vv[:,0],vv[:,2]-vv[:,0])
         normals=normalized(ns) @ cam.basis.T
         normals[normals[:,2]<0]*=-1
         img=np.zeros((*fid.shape,3),dtype=np.float32); img[mask]=normals

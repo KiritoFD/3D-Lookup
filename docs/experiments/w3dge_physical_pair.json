@@ -1,0 +1,302 @@
+{
+  "scope": "one physically impressed clay wedge; no semantic, independent sensor or stone GT",
+  "dataset": "https://doi.org/10.5281/zenodo.20608307",
+  "mesh_sha256": [
+    "e2a2469791fb8e0b8326c13797164cc64f8332a96bb5b67820988f30479af6e6",
+    "33e465f1f55e365f376337a935d33234ab175c8efa4badfc069374f5587d1711"
+  ],
+  "normal_usable_input_vertices": [
+    0,
+    0
+  ],
+  "mesh_sizes": [
+    [
+      394738,
+      786517
+    ],
+    [
+      460890,
+      918318
+    ]
+  ],
+  "source_provenance": [
+    {
+      "status": "publisher_gigamesh_vertex_flags",
+      "tagged_synthetic_vertices": 0,
+      "faces_touching_tagged_vertices": 0,
+      "unmarked_is_not_independently_verified": true
+    },
+    {
+      "status": "publisher_gigamesh_vertex_flags",
+      "tagged_synthetic_vertices": 0,
+      "faces_touching_tagged_vertices": 0,
+      "unmarked_is_not_independently_verified": true
+    }
+  ],
+  "comparison_grid_pitch_mm": 0.05,
+  "world_template_xy_mm": [
+    [
+      -5.81198394991236,
+      2.8430971775026297
+    ],
+    [
+      -6.57321621104531,
+      -1.1797731979940274
+    ],
+    [
+      2.398571661562741,
+      -0.14686863738536005
+    ]
+  ],
+  "camera_region_world_xy_mm": [
+    -9.0,
+    -2.5,
+    5.0,
+    6.5
+  ],
+  "masked_faces": 4972,
+  "depth_comparisons": {
+    "left_flank": {
+      "common_valid": 28000,
+      "median_delta_mm": 0.01883176002490397,
+      "p05_delta_mm": 0.00021267364399174643,
+      "p95_abs_mm": 0.046784659820216165
+    },
+    "right_flank": {
+      "common_valid": 28000,
+      "median_delta_mm": 0.028505539976339367,
+      "p05_delta_mm": 0.007320783040088141,
+      "p95_abs_mm": 0.04191676743997062
+    },
+    "wedge_neighborhood": {
+      "common_valid": 19504,
+      "median_delta_mm": 0.06949120860835402,
+      "p05_delta_mm": -0.7356373175562282,
+      "p95_abs_mm": 0.7356373175562281
+    }
+  },
+  "cases": {
+    "before": {
+      "glyph_id": "g_00001",
+      "status": "host_scored_diagnostic",
+      "diagnostic_metrics": {
+        "verdict": "inconclusive_over_abraded",
+        "composite_score": 0.0,
+        "residue_recall": 0.0,
+        "stroke_precision_on_intact": 0.0,
+        "intact_stone_conflict": 0.0,
+        "ridge_alignment": 0.0,
+        "abraded_fraction": 0.0,
+        "best_shift_px": [
+          0,
+          0
+        ],
+        "best_scale": 1.0,
+        "observable_carved_pixels": 0,
+        "observable_fraction": 1.0,
+        "depitted_pixels": 0,
+        "guard_rim_pixels": 0,
+        "adaptive_threshold": 0.15,
+        "engine_version": "v3",
+        "note": "Insufficient surviving 3D carved residue after de-pitting & crack decoupling; abstain instead of guessing."
+      },
+      "evidence": {
+        "mesh_sha256": "e2a2469791fb8e0b8326c13797164cc64f8332a96bb5b67820988f30479af6e6",
+        "view_raw_sha256": "2931bd1a8f0948e0ecc896e6a36519d8c843cdc8e17797c5e3c962506516ef6d",
+        "glyph_faces_sha256": "0f27189f7b18c4156f3134181e87d9c8b312f3f5bcd6925de7a76655583828c3",
+        "crop_xyxy": [
+          0,
+          0,
+          280,
+          180
+        ],
+        "view_camera_sha256": "64f4cf40c5bd96f7012a234737dea996877994248b54d5987e498a34e7bf206d",
+        "delivered_relief_sha256": "d4fede6afb29d32adc6a48fc27c9455e9c8587ddde93aa43bf63d4e6892cbc7a",
+        "source_mesh_hit_samples": 50400,
+        "native_face_overlap_fraction": 1.0,
+        "source_face_provenance": "publisher_gigamesh_vertex_flags",
+        "template_sha256": "a479dcae458bcace6ce26c40bf89424ffc438dac953fe04634d2c8ddacdb008e",
+        "template_reference": "W3Dge numbered SVG wedge 1: three anchors projected by pre-scan bounds",
+        "threshold_unit": "mm",
+        "calibrated_physical_damage": false
+      },
+      "candidate_text": "𒑚",
+      "observed_text_unchanged": null,
+      "repair_authorized": false
+    },
+    "after": {
+      "glyph_id": "g_00001",
+      "status": "host_scored_diagnostic",
+      "diagnostic_metrics": {
+        "verdict": "inconclusive_over_abraded",
+        "composite_score": 0.0,
+        "residue_recall": 0.0,
+        "stroke_precision_on_intact": 0.0,
+        "intact_stone_conflict": 0.0,
+        "ridge_alignment": 0.0,
+        "abraded_fraction": 0.0,
+        "best_shift_px": [
+          0,
+          0
+        ],
+        "best_scale": 1.0,
+        "observable_carved_pixels": 9,
+        "observable_fraction": 1.0,
+        "depitted_pixels": 2,
+        "guard_rim_pixels": 0,
+        "adaptive_threshold": 0.15,
+        "engine_version": "v3",
+        "note": "Insufficient surviving 3D carved residue after de-pitting & crack decoupling; abstain instead of guessing."
+      },
+      "evidence": {
+        "mesh_sha256": "33e465f1f55e365f376337a935d33234ab175c8efa4badfc069374f5587d1711",
+        "view_raw_sha256": "553ce37ac8d57d4e4f3c9ba3bb645a94547baa5191281f4e21126374a879803e",
+        "glyph_faces_sha256": "e8236e8ad4ba6214280a44a4468a5ecd5696bcc1e7f20c7625496fa52a6eeaa0",
+        "crop_xyxy": [
+          0,
+          0,
+          280,
+          180
+        ],
+        "view_camera_sha256": "daf41b81696aaed64b9bbac11fb733e0010a2f6d1296d9a743e1903e2fed6505",
+        "delivered_relief_sha256": "7c28b1e43ac4810b3e5140342ce8e7c84b80550f99723ec0547e3ffb48246c69",
+        "source_mesh_hit_samples": 50400,
+        "native_face_overlap_fraction": 1.0,
+        "source_face_provenance": "publisher_gigamesh_vertex_flags",
+        "template_sha256": "a479dcae458bcace6ce26c40bf89424ffc438dac953fe04634d2c8ddacdb008e",
+        "template_reference": "W3Dge numbered SVG wedge 1: three anchors projected by pre-scan bounds",
+        "threshold_unit": "mm",
+        "calibrated_physical_damage": false
+      },
+      "candidate_text": "𒑚",
+      "observed_text_unchanged": null,
+      "repair_authorized": false
+    },
+    "masked_after": {
+      "glyph_id": "g_00001",
+      "status": "unverified",
+      "reason": "incomplete_slot_observation",
+      "candidate_text": "𒑚",
+      "observed_text_unchanged": null,
+      "repair_authorized": false
+    }
+  },
+  "exploratory_window_sweep": {
+    "before": [
+      {
+        "nominal_width_mm": 0.25,
+        "window_px": 5,
+        "observable_carved_pixels": 0,
+        "verdict": "inconclusive_over_abraded",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 0.0
+      },
+      {
+        "nominal_width_mm": 1.0,
+        "window_px": 21,
+        "observable_carved_pixels": 0,
+        "verdict": "inconclusive_over_abraded",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 0.0
+      },
+      {
+        "nominal_width_mm": 2.0,
+        "window_px": 41,
+        "observable_carved_pixels": 0,
+        "verdict": "inconclusive_over_abraded",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 0.0
+      },
+      {
+        "nominal_width_mm": 4.0,
+        "window_px": 81,
+        "observable_carved_pixels": 148,
+        "verdict": "rejected_intact_conflict",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 1.0
+      },
+      {
+        "nominal_width_mm": 6.0,
+        "window_px": 121,
+        "observable_carved_pixels": 735,
+        "verdict": "rejected_intact_conflict",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 1.0
+      },
+      {
+        "nominal_width_mm": 8.0,
+        "window_px": 161,
+        "observable_carved_pixels": 1294,
+        "verdict": "rejected_intact_conflict",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 1.0
+      },
+      {
+        "nominal_width_mm": 10.0,
+        "window_px": 201,
+        "observable_carved_pixels": 1572,
+        "verdict": "rejected_intact_conflict",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 1.0
+      }
+    ],
+    "after": [
+      {
+        "nominal_width_mm": 0.25,
+        "window_px": 5,
+        "observable_carved_pixels": 9,
+        "verdict": "inconclusive_over_abraded",
+        "residue_recall": 0.0,
+        "intact_stone_conflict": 0.0
+      },
+      {
+        "nominal_width_mm": 1.0,
+        "window_px": 21,
+        "observable_carved_pixels": 2583,
+        "verdict": "rejected_intact_conflict",
+        "residue_recall": 0.9957,
+        "intact_stone_conflict": 0.5837
+      },
+      {
+        "nominal_width_mm": 2.0,
+        "window_px": 41,
+        "observable_carved_pixels": 4707,
+        "verdict": "weak_partial_match",
+        "residue_recall": 0.9964,
+        "intact_stone_conflict": 0.3025
+      },
+      {
+        "nominal_width_mm": 4.0,
+        "window_px": 81,
+        "observable_carved_pixels": 5917,
+        "verdict": "weak_partial_match",
+        "residue_recall": 0.8714,
+        "intact_stone_conflict": 0.2459
+      },
+      {
+        "nominal_width_mm": 6.0,
+        "window_px": 121,
+        "observable_carved_pixels": 10940,
+        "verdict": "weak_partial_match",
+        "residue_recall": 0.4799,
+        "intact_stone_conflict": 0.2347
+      },
+      {
+        "nominal_width_mm": 8.0,
+        "window_px": 161,
+        "observable_carved_pixels": 16314,
+        "verdict": "rejected_intact_conflict",
+        "residue_recall": 0.3441,
+        "intact_stone_conflict": 0.1995
+      },
+      {
+        "nominal_width_mm": 10.0,
+        "window_px": 201,
+        "observable_carved_pixels": 28224,
+        "verdict": "rejected_intact_conflict",
+        "residue_recall": 0.2465,
+        "intact_stone_conflict": 0.0647
+      }
+    ]
+  }
+}

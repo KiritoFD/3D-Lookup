@@ -9,10 +9,7 @@
 
 1. **纯 2D 碑帖修复 Agent 已经出现（不再是空白）**：最具代表性的是东南大学与南京大学团队在 **CVPR 2026** 发表的 **EpiAgent**（*An Agent-Centric System for Ancient Inscription Restoration*），已经提出了模仿金石学家的 *Observe–Conceive–Execute–Reevaluate* LLM 规划范式；同年/前一年，DeepMind 在 ***Nature* 2025** 发表的 **Aeneas** 已实现「铭文图像 + 文本」多模态历史平行文献检索与不定长缺文修复。
 2. **纯 3D 几何采集与微痕可视化也已成熟**：非接触式蓝光/激光 3D 扫描 + 电子虚拟拓片、RTI/光度立体、GigaMesh（MSII 多尺度积分不变量）、**Vesuvius Challenge（2023–2025）** 的 CT 卷轴虚拟展平（*Volume Cartographer / Thaumato Anakalyptor* + 3D U-Net/ViT 墨迹检测），以及 2024–2026 的 **3D Gaussian Splatting (3DGS)** 与 **Neural Implicit Surfaces (NeuS / Neuralangelo)** 文化遗产数字化都在快速发展。
-3. **真正的 2026 前沿空白点（Structural Gap）**：
-   - **「3D 源网格在线重采样（3D-Lookup）」与「多轮检索—物理证伪 Agent Loop」的耦合仍是明确空白**。
-   - **EpiAgent (CVPR 2026)**、**CIRI (ACM MM 2024)**、**DiffACR (AAAI)**、**Aeneas (Nature 2025)**、**MCHDoc (CVPR 2026)**、**OracleFusion (ICCV 2025)** 全部工作在 **2D 拓片/照片或文本空间**：它们看不到原始三角面、深度剖面、光线未命中空洞（`validity`），也无法在生成或检索后回到三维表面检验「完好光滑石面是否证伪了通行本候选字」。
-   - **反过来**，3D 扫描 + 虚拟拓片 / GigaMesh / 3DGS 均属于**上游单向开环几何管线**，没有语言检索、异文纠偏与形近字差集 ROI 主动二轮重拍机制。
+3. **已有中文 3D+检索的直接前例，差异须靠实验建立**：[Schmidt、Schütze 与 Boochs，CAA 2011](https://proceedings.caaconference.org/files/2011/09_Schmidt_et_al_CAA2011.pdf#page=7) 在真实四川石经扫描生成的 DEM/坡度图上展示自然字形模板检索（图 6：佛），描述了从壁面连续字串迭代匹配 CBETA、再比对异文；其交互地图支持人工调光。不能把“从 3D 读字、查经文、回碑核查”笼统称为空白。具体待验证的差异是：**在相同候选、相同图像预算下，模型自主选取差异笔画的后续原网格证据，宿主再据相机、三角面和可观测性计算诊断并保留弃权。** 文献未报告这个有界自主策略，不等于全领域唯一。2026 设计目标与已经验收的 Python 能力分开见 [验证合同](HYPOTHESIS_EVIDENCE.md) 和 [实物扫描对照](PHYSICAL_WEDGE_PREFLIGHT.md)。
 
 ---
 
@@ -58,7 +55,7 @@
 | **面对形近字歧义** | 输出 Top-K 概率排序即结束 | 图像级重评估（无新物理观测） | **计算笔画差集 ROI `B₁⊕B₂`，调度垂直掠射角二轮 3D 主动补拍** |
 | **面对碑刻异文/避讳字** | 强语料先验易偏向通行本 | 偏重通行本/辞典先验修复 | **完好光滑石面一票否决通行本 → 自动触发二轮异文检索** |
 | **全磨平无字时的表现** | 仍可能生成高概率语言补全 | 扩散修复易画出生造笔画 | **检测到留存凿痕低于阈值 → 强制 `inconclusive_over_abraded` 弃权** |
-| **证据账本与学术审计** | 置信度 + 平行文本列表 | 修复后图像 + 推理日志 | **`observed_text` 与 `verified_hypotheses` 永久物理隔离 + 四色反证图** |
+| **证据账本与学术审计** | 置信度 + 平行文本列表 | 修复后图像 + 推理日志 | **`observed_text` 与 `hypothesis_proposals` 分离；宿主评分只作诊断** |
 
 ---
 

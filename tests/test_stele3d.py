@@ -61,6 +61,23 @@ class TestStele(unittest.TestCase):
         self.assertGreater(rect_iou(rect,sub),.1)
         self.assertAlmostEqual(bb[0][2],.1,6)
 
+    def test_invalid_vertex_normals_use_original_triangles_for_shading(self):
+        m=self.mesh
+        cam=m.camera("front",res=166)
+        z,f,b=m.raster(cam)
+        m.normals=None
+        expected,_=m.color_and_normals(f,b,cam,False)
+        m.normals=np.full_like(m.vertices,np.nan)
+        got,_=m.color_and_normals(f,b,cam,False)
+        self.assertTrue(np.isfinite(got).all())
+        np.testing.assert_array_equal(got,expected)
+        m.normals[:]=0
+        np.testing.assert_array_equal(m.color_and_normals(f,b,cam,False)[0],expected)
+        new=m.raster(cam)
+        for a,c in zip((z,f,b),new):
+            np.testing.assert_array_equal(a,c)
+        self.assertTrue(m.intact())
+
     def test_actual_open_hole_and_v_groove(self):
         m=trimesh.Trimesh(vertices=[[-2,-1,0],[-2,1,0],[0,-1,-1],[0,1,-1],[2,-1,0],[2,1,0]],
             faces=[[0,2,1],[1,2,3],[2,4,3],[3,4,5]],process=False)
