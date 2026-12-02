@@ -78,7 +78,11 @@ class Engine:
                 draw(mode,z,base,normal,tex,azimuth,elevation,local=local).save(p)
             images[mode]=str(p.relative_to(self.out))
         valid=f>=0
-        return {"id":name,"panel":panel,"mesh_sha256":self.mesh.hash,
+        provenance={}
+        if self.mesh.synthetic_faces is not None:
+            n=int(self.mesh.synthetic_hit_mask(f).sum())
+            provenance["publisher_synthetic_hit_samples"]=n
+        return {**provenance,"id":name,"panel":panel,"mesh_sha256":self.mesh.hash,
             "camera":asdict(cam),"canonical_rect":rect,"aligned":aligned,"unit":self.mesh.unit,
             "pixel_pitch":cam.pitch,"hit_fraction":float(valid.mean()),"images":images,
             "quality_flags":(["no_surface_hit"] if not valid.any() else [])+

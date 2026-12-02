@@ -1,0 +1,106 @@
+{
+  "scope": "synthetic planar PLYs using GigaMesh bit convention; not museum scans",
+  "filled_variants_have_identical_indexed_geometry": true,
+  "cases": {
+    "filled_control": {
+      "source_sha256": "307c06541cee172e58cc67d709166bf38d0a0f57262833b5a6c9d35c931b8673",
+      "provenance": {
+        "status": "publisher_gigamesh_vertex_flags",
+        "tagged_synthetic_vertices": 0,
+        "faces_touching_tagged_vertices": 0,
+        "unmarked_is_not_independently_verified": true
+      },
+      "center_state": 2,
+      "synthetic_hits": 0,
+      "synthetic_hits_inside_claim": 0,
+      "proposal_samples": 0,
+      "flags": [
+        "measured_geometry_diagnosis_not_deletion"
+      ],
+      "native_patch": "blocked",
+      "query": [
+        "verify_profile_and_preserve"
+      ],
+      "glyph": {
+        "view_id": "v0001",
+        "raw_sha256": "f986aeb6133c0f50234468a95813d21f379b047074ed7ca365d814a2d4eb02d4",
+        "sample_mask_sha256": "9b162eb0b4040757aca46e0d54a5d62c3e26c7e771d4cd0d40a7c66ccca147bd",
+        "measured_ray_hits": 1444,
+        "source_file_ray_hits": 1444,
+        "publisher_tagged_synthetic_ray_hits": 0,
+        "role": "geometry_locates_the_claim_not_the_character",
+        "observed_stroke_geometry_verified": false
+      }
+    },
+    "tagged_fill": {
+      "source_sha256": "1d9ed384c5a525ceba11660e4382deaf681d5eb53bf3cc2c737520085e97ed69",
+      "provenance": {
+        "status": "publisher_gigamesh_vertex_flags",
+        "tagged_synthetic_vertices": 1,
+        "faces_touching_tagged_vertices": 4,
+        "unmarked_is_not_independently_verified": true
+      },
+      "center_state": 4,
+      "synthetic_hits": 5476,
+      "synthetic_hits_inside_claim": 5476,
+      "proposal_samples": 0,
+      "flags": [
+        "measured_geometry_diagnosis_not_deletion"
+      ],
+      "native_patch": "blocked",
+      "query": [
+        "review_publisher_tagged_fill",
+        "verify_profile_and_preserve"
+      ],
+      "glyph": {
+        "view_id": "v0001",
+        "raw_sha256": "f986aeb6133c0f50234468a95813d21f379b047074ed7ca365d814a2d4eb02d4",
+        "sample_mask_sha256": "9b162eb0b4040757aca46e0d54a5d62c3e26c7e771d4cd0d40a7c66ccca147bd",
+        "measured_ray_hits": 0,
+        "source_file_ray_hits": 1444,
+        "publisher_tagged_synthetic_ray_hits": 1444,
+        "role": "raster_slot_on_publisher_tagged_synthetic_only",
+        "observed_stroke_geometry_verified": false
+      }
+    },
+    "reopened": {
+      "source_sha256": "c91e337492d3b35515837dafb49d94453ec73e59b2ba1c288f300020c4a9e2cc",
+      "provenance": {
+        "status": "publisher_gigamesh_vertex_flags",
+        "tagged_synthetic_vertices": 0,
+        "faces_touching_tagged_vertices": 0,
+        "unmarked_is_not_independently_verified": true
+      },
+      "center_state": 3,
+      "synthetic_hits": 0,
+      "synthetic_hits_inside_claim": 0,
+      "proposal_samples": 5476,
+      "flags": [],
+      "native_patch": "seat_candidate_only",
+      "query": [],
+      "glyph": null
+    },
+    "tagged_rim": {
+      "source_sha256": "a04977e9784b0e6f929230293891802b8e111fde814e4a9001e3090ef92e1758",
+      "provenance": {
+        "status": "publisher_gigamesh_vertex_flags",
+        "tagged_synthetic_vertices": 1,
+        "faces_touching_tagged_vertices": 3,
+        "unmarked_is_not_independently_verified": true
+      },
+      "center_state": 3,
+      "synthetic_hits": 7006,
+      "synthetic_hits_inside_claim": 526,
+      "proposal_samples": 0,
+      "flags": [
+        "publisher_tagged_fill_in_gap_rim"
+      ],
+      "native_patch": "blocked",
+      "query": [
+        "review_publisher_tagged_fill",
+        "confirm_sheet_or_occluder"
+      ],
+      "glyph": null
+    }
+  }
+}

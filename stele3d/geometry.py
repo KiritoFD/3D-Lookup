@@ -5,6 +5,7 @@ from pathlib import Path
 import math
 import numpy as np
 from PIL import Image
+from .source_provenance import gigamesh_header, synthetic_vertices
 from scipy.ndimage import binary_fill_holes, gaussian_filter, grey_closing, distance_transform_edt
 
 
@@ -103,6 +104,10 @@ class Mesh:
                 raise ValueError("Mesh loading is read-only")
         scene=trimesh.load_scene(path,resolver=CheckedResolver(parent),allow_remote=False,process=False)
         vertices, faces, normals, self.parts = [], [], [], []
+        gigamesh = gigamesh_header(self.path)
+        marked_parts = []
+        tagged_vertices = 0
+        declared_parts = 0
         offset=0
         head=0
         for node in sorted(scene.graph.nodes_geometry):
@@ -112,6 +117,12 @@ class Mesh:
                 continue
             v=trimesh.transform_points(part.vertices,transform)
             f=np.array(part.faces, dtype=np.int64,copy=True)
+            if gigamesh:
+                tags = synthetic_vertices(part)
+                if tags is not None:
+                    declared_parts += 1
+                    tagged_vertices += int(tags.sum())
+                marked_parts.append(tags[f].any(1) if tags is not None else np.zeros(len(f),bool))
             if np.linalg.det(transform[:3,:3])<0:
                 f=f[:,::-1]
             # Large scans use geometric face normals on demand; avoid constructing
@@ -140,6 +151,14 @@ class Mesh:
         self.center=(xyz.max(0)+xyz.min(0))/2
         self.vertices=(xyz-self.center)*scale
         self.faces=faces[0] if len(faces)==1 else np.concatenate(faces)
+        self.synthetic_faces = np.concatenate(marked_parts) if declared_parts else None
+        self.face_provenance = {
+            "status": ("publisher_gigamesh_vertex_flags" if declared_parts else
+                       "gigamesh_flags_not_exported" if gigamesh else "no_recognized_acquisition_provenance"),
+            "tagged_synthetic_vertices": tagged_vertices if declared_parts else None,
+            "faces_touching_tagged_vertices": int(self.synthetic_faces.sum()) if declared_parts else None,
+            "unmarked_is_not_independently_verified": True,
+        }
         self.normals=(np.concatenate(normals) if all(x is not None for x in normals) else None)
         self.unit=unit
         self.scale=scale
@@ -157,13 +176,21 @@ class Mesh:
         return sha_file(self.path)==self.hash and all((parent/k).is_file() and sha_file(parent/k)==v
                                                      for k,v in self.dependencies.items())
 
+    def synthetic_hit_mask(self, face_ids):
+        face_ids = np.asarray(face_ids)
+        ret = np.zeros(face_ids.shape,bool)
+        if self.synthetic_faces is not None:
+            valid = face_ids >= 0
+            ret[valid] = self.synthetic_faces[face_ids[valid]]
+        return ret
+
     def manifest(self):
         stride=max(1,math.ceil(len(self.faces)/250_000))
         sampled=self.faces[::stride]
         edges=self.vertices[sampled[:,[1,2,0]]] - self.vertices[sampled]
         length=np.linalg.norm(edges,axis=2)
         return {"asset_id":"mesh_"+self.hash[:12],"mesh_sha256":self.hash,"unit":self.unit,
-                "vertices":len(self.vertices),"faces":len(self.faces),"dependency_hashes":self.dependencies,
+                "vertices":len(self.vertices),"faces":len(self.faces),"dependency_hashes":self.dependencies,"face_provenance":self.face_provenance,
                 "edge_quantiles":np.quantile(length,[.05,.5,.95]).tolist(),
                 "edge_quantile_face_count":len(sampled),
                 "bounds":{k:v.tolist() for k,v in self.bounds.items()},

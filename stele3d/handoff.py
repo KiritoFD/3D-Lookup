@@ -229,7 +229,7 @@ def _render_conflict(mesh, stage, c, witness, ident, parent):
                          "raw_sha256":v["raw_sha256"]} for v in views]}
 
 
-def _semantic(g,history,views,native_hits):
+def _semantic(g,history,views,native_hits,synthetic_hits=0):
     observed=g["observed_text"]
     primary=g["evidence_ids"][0]
     if history[-1]["primary_view_id"]!=primary:
@@ -252,7 +252,7 @@ def _semantic(g,history,views,native_hits):
     status=("disputed_reader_hypotheses" if len(labels)>1 else "located_unread" if observed is None else
             "reread_same_source_not_independent" if len(history)>1 or offered["tool"]=="read_slot" else "single_reader_unverified")
     return {"glyph_id":g["id"],"panel":g["panel"],"canonical_rect":g["canonical_rect"],
-            "observed":observed,"observability":"located_unread" if observed is None else "reader_hypothesis_with_measured_support",
+            "observed":observed,"observability":"located_unread" if observed is None else ("reader_hypothesis_without_unmarked_hits" if native_hits and synthetic_hits==native_hits else "reader_hypothesis_with_measured_support"),
             "confidence_class":g["confidence_class"],"uncertainty_reason":g.get("uncertainty_reason"),"context_hypotheses":g["inferred_candidates"],"evidence_ids":g["evidence_ids"],
             "reading_provenance":{"claim_step":offered["step"],"tool":offered["tool"],
                                   "offered_modality":modality,"offered_images":actual,
@@ -260,8 +260,12 @@ def _semantic(g,history,views,native_hits):
                                   "does_not_infer_model_attention":True},
             "native_location_provenance":{"view_id":primary,"raw_sha256":views[primary]["raw_sha256"],
                                           "sample_mask_sha256":g["face_mask_sha256"],
-                                          "measured_ray_hits":native_hits,
-                                          "role":"geometry_locates_the_claim_not_the_character" if native_hits else "raster_slot_without_native_hits",
+                                          "measured_ray_hits":native_hits-synthetic_hits,
+                                          "source_file_ray_hits":native_hits,
+                                          "publisher_tagged_synthetic_ray_hits":synthetic_hits,
+                                          "role":("raster_slot_on_publisher_tagged_synthetic_only" if native_hits and native_hits==synthetic_hits else
+                                                  "geometry_locates_the_claim_not_the_character" if native_hits else
+                                                  "raster_slot_without_native_hits"),
                                           "observed_stroke_geometry_verified":False},
             "policy":"do not engrave a reading or corpus hypothesis automatically"}
 
@@ -321,8 +325,10 @@ def build(mesh, run, out):
         path=_path(run,g["face_mask"])
         if sha_file(path)!=g["face_mask_sha256"]: raise ValueError("Glyph sample mask changed during export")
         with np.load(path,allow_pickle=False) as samples:
-            native_hits=len(samples["face_id"])
-        semantics[g["id"]]=_semantic(g,reading_history[g["id"]],views,native_hits)
+            face_ids=samples["face_id"]
+            native_hits=len(face_ids)
+            synthetic_hits=int(mesh.synthetic_hit_mask(face_ids).sum())
+        semantics[g["id"]]=_semantic(g,reading_history[g["id"]],views,native_hits,synthetic_hits)
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent,prefix=".handoff-") as tmp:
         stage=Path(tmp)/"packet";stage.mkdir()
@@ -341,7 +347,9 @@ def build(mesh, run, out):
             fullpoly=_poly_pixels(camera,frame,vertices)
             c,sl,window=_crop(camera,fullpoly)
             z,face,bary=z[sl],face[sl],bary[sl]
-            measured=face>=0; focus=fullpoly[sl]
+            locked=face>=0; focus=fullpoly[sl]
+            synthetic=mesh.synthetic_hit_mask(face)
+            measured=locked&~synthetic
             suspects=focus&measured if label_name!="missing_surface" else np.zeros_like(measured)
             nohit=np.zeros_like(measured); proposal=nohit.copy(); anchor=nohit.copy(); competing=[]
             flags=[]; fit=None; verification=None
@@ -350,7 +358,7 @@ def build(mesh, run, out):
                 flags.append("survey_transport_or_budget_incomplete")
             if label_name=="missing_surface":
                 # Work with an actual enclosed connected void, never fill a box or the exterior.
-                interior=binary_fill_holes(face>=0)&~measured
+                interior=binary_fill_holes(locked)&~locked
                 cc,n=label(interior)
                 for k in range(1,n+1):
                     item=cc==k; overlapping=(item&focus).sum()
@@ -360,7 +368,9 @@ def build(mesh, run, out):
                     y,x=np.nonzero(anchor)
                     A=np.c_[np.ones(len(y)),(x+.5)/c.width,(y+.5)/c.height]
                     fit=np.linalg.lstsq(A,z[anchor],rcond=None)[0] if len(y)>=12 else None
-                    if fit is None or np.linalg.matrix_rank(A)<3 or np.max(np.abs(A@fit-z[anchor]))>3*max(c.pitch):
+                    if _ring(nohit,locked)[synthetic].any():
+                        flags.append("publisher_tagged_fill_in_gap_rim")
+                    elif fit is None or np.linalg.matrix_rank(A)<3 or np.max(np.abs(A@fit-z[anchor]))>3*max(c.pitch):
                         flags.append("unstable_or_missing_rim")
                     elif (binary_dilation(nohit)&~nohit&~measured).any() or nohit.sum()>min(14000,.24*nohit.size):
                         flags.append("oversized_or_open_boundary")
@@ -384,7 +394,7 @@ def build(mesh, run, out):
                   and g.get("damage_status") in {"unknown","none"} and not overlap(g["canonical_rect"])]
             same.sort(key=lambda g: (np.linalg.norm((np.asarray(g["canonical_rect"][:2])+g["canonical_rect"][2:])/2-center),g["id"]))
             neighbors=[semantics[g["id"]] for g in same[:4]]
-            states=np.zeros_like(face,np.uint8);states[measured]=1;states[suspects]=2;states[nohit]=3
+            states=np.zeros_like(face,np.uint8);states[measured]=1;states[suspects]=2;states[nohit]=3;states[synthetic]=4
             rel=f"{d['id']}.npz"
             if len(d["id"])!=6 or not d["id"].startswith("d_") or not d["id"][2:].isdigit():
                 raise ValueError("Unexpected damage id")
@@ -401,12 +411,16 @@ def build(mesh, run, out):
             if verification is not None and verification["witness"] is not None:
                 verification["targeted_view"]=_render_conflict(mesh,stage,c,verification["witness"],d["id"],ref["id"])
             native,seam,native_flags=_native_context(mesh,c,proposal,fit if proposal.any() else None)
+            if "context_face_ids" in native:
+                native["context_publisher_synthetic"] = mesh.synthetic_hit_mask(native["context_face_ids"])
             np.savez_compressed(stage/rel, depth=z,face_id=face,barycentric_12=bary,state=states,
-                                preserve=measured,proposal=proposal,anchor=anchor,focus=focus,**native)
+                                preserve=locked,publisher_synthetic=synthetic,proposal=proposal,anchor=anchor,focus=focus,**native)
             jobs.append({"job_id":d["id"],"kind":label_name,"panel":ref["panel"],
                 "source_damage_view":ref["id"],"source_damage_views":d["evidence_ids"],
                 "camera":asdict(c),"source_pixel_window":window,"pixel_pitch":c.pitch,
                 "data":rel,"data_sha256":sha_file(stage/rel),"proposal_samples":int(proposal.sum()),
+                "publisher_synthetic_hit_samples":int(synthetic.sum()),
+                "publisher_synthetic_hits_inside_claim":int((synthetic&focus).sum()),
                 "action":"preview_missing_sheet_only" if proposal.any() else "diagnostic_only",
                 "flags":flags,"competing_views":competing,"source_gap_verification":verification,"semantic_context":glyphs,
                 "historical_relief":({
@@ -427,6 +441,9 @@ def build(mesh, run, out):
         requests=[]
         for j in jobs:
             v=j["source_gap_verification"]
+            if "publisher_tagged_fill_in_gap_rim" in j["flags"] or j["publisher_synthetic_hits_inside_claim"]:
+                requests.append({"job_id":j["job_id"],"query":"review_publisher_tagged_fill",
+                                 "preferred":"obtain the pre-fill or an independent scan; never treat the existing fill as historical geometry"})
             if v and v["status"]=="source_geometry_in_raster_gap":
                 requests.append({"job_id":j["job_id"],"query":"review_subpixel_source_geometry",
                                  "preferred":"preserve source; inspect the targeted native face and measured local render",
@@ -450,7 +467,8 @@ def build(mesh, run, out):
                 "policy":{"mesh_write_authorized":False,"printing_or_engraving_authorized":False,
                           "text_evidence":"Claim images describe availability, not causal attribution. Native bindings locate a claim, never verify engraved text. Missing legacy provenance is unknown.",
                           "depth_meaning":"first hit along camera normal, in canonical mesh units; NaN is unknown",
-                          "states":{"0":"no observation","1":"measured preserve","2":"measured suspect preserve","3":"bounded observed ray absence; not a claim of lost original material"}},
+                          "states":{"0":"no observation","1":"measured preserve","2":"measured suspect preserve","3":"bounded observed ray absence; not a claim of lost original material",
+                                    "4":"source-file hit on publisher-tagged synthetic geometry; locked, not measured support"}},
                 "survey_status":report["completion_status"],"unresolved_regions":report["unresolved_regions"],
                 "declared_reading_order":{"status":"unverified_reader_hypothesis","panels":report["layout"],
                                           "alternative_orders":_order_hypotheses(report),

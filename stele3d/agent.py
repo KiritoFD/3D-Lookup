@@ -261,7 +261,9 @@ class Survey:
         self.state["views"][ident]=meta
         self.state["requests"].append(key)
         return {"view_id":ident,"region_id":region,"hit_fraction":meta["hit_fraction"],
-                "pixel_pitch":meta["pixel_pitch"],"unit":self.mesh.unit}
+                "pixel_pitch":meta["pixel_pitch"],"unit":self.mesh.unit,
+                **({"publisher_synthetic_hit_samples":meta["publisher_synthetic_hit_samples"]}
+                   if "publisher_synthetic_hit_samples" in meta else {})}
 
     def register(self,a):
         s=self.state; reg=self.region(a["region_id"]); ev=self.view(a["view_id"])
@@ -784,6 +786,11 @@ class Survey:
                 "last":(s["last"] or {}).get("result"),"remaining_calls":self.settings["max_calls"]-s["steps"],
                 "new_documents_allowed":bool(self.corpus),"damage_candidates":list(s["damage"].values())[-12:],"recent_glyphs":[{k:g[k] for k in ("id","panel","region_id","observed_text","canonical_rect")}
                                 for g in list(s["glyphs"].values())[-25:]]}
+        if self.mesh.synthetic_faces is not None:
+            visible={vid:s["views"][vid]["publisher_synthetic_hit_samples"] for _,_,_,vid in imgs
+                     if vid in s["views"] and "publisher_synthetic_hit_samples" in s["views"][vid]}
+            info["publisher_fill_provenance"]={"visible_view_flagged_hit_samples":visible,
+                "meaning":"A publisher-tagged synthetic hit is not an independent scan hit. Unmarked does not prove raw measurement."}
         return info,imgs
 
     def run(self,stop_after=None):
