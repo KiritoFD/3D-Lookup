@@ -1,0 +1,162 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+import trimesh
+
+from scripts.benchmark_relief_ambiguity import fixture
+from scripts.benchmark_source_provenance import write_fixture
+from stele3d.agent import Survey
+from stele3d.geometry import Camera, Mesh
+from stele3d.hypothesis_evidence import camera_digest, crop_pixels
+from stele3d.report import public_report
+from test_stele3d import cfg, close
+
+
+def action(tool, **args):
+    return {"tool": tool, "args": args}
+
+
+class Replay:
+    model = "hypothesis-regression-no-model"
+    def __init__(self):
+        self.actions = []
+
+    def next(self, ctx, images, previous=None):
+        return self.actions[ctx["steps"]], {"usage": {}}
+
+
+class HypothesisEvidenceTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.p = Path(tmp.name)
+        models, faces, _, _ = fixture()
+        p = self.p/"groove.ply"
+        tri = trimesh.Trimesh(vertices=models["joined"], faces=faces, process=False)
+        colors = np.tile([150,120,90,255], (len(tri.vertices),1)).astype(np.uint8)
+        colors[tri.vertices[:,0] > 0,2] = 180
+        tri.visual.vertex_colors = colors
+        tri.export(p)
+        self.mesh = Mesh(p, "mm")
+        self.adapter = Replay()
+
+    def create(self, *, mesh=None, root=None, templates=()):
+        s = Survey(mesh or self.mesh, root or self.p/"run", self.adapter, cfg(),
+                   hypothesis_templates=templates)
+        s.boot()
+        return s
+
+    def slot(self, s, modes=("relief_local", "validity")):
+        panel = s.state["regions"]["front_1_1"]
+        ev = s.engine.render("target", "front", panel["rect"], 200, modes)
+        s.state["views"][ev["id"]] = ev
+        gid, = s.register(dict(region_id=panel["id"], view_id=ev["id"], status="text",
+                            glyphs=[dict(bbox_1000=[400,400,600,600], observed_text="永")]))["glyphs"]
+        return s.state["glyphs"][gid], ev
+
+    def request(self, g, vid, **kwargs):
+        return action("verify_hypothesis", glyph_id=g["id"], view_id=vid,
+                      candidate_text=kwargs.pop("candidate_text","木"), **kwargs)
+
+    def deliver(self, s, g, view, **kwargs):
+        self.adapter.actions = [action("recall", view_id=view["id"]),
+                                self.request(g,view["id"],**kwargs)]
+        s.run(2)
+        e = s.ledger.trace()[-1]
+        self.assertEqual([r["view_id"] for r in e["observations"]], [view["id"]]*len(view["images"]))
+        return e["result"]
+
+    def test_disjoint_geometry_and_legacy_claim_are_unverified(self):
+        s = self.create(); self.addCleanup(close,s)
+        g, _ = self.slot(s)
+        v = s.engine.render("unrelated", "front", [-4,-4,-2,-2], 128, ("relief_local",))
+        s.state["views"][v["id"]] = v
+        out = self.deliver(s,g,v,verdict="supported_partial_residue",residue_recall=1.)
+        self.assertEqual(out["reason"],"view_does_not_cover_aligned_slot")
+        self.assertEqual(g["hypothesis_proposals"][0]["model_claim"]["residue_recall"],1.)
+        self.assertEqual(g["observed_text"],"永")
+        self.assertNotIn("verified_hypotheses",g)
+        g["verified_hypotheses"] = [{"verdict":"supported_partial_residue"}]
+        report = public_report(s.mesh,s.state,s.ledger.trace())["glyphs"][0]
+        self.assertNotIn("verified_hypotheses",report)
+        self.assertEqual(report["legacy_unverified_hypotheses"][0]["status"],"unverified")
+
+    def test_relief_must_be_delivered_not_just_rendered(self):
+        s = self.create(); self.addCleanup(close,s)
+        g, ev = self.slot(s, ("relief_local", "texture"))
+        self.adapter.actions = [action("recall", view_id=ev["id"], mode="texture"),
+                                self.request(g,ev["id"])]
+        s.run(2)
+        event = s.ledger.trace()[-1]
+        self.assertEqual([r["mode"] for r in event["observations"]],["texture"])
+        self.assertEqual(event["result"]["reason"],"relief_not_delivered")
+
+    def test_publisher_fill_and_no_hit_stay_unverified(self):
+        for filled,reason in [(True,"publisher_synthetic_in_slot"),(False,"incomplete_slot_observation")]:
+            with self.subTest(filled=filled):
+                p = self.p/f"marked-{filled}.ply"
+                write_fixture(p, filled=filled)
+                s = self.create(mesh=Mesh(p,"mm"),root=self.p/f"run-{filled}")
+                try:
+                    v = s.engine.render("marked","front",[-.5,-.5,.5,.5],128,("relief_local",))
+                    g, _ = self.slot(s)
+                    s.state["views"][v["id"]] = v
+                    got = self.deliver(s,g,v,verdict="supported_partial_residue")
+                    self.assertEqual(got["reason"],reason)
+                finally:
+                    close(s)
+
+    def test_calibrated_geometry_without_template_and_unreturned_source(self):
+        s = self.create(); self.addCleanup(close,s)
+        g, ev = self.slot(s)
+        got = self.deliver(s,g,ev)
+        self.assertEqual(got["reason"],"no_host_bound_template")
+        with self.assertRaisesRegex(ValueError,"Unreturned source"):
+            s.dispatch("verify_hypothesis",self.request(g,ev["id"],source_ids=["not-retrieved"])["args"])
+
+    def test_provenance_bound_cpu_score_is_invariant_to_model_verdict(self):
+        pilot = self.create(root=self.p/"pilot")
+        g, ev = self.slot(pilot)
+        box = crop_pixels(self.mesh,ev,g["canonical_rect"])
+        x0,y0,x1,y1 = box
+        cam = Camera(**ev["camera"])
+        y,x = np.mgrid[y0:y1,x0:x1]
+        xyz = cam.unproject((x+.5)/cam.width,(y+.5)/cam.height,np.zeros_like(x))
+        # Draw templates independently from the declared analytic geometry:
+        # horizontal ground-truth groove and rotated foil; no scored depth read.
+        common=dict(glyph_id=g["id"],view_id=ev["id"],mesh_sha256=self.mesh.hash,
+             view_raw_sha256=ev["raw_sha256"],glyph_faces_sha256=g["face_mask_sha256"],
+             crop_xyxy=box,camera_sha256=camera_digest(ev),threshold_mm=.045,reference="analytic fixture, fixed before score")
+        templates=[dict(common,candidate_text="木",mask=np.abs(xyz[...,1])<.13),
+                   dict(common,candidate_text="未",mask=np.abs(xyz[...,0])<.13),
+                   dict(common,candidate_text="末",mask=np.abs(xyz[...,0])<.13,
+                        view_raw_sha256="0"*64)]
+        close(pilot)
+        s = self.create(templates=templates); self.addCleanup(close,s)
+        g, ev = self.slot(s)
+        self.adapter.actions = [
+            action("recall",view_id=ev["id"]),
+            self.request(g,ev["id"],verdict="rejected_intact_conflict",residue_recall=0.),
+            self.request(g,ev["id"],verdict="supported_partial_residue",residue_recall=1.),
+            self.request(g,ev["id"],candidate_text="未",verdict="supported_partial_residue"),
+            self.request(g,ev["id"],candidate_text="末",verdict="supported_partial_residue")]
+        s.run(5)
+        reports = [e["result"] for e in s.ledger.trace()][1:]
+        self.assertEqual(reports[0],reports[1])
+        self.assertEqual(reports[0]["status"],"host_scored_diagnostic")
+        self.assertEqual(reports[0]["diagnostic_metrics"]["verdict"],"supported_partial_residue")
+        self.assertEqual(reports[2]["diagnostic_metrics"]["verdict"],"rejected_intact_conflict")
+        self.assertEqual(reports[3]["reason"],"template_evidence_binding_mismatch")
+        self.assertTrue(all(not r["repair_authorized"] for r in reports))
+        self.assertEqual(s.state["glyphs"][g["id"]]["observed_text"],"永")
+        self.assertTrue(self.mesh.intact())
+        raw = s.out/ev["raw"]
+        raw.write_bytes(raw.read_bytes()+b"changed")
+        with self.assertRaisesRegex(ValueError,"DIGEST_MISMATCH"):
+            s.dispatch("verify_hypothesis",self.request(g,ev["id"])["args"])
+
+
+if __name__ == "__main__":
+    unittest.main()

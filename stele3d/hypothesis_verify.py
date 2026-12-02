@@ -48,6 +48,8 @@ def partition_slot_zones(
     crack_mask: np.ndarray | None = None,
     stroke_threshold: float | None = None,
     engine_version: str = "v3",
+    *,
+    positive_depth: bool = False,
 ):
     """Partition a glyph slot into intact carved grooves, intact smooth stone, crack exclusions, erosion-rim guard band, and abraded/missing zones."""
     relief = np.asarray(local_relief, dtype=np.float64)
@@ -77,6 +79,9 @@ def partition_slot_zones(
 
     # Auto-detect sign convention (negative-carved vs positive-depth relief)
     carved_depth = np.where(np.nanmedian(obs_vals) < 0.0 if obs_vals.size else False, -relief, np.abs(relief)) if obs_vals.size and np.percentile(obs_vals, 5) < -0.02 else np.maximum(0.0, -relief if (obs_vals.size and np.percentile(obs_vals, 5) < -0.002) else relief)
+
+    if positive_depth:
+        carved_depth = np.maximum(0.,relief)
 
     if stroke_threshold is None:
         if engine_version == "v3":
@@ -171,6 +176,9 @@ def verify_candidate_glyph(
     scales: tuple[float, ...] | None = None,
     tolerance_px: int = 2,
     engine_version: str = "v3",
+    *,
+    stroke_threshold: float | None = None,
+    positive_depth: bool = False,
 ):
     """Score a retrieved candidate character against surviving 3D strokes, ridge directions, and intact smooth stone."""
     zones = partition_slot_zones(
@@ -179,6 +187,7 @@ def verify_candidate_glyph(
         abraded_mask=abraded_mask,
         crack_mask=crack_mask,
         engine_version=engine_version,
+        stroke_threshold=stroke_threshold, positive_depth=positive_depth,
     )
     carved = zones["intact_carved"]
     smooth = zones["intact_smooth"]

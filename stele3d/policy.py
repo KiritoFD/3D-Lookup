@@ -18,7 +18,7 @@ ALLOWED={
     "assess_gap":({"candidate_id","view_id","decision","observed_text","reason"},{"candidate_id","view_id","decision","observed_text","reason"}),
     "read_slot":({"glyph_id","view_id","observed_text","reason"},{"glyph_id","view_id","observed_text","reason"}),
     "skip_damage":({"reason"},{"reason"}),
-    "verify_hypothesis":({"glyph_id","view_id","candidate_text","source_ids","residue_recall","intact_stone_conflict","abraded_fraction","verdict","note"},{"glyph_id","view_id","candidate_text","verdict"}),
+    "verify_hypothesis":({"glyph_id","view_id","candidate_text","source_ids","residue_recall","intact_stone_conflict","abraded_fraction","verdict","note"},{"glyph_id","view_id","candidate_text"}),
     "finish":({"summary"},set()),
 }
 STATES={"text","non_text","unresolved"}
@@ -69,7 +69,7 @@ def validate(result):
     if t=="skip_damage": string(a["reason"],180)
     if t=="verify_hypothesis":
         string(a["glyph_id"],60); string(a["candidate_text"],1)
-        if a["verdict"] not in {"supported_partial_residue","rejected_intact_conflict","weak_partial_match","inconclusive_over_abraded"}:
+        if "verdict" in a and a["verdict"] not in {"supported_partial_residue","rejected_intact_conflict","weak_partial_match","inconclusive_over_abraded"}:
             raise ValueError("Invalid hypothesis verification verdict")
         for metric in ("residue_recall","intact_stone_conflict","abraded_fraction"):
             if metric in a: number(a[metric],0,1)
@@ -195,4 +195,7 @@ open_review args: view_id,bbox_1000,kind (text/damage),question; saves an unreso
 close_review args: review_id,view_id (a delivered, different local observation),decision resolved/inconclusive,note.
 If the site remains unreadable, register a null glyph at its location; do not silently skip it or present a guessed character as observed.
 recall args: view_id, optional mode; sends the exact saved image again. Queries consume budget.
-search_text args: query (already observed characters), top_k; finish args: optional summary."""
+search_text args: query (already observed characters), top_k.
+verify_hypothesis (legacy loop only): glyph_id, view_id (delivered frontal relief_local containing the slot), candidate_text, optional returned source_ids.
+The model proposes only. The host may run a diagnostic when a bound template exists; no candidate changes observed text or authorizes repair.
+finish args: optional summary."""

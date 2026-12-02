@@ -1,6 +1,7 @@
 import html,json
 from pathlib import Path
 from .agent import ordered_glyphs
+from .hypothesis_evidence import public_glyph
 
 
 def atomic_text(path,content):
@@ -16,7 +17,7 @@ def dump(path,doc):
 
 def public_report(mesh,s,trace):
     report={**mesh.manifest(),"completion_status":s["status"],"layout":s["layout"],
-             "contract":s["contract"],"glyphs":ordered_glyphs(s),
+             "contract":s["contract"],"glyphs":[public_glyph(g) for g in ordered_glyphs(s)],
              "regions":list(s["regions"].values()),"evidence":list(s["views"].values()),
              "damage_candidates":list(s.get("damage",{}).values()),"reviews":list(s.get("reviews",{}).values()),"source_documents":list(s["docs"].values()),"profiles":list(s["profiles"].values()),"groove_measurements":list(s.get("grooves",{}).values()),
              "stats":{"steps":s["steps"],"images_sent":s["images_sent"],"pixels_sent":s["pixels_sent"],

@@ -9,6 +9,7 @@ from .geometry import sha_file,pixel_slice,Camera
 from .policy import validate,DAMAGE
 from .retrieval import compact
 from .groove import trace_groove
+from .hypothesis_evidence import ReliefTemplates, score_evidence
 from .active_view import nominate, GEOMETRIC_MODES
 from . import director, surface_identity
 from dataclasses import asdict
@@ -55,10 +56,13 @@ def rect_iou(a,b):
 
 
 class Survey:
-    def __init__(self,mesh,out,adapter,settings,corpus=None,oracle=None):
+    def __init__(self,mesh,out,adapter,settings,corpus=None,oracle=None,*,hypothesis_templates=()):
         self.mesh=mesh; self.engine=Engine(mesh,out); self.out=Path(out)
         self.adapter=adapter; self.settings=settings; self.corpus=corpus
         self.arm=settings["arm"]; self.oracle=oracle
+        self.hypothesis_templates=ReliefTemplates(hypothesis_templates)
+        if self.hypothesis_templates.receipts:
+            settings={**settings,"relief_template_receipts":self.hypothesis_templates.receipts}
         self.ledger=Ledger(out,{"mesh_sha256":mesh.hash,"mesh_dependencies":mesh.dependencies,"unit":mesh.unit,"scale":mesh.scale,**settings})
         self.state=self.ledger.state
         self._surface_check=None
@@ -719,20 +723,16 @@ class Survey:
             ev=self.view(a["view_id"])
             if ev["id"] not in s["seen_views"]: raise ValueError("Verification view not delivered")
             g=s["glyphs"][gid]
-            record={
-                "candidate_text":a["candidate_text"],
-                "view_id":ev["id"],
-                "source_ids":a.get("source_ids",[]),
-                "residue_recall":a.get("residue_recall"),
-                "intact_stone_conflict":a.get("intact_stone_conflict"),
-                "abraded_fraction":a.get("abraded_fraction"),
-                "verdict":a["verdict"],
-                "note":a.get("note",""),
-                "preserves_observed_text_boundary":True,
-            }
-            g.setdefault("verified_hypotheses",[]).append(record)
-            return {"glyph_id":gid,"verdict":a["verdict"],"candidate_text":a["candidate_text"],
-                    "observed_text_unchanged":g["observed_text"]}
+            if any(sid not in s["docs"] for sid in a.get("source_ids",[])):
+                raise ValueError("Unreturned source ID")
+            claim={k:a[k] for k in ("verdict","residue_recall","intact_stone_conflict","abraded_fraction","note") if k in a}
+            result=score_evidence(self,g,ev,a["candidate_text"])
+            record={**result,"candidate_text":a["candidate_text"],"view_id":ev["id"],
+                    "source_ids":a.get("source_ids",[]),"model_claim":claim,
+                    "preserves_observed_text_boundary":True,"repair_authorized":False}
+            g.setdefault("hypothesis_proposals",[]).append(record)
+            return {"glyph_id":gid,**result,"candidate_text":a["candidate_text"],
+                    "observed_text_unchanged":g["observed_text"],"repair_authorized":False}
         if t=="finish":
             if self.pending():
                 raise ValueError(f"PREMATURE_FINISH: {len(self.pending())} required regions remain")
