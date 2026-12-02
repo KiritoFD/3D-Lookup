@@ -27,13 +27,10 @@ interface SteleViewport3DProps {
   selectedDamage: DamageFeature | null;
   profileLine: [[number, number], [number, number]];
   showFrustum: boolean;
-  showCoverFragment: boolean;
-  coverGhostMode: boolean;
   cameraPreset: CameraPresetTarget | null;
   onSelectSurfacePoint?: (u1000: number, v1000: number) => void;
 }
 
-// Pre-allocated math helpers outside render loop (zero GC)
 const _desiredCamPos = new THREE.Vector3();
 const _desiredTarget = new THREE.Vector3();
 const _raycaster = new THREE.Raycaster();
@@ -54,8 +51,9 @@ function detectSoftwareGl(): boolean {
 }
 
 /**
- * Build a displaced BufferGeometry for the carved stele front face, omitting triangles
- * inside missing-surface voids so the cavity is real 3D geometry.
+ * Build a displaced BufferGeometry for the carved stele front face.
+ * Every feature is strictly subtractive: carved intaglio strokes, weathered concave troughs,
+ * hairline crack fissures, shallow spall basins, and physically absent triangles at chipped voids.
  */
 function buildCarvedFaceGeometry(field: SteleField): THREE.BufferGeometry {
   const segX = 112;
@@ -69,11 +67,11 @@ function buildCarvedFaceGeometry(field: SteleField): THREE.BufferGeometry {
   const { width, height, physW, physH, surfaceZ, baseZ } = field;
 
   for (let j = 0; j < rows; j++) {
-    const v01 = j / segY; // 0 top .. 1 bottom
+    const v01 = j / segY;
     const fy = Math.min(height - 1, Math.floor(v01 * (height - 1)));
     const wy = (0.5 - v01) * physH;
     for (let i = 0; i < cols; i++) {
-      const u01 = i / segX; // 0 left .. 1 right
+      const u01 = i / segX;
       const fx = Math.min(width - 1, Math.floor(u01 * (width - 1)));
       const wx = (u01 - 0.5) * physW;
       const idx = j * cols + i;
@@ -82,9 +80,9 @@ function buildCarvedFaceGeometry(field: SteleField): THREE.BufferGeometry {
       const ok = Number.isFinite(z);
       validVert[idx] = ok ? 1 : 0;
 
-      // Exaggerate carving relief subtly (2.4x) for unmistakable 3D readability at museum viewing distance
       const bz = baseZ[sIdx];
-      const zExag = ok ? bz + (z - bz) * 2.3 : bz - 0.06;
+      // Exaggerate subtractive carving/spall/crack relief slightly (2.4x) so 3D depth reads unmistakably
+      const zExag = ok ? bz + (z - bz) * 2.4 : bz - 0.08;
 
       positions[idx * 3] = wx;
       positions[idx * 3 + 1] = wy;
@@ -119,52 +117,6 @@ function buildCarvedFaceGeometry(field: SteleField): THREE.BufferGeometry {
   return geo;
 }
 
-/**
- * Build a beveled irregular fractured limestone shard for the hovering cover fragment.
- */
-function buildCoverShardMesh(field: SteleField): THREE.Mesh {
-  const shape = new THREE.Shape();
-  const cx = ((496 + 696) * 0.5 / 1000 - 0.5) * field.physW;
-  const cy = (0.5 - (304 + 696) * 0.5 / 1000) * field.physH;
-  const rx = ((696 - 496) * 0.5 / 1000) * field.physW;
-  const ry = ((696 - 304) * 0.5 / 1000) * field.physH;
-
-  const steps = 36;
-  for (let i = 0; i <= steps; i++) {
-    const ang = (i / steps) * Math.PI * 2;
-    const wob = 0.94 + 0.08 * Math.sin(ang * 3 + 0.4) + 0.04 * Math.cos(ang * 5);
-    const ca = Math.cos(ang);
-    const sa = Math.sin(ang);
-    const sx = Math.sign(ca) * Math.pow(Math.abs(ca), 0.72) * rx * wob;
-    const sy = Math.sign(sa) * Math.pow(Math.abs(sa), 0.72) * ry * wob;
-    if (i === 0) shape.moveTo(cx + sx, cy + sy);
-    else shape.lineTo(cx + sx, cy + sy);
-  }
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.042,
-    bevelEnabled: true,
-    bevelThickness: 0.014,
-    bevelSize: 0.012,
-    bevelSegments: 2,
-  });
-  geo.computeVertexNormals();
-
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x9b8c78,
-    roughness: 0.76,
-    metalness: 0.06,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.z = 0.345;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-/**
- * Create a procedural radial contact shadow texture so the monument sits grounded on the studio floor.
- */
 function createContactShadowTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -181,9 +133,6 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Create a procedural brushed calibration scale texture with crisp mm tick marks.
- */
 function createScaleBarTexture(maxAniso: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -222,15 +171,12 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
   selectedDamage,
   profileLine,
   showFrustum,
-  showCoverFragment,
-  coverGhostMode,
   cameraPreset,
   onSelectSurfacePoint,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [contextLost, setContextLost] = useState(false);
 
-  // Refs holding live Three.js objects so React prop changes never destroy the WebGL context
   const sceneStateRef = useRef<{
     renderer: THREE.WebGLRenderer;
     scene: THREE.Scene;
@@ -241,8 +187,8 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     carvedFaceMesh: THREE.Mesh | null;
     carvedFaceTex: THREE.CanvasTexture | null;
     carvedCanvas: HTMLCanvasElement;
-    coverMesh: THREE.Mesh | null;
     backingMesh: THREE.Mesh | null;
+    cavityInnerMesh: THREE.Mesh | null;
     crownMesh: THREE.Mesh | null;
     overlayGroup: THREE.Group;
     frustumGroup: THREE.Group;
@@ -256,7 +202,7 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
   const onSelectRef = useRef(onSelectSurfacePoint);
   onSelectRef.current = onSelectSurfacePoint;
 
-  // 1. Mount WebGL scene once
+  // 1. Initialize Three.js WebGL context once
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -290,7 +236,7 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       0.1,
       40,
     );
-    camera.position.set(1.15, 1.55, 3.65);
+    camera.position.set(0.95, 1.48, 3.65);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = !isSoftwareGl;
@@ -323,7 +269,7 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     rimLight.position.set(-2.6, 2.8, -2.5);
     scene.add(rimLight);
 
-    // Studio floor + subtle calibrated measurement grid + contact shadow
+    // Studio floor + calibrated grid + radial contact shadow
     const floorGeo = new THREE.PlaneGeometry(24, 24);
     const floorMat = new THREE.MeshStandardMaterial({
       color: 0x13171d,
@@ -359,11 +305,11 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     shadowPlane.position.set(0, 0.012, 0.05);
     scene.add(shadowPlane);
 
-    // Monument assembly rooted at bottom-center (y = 0)
+    // Composite Monument Group rooted at bottom-center (y = 0)
     const monumentGroup = new THREE.Group();
     scene.add(monumentGroup);
 
-    // Part 4: Two-tiered beveled stone pedestal (grounded flush at y = 0)
+    // Two-tiered beveled stone pedestal (grounded flush at y = 0)
     const plinthLower = new THREE.Mesh(
       new THREE.BoxGeometry(2.14, 0.16, 0.72),
       new THREE.MeshStandardMaterial({ color: 0x3b3e44, roughness: 0.86, metalness: 0.05 }),
@@ -382,7 +328,7 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     plinthUpper.receiveShadow = true;
     monumentGroup.add(plinthUpper);
 
-    // Part 6: Brushed anodized metrology calibration rail alongside plinth
+    // Brushed anodized metrology calibration scale rail
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const scaleTex = createScaleBarTexture(maxAniso);
     const scalePost = new THREE.Mesh(
@@ -404,7 +350,6 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     scaleFoot.position.set(-1.12, 0.03, 0.1);
     monumentGroup.add(scaleFoot);
 
-    // Dynamic groups for overlays & active camera frustum
     const overlayGroup = new THREE.Group();
     overlayGroup.position.set(0, 1.32, 0);
     monumentGroup.add(overlayGroup);
@@ -417,7 +362,6 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     carvedCanvas.width = 384;
     carvedCanvas.height = 480;
 
-    // On-demand render scheduler with Software WebGL afterDraw pacing
     let frameId = 0;
     let renderBusy = false;
     let renderDirty = false;
@@ -492,13 +436,10 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     }
 
     controls.addEventListener('start', () => {
-      if (sceneStateRef.current) {
-        sceneStateRef.current.transitionActive = false;
-      }
+      if (sceneStateRef.current) sceneStateRef.current.transitionActive = false;
     });
     controls.addEventListener('change', requestRender);
 
-    // Click picking onto the stele carved surface
     let downX = 0;
     let downY = 0;
     const onPointerDown = (e: PointerEvent) => {
@@ -555,8 +496,8 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       carvedFaceMesh: null,
       carvedFaceTex: null,
       carvedCanvas,
-      coverMesh: null,
       backingMesh: null,
+      cavityInnerMesh: null,
       crownMesh: null,
       overlayGroup,
       frustumGroup,
@@ -592,12 +533,11 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     };
   }, []);
 
-  // 2. Rebuild procedural monument geometry whenever scenario/field changes
+  // 2. Rebuild stele monument geometry per scenario (strictly subtractive, zero floating objects!)
   useEffect(() => {
     const st = sceneStateRef.current;
     if (!st) return;
 
-    // Dispose prior scenario meshes cleanly
     const removeMesh = (m: THREE.Mesh | null) => {
       if (!m) return;
       st.monumentGroup.remove(m);
@@ -606,12 +546,12 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       else m.material.dispose();
     };
     removeMesh(st.carvedFaceMesh);
-    removeMesh(st.coverMesh);
     removeMesh(st.backingMesh);
+    removeMesh(st.cavityInnerMesh);
     removeMesh(st.crownMesh);
     st.carvedFaceTex?.dispose();
 
-    // Part 1: Carved front face mesh
+    // Carved & eroded front face with physical void hole omitted
     const faceGeo = buildCarvedFaceGeometry(field);
     renderSensorCanvas(st.carvedCanvas, field, {
       mode: renderMode,
@@ -619,7 +559,6 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       pitchDeg: 0,
       azimuthDeg,
       elevationDeg,
-      maskCoverToGrey: false,
     });
     const faceTex = new THREE.CanvasTexture(st.carvedCanvas);
     faceTex.colorSpace = THREE.SRGBColorSpace;
@@ -639,20 +578,33 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     st.carvedFaceMesh = faceMesh;
     st.carvedFaceTex = faceTex;
 
-    // Part 2 & 3: Solid stone backing & sculpted stele crown (omitted for open-surface Yuanmi shell!)
+    // Solid stone body & sculpted crown (omitted on open-mesh Yuanmi single-surface scan)
     if (!field.scenario.openSingleSurface) {
-      const backGeo = new THREE.BoxGeometry(field.physW, field.physH, 0.24);
+      // Backing sits slightly behind the carved face so the missing-surface chipped cavity reads as deep empty void
+      const backGeo = new THREE.BoxGeometry(field.physW - 0.012, field.physH - 0.012, 0.22);
       const backMat = new THREE.MeshStandardMaterial({
-        color: 0x52555b,
-        roughness: 0.91,
+        color: 0x45484e,
+        roughness: 0.92,
         metalness: 0.04,
       });
       const backing = new THREE.Mesh(backGeo, backMat);
-      backing.position.set(0, 1.32, -0.01);
+      backing.position.set(0, 1.32, -0.045);
       backing.castShadow = true;
       backing.receiveShadow = true;
       st.monumentGroup.add(backing);
       st.backingMesh = backing;
+
+      // Dark fractured interior floor inside the bottom-right chipped missing-surface void
+      const cavityGeo = new THREE.CircleGeometry(0.18, 24);
+      const cavityMat = new THREE.MeshStandardMaterial({
+        color: renderMode === 'validity' ? 0xe62c96 : 0x1a1e24,
+        roughness: 0.96,
+        metalness: 0.0,
+      });
+      const cavity = new THREE.Mesh(cavityGeo, cavityMat);
+      cavity.position.set((0.835 - 0.5) * field.physW, 1.32 + (0.5 - 0.825) * field.physH, 0.072);
+      st.monumentGroup.add(cavity);
+      st.cavityInnerMesh = cavity;
 
       // Sculpted arched pediment crown (碑首)
       const crownShape = new THREE.Shape();
@@ -664,16 +616,16 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       crownShape.closePath();
 
       const crownGeo = new THREE.ExtrudeGeometry(crownShape, {
-        depth: 0.28,
+        depth: 0.26,
         bevelEnabled: true,
-        bevelThickness: 0.025,
+        bevelThickness: 0.024,
         bevelSize: 0.02,
         bevelSegments: 2,
       });
-      crownGeo.translate(0, 0, -0.14);
+      crownGeo.translate(0, 0, -0.15);
       crownGeo.scale(1, 0.48, 1);
       const crownMat = new THREE.MeshStandardMaterial({
-        color: 0x45484e,
+        color: 0x464a50,
         roughness: 0.86,
         metalness: 0.05,
       });
@@ -685,23 +637,14 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       st.crownMesh = crown;
     } else {
       st.backingMesh = null;
+      st.cavityInnerMesh = null;
       st.crownMesh = null;
-    }
-
-    // Part 5: Hovering foreground cover fragment
-    if (field.scenario.hasCoverFragment) {
-      const cover = buildCoverShardMesh(field);
-      cover.position.y = 1.32;
-      st.monumentGroup.add(cover);
-      st.coverMesh = cover;
-    } else {
-      st.coverMesh = null;
     }
 
     st.requestRender();
   }, [field]);
 
-  // 3. Update procedural surface sensor texture & raking light direction without rebuilding geometry
+  // 3. Update surface mode texture, raking light position, and cavity validity indicator
   useEffect(() => {
     const st = sceneStateRef.current;
     if (!st || !st.carvedFaceTex) return;
@@ -712,11 +655,9 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       pitchDeg: 0,
       azimuthDeg,
       elevationDeg,
-      maskCoverToGrey: false,
     });
     st.carvedFaceTex.needsUpdate = true;
 
-    // Move real 3D directional key light to match azimuth/elevation
     const azRad = (azimuthDeg * Math.PI) / 180;
     const elRad = (elevationDeg * Math.PI) / 180;
     const dist = 4.2;
@@ -726,24 +667,17 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       Math.max(0.6, Math.sin(elRad) * dist),
     );
 
-    if (st.coverMesh) {
-      st.coverMesh.visible = showCoverFragment;
-      const mat = st.coverMesh.material as THREE.MeshStandardMaterial;
-      if (renderMode === 'height_layered') {
-        mat.color.setHex(0xe89b33);
-      } else {
-        mat.color.setHex(0x9b8c78);
-      }
-      mat.transparent = coverGhostMode;
-      mat.opacity = coverGhostMode ? 0.34 : 1.0;
-      mat.depthWrite = !coverGhostMode;
+    if (st.cavityInnerMesh) {
+      const mat = st.cavityInnerMesh.material as THREE.MeshStandardMaterial;
+      mat.color.setHex(renderMode === 'validity' ? 0xe62c96 : 0x1a1e24);
+      mat.emissive.setHex(renderMode === 'validity' ? 0x6a1045 : 0x000000);
       mat.needsUpdate = true;
     }
 
     st.requestRender();
-  }, [field, renderMode, azimuthDeg, elevationDeg, showCoverFragment, coverGhostMode]);
+  }, [field, renderMode, azimuthDeg, elevationDeg]);
 
-  // 4. Update 3D Overlays (Selected glyph, selected damage, 1D profile laser, active camera frustum)
+  // 4. Update 3D Overlays (Selected glyph, damage contour, 1D profile laser, active camera frustum)
   useEffect(() => {
     const st = sceneStateRef.current;
     if (!st) return;
@@ -774,26 +708,21 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       return new THREE.Vector3(x, y, 0.12 + bz + zOff);
     };
 
-    const addBoxOutline = (
-      rect: [number, number, number, number],
-      color: number,
-      zOff = 0.036,
-    ) => {
-      const [x0, y0, x1, y1] = rect;
-      const pts = [
-        toWorld(x0, y0, zOff),
-        toWorld(x1, y0, zOff),
-        toWorld(x1, y1, zOff),
-        toWorld(x0, y1, zOff),
-        toWorld(x0, y0, zOff),
-      ];
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color }));
-      st.overlayGroup.add(line);
-    };
-
     if (selectedGlyph) {
-      addBoxOutline(selectedGlyph.bbox1000, 0xd99b43, 0.045);
+      const [x0, y0, x1, y1] = selectedGlyph.bbox1000;
+      const pts = [
+        toWorld(x0, y0, 0.042),
+        toWorld(x1, y0, 0.042),
+        toWorld(x1, y1, 0.042),
+        toWorld(x0, y1, 0.042),
+        toWorld(x0, y0, 0.042),
+      ];
+      st.overlayGroup.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: 0xd99b43 }),
+        ),
+      );
     }
 
     if (selectedDamage) {
@@ -804,28 +733,34 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
             ? 0x3fb97f
             : 0x5aa7e8;
       const pts = [
-        ...selectedDamage.polygon1000.map(([u, v]) => toWorld(u, v, 0.044)),
-        toWorld(selectedDamage.polygon1000[0][0], selectedDamage.polygon1000[0][1], 0.044),
+        ...selectedDamage.polygon1000.map(([u, v]) => toWorld(u, v, 0.042)),
+        toWorld(selectedDamage.polygon1000[0][0], selectedDamage.polygon1000[0][1], 0.042),
       ];
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      st.overlayGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col })));
+      st.overlayGroup.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: col }),
+        ),
+      );
     }
 
-    // 1D cross-section profile trace line across stele surface
     if (profileLine) {
       const [p0, p1] = profileLine;
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 24; i++) {
         const t = i / 24;
-        pts.push(toWorld(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t, 0.042));
+        pts.push(toWorld(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t, 0.04));
       }
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      st.overlayGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x60a5fa })));
+      st.overlayGroup.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: 0x60a5fa }),
+        ),
+      );
     }
 
-    // Dynamic 3D Active Camera Frustum & Ray Probe Rig
     if (showFrustum) {
-      const rect = focusRect ?? selectedGlyph?.bbox1000 ?? [496, 304, 696, 696];
+      const rect = focusRect ?? selectedGlyph?.bbox1000 ?? [505, 310, 695, 690];
       const corners = [
         toWorld(rect[0], rect[1], 0.01),
         toWorld(rect[2], rect[1], 0.01),
@@ -845,31 +780,26 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
       const sensorCorners = corners.map((c) => c.clone().addScaledVector(dir, rayDist));
       const frustumColor = sensorYawDeg !== 0 || sensorPitchDeg !== 0 ? 0x3fb97f : 0xd99b43;
 
-      // Sensor plane rectangle
-      const planePts = [...sensorCorners, sensorCorners[0]];
       st.frustumGroup.add(
         new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(planePts),
+          new THREE.BufferGeometry().setFromPoints([...sensorCorners, sensorCorners[0]]),
           new THREE.LineBasicMaterial({ color: frustumColor }),
         ),
       );
 
-      // 4 projection rays from sensor plane to stele ROI
       corners.forEach((c, idx) => {
-        const rayGeo = new THREE.BufferGeometry().setFromPoints([sensorCorners[idx], c]);
         st.frustumGroup.add(
           new THREE.Line(
-            rayGeo,
+            new THREE.BufferGeometry().setFromPoints([sensorCorners[idx], c]),
             new THREE.LineBasicMaterial({
               color: frustumColor,
               transparent: true,
-              opacity: 0.58,
+              opacity: 0.55,
             }),
           ),
         );
       });
 
-      // Small sensor body indicator at center of sensor plane
       const center = sensorCorners
         .reduce((acc, v) => acc.add(v), new THREE.Vector3())
         .multiplyScalar(0.25);
@@ -891,7 +821,7 @@ export const SteleViewport3D: React.FC<SteleViewport3DProps> = ({
     st.requestRender();
   }, [field, selectedGlyph, selectedDamage, profileLine, showFrustum, focusRect, sensorYawDeg, sensorPitchDeg]);
 
-  // 5. Smoothly animate camera presets using exponential damping
+  // 5. Smoothly damp camera transitions
   useEffect(() => {
     const st = sceneStateRef.current;
     if (!st || !cameraPreset) return;

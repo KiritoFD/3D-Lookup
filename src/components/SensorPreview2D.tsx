@@ -10,7 +10,7 @@ interface SensorPreview2DProps {
   azimuthDeg: number;
   elevationDeg: number;
   rect1000?: [number, number, number, number];
-  maskCoverToGrey?: boolean;
+  localContrastBoost?: boolean;
   useBackPanel?: boolean;
   selectedGlyph?: GlyphSlot | null;
   selectedDamage?: DamageFeature | null;
@@ -28,7 +28,7 @@ export const SensorPreview2D: React.FC<SensorPreview2DProps> = ({
   azimuthDeg,
   elevationDeg,
   rect1000,
-  maskCoverToGrey = false,
+  localContrastBoost = false,
   useBackPanel = false,
   selectedGlyph,
   selectedDamage,
@@ -50,10 +50,10 @@ export const SensorPreview2D: React.FC<SensorPreview2DProps> = ({
       azimuthDeg,
       elevationDeg,
       rect1000: rect,
-      maskCoverToGrey,
+      localContrastBoost,
       useBackPanel,
     });
-  }, [field, mode, yawDeg, pitchDeg, azimuthDeg, elevationDeg, rect, maskCoverToGrey, useBackPanel]);
+  }, [field, mode, yawDeg, pitchDeg, azimuthDeg, elevationDeg, rect, localContrastBoost, useBackPanel]);
 
   const toPctX = (u1000: number) => ((u1000 - rect[0]) / Math.max(1, rect[2] - rect[0])) * 100;
   const toPctY = (v1000: number) => ((v1000 - rect[1]) / Math.max(1, rect[3] - rect[1])) * 100;
@@ -80,7 +80,6 @@ export const SensorPreview2D: React.FC<SensorPreview2DProps> = ({
       >
         <canvas ref={canvasRef} width={256} height={320} className="h-full w-full object-cover" />
 
-        {/* Vector overlays aligned in normalized [0..1000] camera space */}
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -159,7 +158,6 @@ export const ProfileChart1D: React.FC<ProfileChartProps> = ({ points, unitLabel 
     .map((p, i) => `${i === 0 ? 'M' : 'L'}${mapX(p.t).toFixed(1)},${mapY(p.baseMm as number).toFixed(1)}`)
     .join(' ');
 
-  // Break polyline across no-hit voids cleanly
   const surfaceSegments: string[] = [];
   let cur: string[] = [];
   points.forEach((p) => {
@@ -184,12 +182,10 @@ export const ProfileChart1D: React.FC<ProfileChartProps> = ({ points, unitLabel 
         </span>
       </div>
       <svg viewBox="0 0 300 102" className="mt-2 w-full border border-white/8 bg-[#12161c]">
-        {/* Reference grid lines */}
         <line x1="28" y1="16" x2="284" y2="16" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
         <line x1="28" y1="50" x2="284" y2="50" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
         <line x1="28" y1="84" x2="284" y2="84" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
 
-        {/* Fitted base surface trend */}
         {basePath && (
           <path
             d={basePath}
@@ -201,12 +197,10 @@ export const ProfileChart1D: React.FC<ProfileChartProps> = ({ points, unitLabel 
           />
         )}
 
-        {/* Measured mesh surface segments */}
         {surfaceSegments.map((d, idx) => (
           <path key={idx} d={d} fill="none" stroke="#60a5fa" strokeWidth="1.75" />
         ))}
 
-        {/* Axis labels */}
         <text x="4" y="20" fill="#7b8796" fontSize="8" fontFamily="monospace">
           {maxZ.toFixed(1)}
         </text>

@@ -18,6 +18,7 @@ ALLOWED={
     "assess_gap":({"candidate_id","view_id","decision","observed_text","reason"},{"candidate_id","view_id","decision","observed_text","reason"}),
     "read_slot":({"glyph_id","view_id","observed_text","reason"},{"glyph_id","view_id","observed_text","reason"}),
     "skip_damage":({"reason"},{"reason"}),
+    "verify_hypothesis":({"glyph_id","view_id","candidate_text","source_ids","residue_recall","intact_stone_conflict","abraded_fraction","verdict","note"},{"glyph_id","view_id","candidate_text","verdict"}),
     "finish":({"summary"},set()),
 }
 STATES={"text","non_text","unresolved"}
@@ -66,6 +67,16 @@ def validate(result):
         string(a["glyph_id"],60); string(a["reason"],180)
         if a["observed_text"] is not None: string(a["observed_text"],1)
     if t=="skip_damage": string(a["reason"],180)
+    if t=="verify_hypothesis":
+        string(a["glyph_id"],60); string(a["candidate_text"],1)
+        if a["verdict"] not in {"supported_partial_residue","rejected_intact_conflict","weak_partial_match","inconclusive_over_abraded"}:
+            raise ValueError("Invalid hypothesis verification verdict")
+        for metric in ("residue_recall","intact_stone_conflict","abraded_fraction"):
+            if metric in a: number(a[metric],0,1)
+        sids=a.get("source_ids",[])
+        if not isinstance(sids,list) or len(sids)>6: raise ValueError("Invalid hypothesis source_ids")
+        for sid in sids: string(sid,120)
+        string(a.get("note",""),240,True)
     if t=="suggest_views": integer(a.get("top_k",3),1,7)
     if t=="open_review":
         bbox1000(a["bbox_1000"])

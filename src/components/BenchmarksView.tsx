@@ -1,87 +1,148 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   OPTIMIZATION_BENCHMARKS,
-  REPO_EMPIRICAL_ACTIVE_VIEW,
   REPO_EMPIRICAL_GAP_PROBE,
+  REPO_EMPIRICAL_SUBTRACTIVE_DAMAGE,
 } from '../engine/directorData';
+import type { CalibratedSpecimenSpec } from '../engine/calibratedDataset24';
+import type { ScenarioId } from '../engine/types';
+import { AgentBenchmarkPanel } from './AgentBenchmarkPanel';
+import { SurveyReportPanel } from './SurveyReportPanel';
 
 interface BenchmarksViewProps {
-  onLaunchScenario: (scenarioId: 'curved_occluded' | 'erased_control' | 'yuanmi_open_mesh') => void;
+  onLaunchScenario: (scenarioId: ScenarioId) => void;
+  onInspectSpecimen?: (spec: CalibratedSpecimenSpec) => void;
+  onOpenLoop?: () => void;
 }
 
-export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ onLaunchScenario }) => {
+export const BenchmarksView: React.FC<BenchmarksViewProps> = ({
+  onLaunchScenario,
+  onInspectSpecimen,
+  onOpenLoop,
+}) => {
+  const [subView, setSubView] = useState<'agent_bench' | 'survey' | 'benchmarks'>('agent_bench');
+
   return (
     <div className="h-full overflow-y-auto bg-[#0e1115]">
-      <div className="mx-auto max-w-[1160px] px-6 py-10 md:px-10">
-        {/* Header section */}
-        <div className="flex flex-col gap-3 border-b border-white/8 pb-8 md:flex-row md:items-end md:justify-between">
+      <div className="mx-auto max-w-[1160px] px-6 py-8 md:px-10">
+        <div className="flex flex-col gap-4 border-b border-white/8 pb-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium text-[#d99b43]">Stele3D 工程优化与实证基准</p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#f8fafc] md:text-3xl">
-              四项核心算法优化与仓库实测回归对照
-            </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#94a3b8]">
-              以下优化已直接落盘至 stele3d 核心模块（保持全部既有单元测试与审计契约兼容），并与仓库内冻结的遮挡反事实、原生网格空洞反证及元谧墓志开放网格实验数据对齐呈现。
+            <p className="text-xs font-medium text-[#d99b43]">
+              Stele3D-Bench v3（24 份历代碑刻 × 11 类减材破损） · v2→v3 实时对照 · 前沿调研
             </p>
+            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#f8fafc] md:text-3xl">
+              {subView === 'agent_bench'
+                ? 'Stele3D-Bench v3：24 份多破损碑刻压测与 Agent v3 实测台'
+                : subView === 'survey'
+                  ? '3D 碑帖读取与修复方法调研报告及闭环空白定位'
+                  : '四项核心算法优化与真实减材残损回归对照'}
+            </h1>
+            <div className="mt-4 inline-flex flex-wrap border border-white/10 bg-[#141920] p-1">
+              <button
+                type="button"
+                onClick={() => setSubView('agent_bench')}
+                className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  subView === 'agent_bench'
+                    ? 'bg-[#d99b43] text-[#0e1115] font-semibold'
+                    : 'text-[#94a3b8] hover:text-[#f8fafc]'
+                }`}
+              >
+                Stele3D-Bench v3 (24 份标定)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView('survey')}
+                className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  subView === 'survey'
+                    ? 'bg-[#d99b43] text-[#0e1115] font-semibold'
+                    : 'text-[#94a3b8] hover:text-[#f8fafc]'
+                }`}
+              >
+                3D 碑帖调研与空白分析
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView('benchmarks')}
+                className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  subView === 'benchmarks'
+                    ? 'bg-[#d99b43] text-[#0e1115] font-semibold'
+                    : 'text-[#94a3b8] hover:text-[#f8fafc]'
+                }`}
+              >
+                底层几何算法基准
+              </button>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
+            {onOpenLoop && (
+              <button
+                type="button"
+                onClick={onOpenLoop}
+                className="bg-[#d99b43] px-4 py-2 text-xs font-semibold text-[#0e1115] transition-colors hover:bg-[#e5aa52] whitespace-nowrap"
+              >
+                进入半字磨蚀反证闭环
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => onLaunchScenario('curved_occluded')}
-              className="bg-[#d99b43] px-4 py-2 text-xs font-semibold text-[#0e1115] transition-colors hover:bg-[#e5aa52] whitespace-nowrap"
-            >
-              在 3D 视口验证曲碑遮挡
-            </button>
-            <button
-              type="button"
-              onClick={() => onLaunchScenario('erased_control')}
+              onClick={() => onLaunchScenario('weathered_damaged')}
               className="border border-white/12 bg-[#181d25] px-4 py-2 text-xs font-medium text-[#e6eaf0] transition-colors hover:bg-[#222833] whitespace-nowrap"
             >
-              切换反事实擦除盲验
+              在 3D 视口查验残损曲碑
             </button>
           </div>
         </div>
 
+        {subView === 'agent_bench' ? (
+          <div className="pt-6">
+            <AgentBenchmarkPanel onInspectSpecimen={onInspectSpecimen} />
+          </div>
+        ) : subView === 'survey' ? (
+          <div className="pt-6">
+            <SurveyReportPanel />
+          </div>
+        ) : (
+          <>
         {/* 4-column summary KPI strip */}
         <div className="grid grid-cols-2 gap-6 border-b border-white/8 py-7 md:grid-cols-4">
           <div>
-            <div className="text-xs text-[#8b96a6]">曲碑前景分离恢复</div>
+            <div className="text-xs text-[#8b96a6]">曲碑去趋势门控适配</div>
             <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[#3fb97f]">
               0% → 100%
             </div>
-            <div className="mt-1 text-xs text-[#7b8796]">base_z 去趋势局部基面门控</div>
+            <div className="mt-1 text-xs text-[#7b8796]">base_z 残差替代整幅平面门槛</div>
           </div>
           <div>
-            <div className="text-xs text-[#8b96a6]">主动选角预览算力</div>
+            <div className="text-xs text-[#8b96a6]">主动视角预览算力</div>
             <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[#d99b43]">
               −37.1%
             </div>
             <div className="mt-1 text-xs text-[#7b8796]">64px 粗筛 → 112px Top-K 精算</div>
           </div>
           <div>
-            <div className="text-xs text-[#8b96a6]">几何主动选角刻痕命中</div>
+            <div className="text-xs text-[#8b96a6]">三类减材损伤召回</div>
             <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[#f1f5f9]">
-              99.83%
+              3 / 3
             </div>
-            <div className="mt-1 text-xs text-[#7b8796]">8 份遮挡测试，正射放大仅 0.00%</div>
+            <div className="mt-1 text-xs text-[#7b8796]">掉块缺面 · 细裂纹 · 新增浅剥落</div>
           </div>
           <div>
             <div className="text-xs text-[#8b96a6]">原网格空洞反证捕获</div>
             <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[#f1f5f9]">
               226 / 226
             </div>
-            <div className="mt-1 text-xs text-[#7b8796]">0 误报 · 252.9ms 覆盖极细面</div>
+            <div className="mt-1 text-xs text-[#7b8796]">0 误报 · 252.9ms 区分渲染漏采</div>
           </div>
         </div>
 
         {/* Section 1: Concrete Code Optimizations Table */}
-        <section className="py-8 border-b border-white/8">
+        <section className="border-b border-white/8 py-8">
           <div className="mb-4">
             <h2 className="text-lg font-semibold text-[#f1f5f9]">
               01. 本轮 Agent 核心代码优化清单
             </h2>
             <p className="mt-1 text-xs text-[#8b96a6]">
-              所有改动均保留保守取证原则：宿主仅提供可回放几何候选，绝不替模型编造文字或自动修改原网格。
+              所有改动均严格遵循保守取证契约：宿主仅产出可回放的原生三角面几何证据，不修改输入网格、不自动猜字。
             </p>
           </div>
 
@@ -115,54 +176,56 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ onLaunchScenario
           </div>
         </section>
 
-        {/* Section 2: Empirical Benchmark Charts (2-Column Balanced Split) */}
+        {/* Section 2: Empirical Benchmark Charts (2-Column Split) */}
         <section className="grid grid-cols-1 gap-8 py-8 lg:grid-cols-2">
-          {/* Left: Active View 8-scene benchmark */}
+          {/* Left: Subtractive Multi-Channel Damage IoU */}
           <div className="border border-white/8 bg-[#13171d] p-5">
             <h2 className="text-base font-semibold text-[#f1f5f9]">
-              02. 遮挡下主动视角刻痕面片命中率
+              02. 三类减材残损通道分割 IoU 对比
             </h2>
             <p className="mt-1 text-xs text-[#8b96a6]">
-              来源：docs/ACTIVE_VIEW.md · 8 份合成遮挡场景，等像素尺寸追加一张视图
+              基线 vs. 优化版独立通道（掉块缺面 / 细裂纹槽 / 表层浅剥落）
             </p>
 
-            <div className="mt-5 flex flex-col gap-3.5">
-              {REPO_EMPIRICAL_ACTIVE_VIEW.map((item) => {
-                const isHighlight = item.strategy.includes('Stele3D');
-                return (
-                  <div key={item.strategy} className="flex flex-col gap-1">
-                    <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className={isHighlight ? 'font-semibold text-[#f8fafc]' : 'text-[#cbd5e1]'}>
-                        {item.strategy}
-                      </span>
-                      <span className="font-mono-tabular text-xs text-[#e6eaf0]">
-                        {item.hitRate.toFixed(2)}%
-                      </span>
-                    </div>
-                    <div className="h-2 w-full bg-[#1e242e]">
-                      <div
-                        className="h-full transition-all duration-300"
-                        style={{
-                          width: `${Math.max(1.5, item.hitRate)}%`,
-                          backgroundColor: isHighlight
-                            ? '#3fb97f'
-                            : item.hitRate === 100
-                              ? '#64748b'
-                              : '#d99b43',
-                        }}
-                      />
-                    </div>
-                    <div className="text-[11px] text-[#7b8796]">{item.note}</div>
+            <div className="mt-5 flex flex-col gap-5">
+              {REPO_EMPIRICAL_SUBTRACTIVE_DAMAGE.map((item) => (
+                <div key={item.label} className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="font-medium text-[#e6eaf0]">{item.label}</span>
+                    <span className="font-mono-tabular text-xs text-[#3fb97f]">
+                      {item.baselineIou.toFixed(3)} → {item.optimizedIou.toFixed(3)}
+                    </span>
                   </div>
-                );
-              })}
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <span className="w-8 text-[10px] text-[#7b8796]">基线</span>
+                      <div className="h-1.5 flex-1 bg-[#1e242e]">
+                        <div
+                          className="h-full bg-[#64748b]"
+                          style={{ width: `${Math.max(1.5, item.baselineIou * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-8 text-[10px] text-[#d99b43]">优化</span>
+                      <div className="h-1.5 flex-1 bg-[#1e242e]">
+                        <div
+                          className="h-full bg-[#3fb97f]"
+                          style={{ width: `${Math.max(1.5, item.optimizedIou * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-[#7b8796]">{item.note}</div>
+                </div>
+              ))}
             </div>
           </div>
 
           {/* Right: Source Mesh Gap Probe benchmark */}
           <div className="border border-white/8 bg-[#13171d] p-5">
             <h2 className="text-base font-semibold text-[#f1f5f9]">
-              03. 原网格空洞反证 vs. 多倍放大光栅
+              03. 缺面空洞原网格反证 vs. 多倍放大光栅
             </h2>
             <p className="mt-1 text-xs text-[#8b96a6]">
               来源：gap_verification_seed1723.json · 226 例主视图不可分辨细面压力测试（0 误报）
@@ -203,7 +266,7 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ onLaunchScenario
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-base font-semibold text-[#f1f5f9]">
-                04. 真实元谧墓志（999,999 面开放网格）正反面同源去重
+                04. 真实元谧墓志（999,999 面开放单面网格）正反面同源去重
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-[#94a3b8]">
                 来源：yuanmi_opposite_surface.json · 开启 surface_identity 去重后，正面绕向朝外率 99.78%，背面 102,388 个共面叠影像素被自动施加蓝灰遮罩，镜像重复声明由 1 降至 0，同时保留对独立真实背面铭文的查验权。
@@ -218,6 +281,8 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({ onLaunchScenario
             </button>
           </div>
         </section>
+          </>
+        )}
       </div>
     </div>
   );

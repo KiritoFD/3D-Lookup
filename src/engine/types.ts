@@ -9,26 +9,36 @@ export type RenderMode =
 
 export type PanelId = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
 
-export type ScenarioId = 'curved_occluded' | 'erased_control' | 'yuanmi_open_mesh';
+export type ScenarioId =
+  | 'half_abraded_loop'
+  | 'weathered_damaged'
+  | 'abraded_loss_control'
+  | 'yuanmi_open_mesh';
 
 export type AgentEngineVersion = 'optimized' | 'baseline';
 
-export type WorkspaceTab = 'inspect' | 'director' | 'active_view' | 'benchmarks';
+export type WorkspaceTab = 'inspect' | 'loop' | 'director' | 'active_view' | 'benchmarks';
 
-export interface BBox1000 {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
+export type GlyphCondition =
+  | 'clear'
+  | 'half_abraded'
+  | 'weathered_shallow'
+  | 'abraded_blank'
+  | 'chipped_loss';
+
+export type HalfAbrasionSide = 'right_half' | 'bottom_half';
 
 export interface GlyphSlot {
   id: string;
   col: number; // 0..3 from right to left
   row: number; // 0..3 from top to bottom
-  trueChar: string | null; // null in erased_control behind cover
+  trueChar: string | null; // null when physically abraded flat or chipped away
+  condition: GlyphCondition;
+  halfAbrasion?: HalfAbrasionSide;
+  visibleHint?: string;
+  contextTemplate?: string;
+  carveDepthMm: number; // 0.0 for abraded/missing, ~0.18 for shallow weathered, ~0.32 for half-abraded surviving half, ~0.62 for clear
   bbox1000: [number, number, number, number];
-  occludedByCover: boolean;
   initiallyMissed: boolean;
   faceCount: number;
   sampleFaceId: number;
@@ -55,10 +65,10 @@ export interface DamageFeature {
 export interface ActiveViewCandidate {
   yawDeg: number;
   pitchDeg: number;
-  occludedFraction: number;
-  unexploredFraction: number;
+  grazingGainFraction: number;
+  normalAlignmentCos: number;
   roiHitFraction: number;
-  foreshorteningCos: number;
+  effectiveStrokeContrast: number;
   previewPixels: number;
   stage: 'coarse_only' | 'refined_112' | 'uniform_112';
   score: number;
@@ -84,6 +94,8 @@ export interface DirectorStep {
     | 'gap'
     | 'prepare_slots'
     | 'slot'
+    | 'retrieve_corpus'
+    | 'verify_hypothesis'
     | 'damage'
     | 'prepare_fractures'
     | 'fracture'
@@ -108,8 +120,6 @@ export interface DirectorStep {
     barycentric: [number, number];
     shaPrefix: string;
   };
-  baselineNote?: string;
-  optimizedNote?: string;
 }
 
 export interface ProfilePoint {
@@ -119,7 +129,128 @@ export interface ProfilePoint {
   baseMm: number | null;
   reliefMm: number | null;
   faceId: number;
-  isCover: boolean;
+}
+
+export type HypothesisVerdict =
+  | 'supported_partial_residue'
+  | 'weak_partial_match'
+  | 'rejected_intact_conflict'
+  | 'inconclusive_over_abraded';
+
+export type LoopBranchAction =
+  | 'commit_supported_hypothesis'
+  | 'active_discriminating_resample'
+  | 'reattribute_passage_source'
+  | 'abstain_over_abraded';
+
+export type ReattributionHypothesisKind =
+  | 'different_source_text'
+  | 'alternate_edition_recension'
+  | 'anchor_misread_correction';
+
+export interface PassageSlotAudit {
+  slotIdx: number;
+  glyphId: string;
+  proposedChar: string;
+  observedAnchor: string | null;
+  isTargetSlot: boolean;
+  verdict: HypothesisVerdict;
+  residueRecall: number;
+  intactConflict: number;
+  compositeScore: number;
+}
+
+export interface PassageAttributionHypothesis {
+  id: string;
+  sourceTitle: string;
+  edition: string;
+  reattributionKind: ReattributionHypothesisKind;
+  revisedPassage: string; // 16-char or window passage aligned to fragment
+  targetChar: string;
+  changedAnchorNotes: string[];
+  rationale: string;
+  groundingUrl?: string;
+}
+
+export interface PassageBacktestResult {
+  hypothesis: PassageAttributionHypothesis;
+  targetSlotAudit: PassageSlotAudit;
+  slotAudits: PassageSlotAudit[];
+  confirmedSlots: number;
+  falsifiedSlots: number;
+  abradedSlots: number;
+  evaluatedSlots: number;
+  passageAgreementRate: number; // confirmed / evaluated
+  passageScore: number; // joint target + surrounding 3D score
+  verdict: 'passage_confirmed' | 'passage_falsified' | 'passage_ambiguous';
+}
+
+export interface PassageReattributionPlan {
+  scope: 'full_passage_attribution';
+  invalidateCurrentSource: boolean;
+  failedSlotId: string;
+  rejectedChar: string;
+  observedFragmentTemplate: string;
+  negativePhysicalConstraint: string;
+  recheckAxes: ReattributionHypothesisKind[];
+  softAnchorSlotIds: string[];
+}
+
+export interface HypothesisVerificationResult {
+  char: string;
+  verdict: HypothesisVerdict;
+  compositeScore: number;
+  residueRecall: number; // 0..1: fraction of 3D intact carved strokes explained by candidate
+  strokePrecision: number; // 0..1: fraction of candidate strokes in observable zone landing on 3D grooves
+  intactConflict: number; // 0..1: fraction of candidate strokes landing on undamaged smooth stone (falsification!)
+  ridgeAlignment: number; // 0..1: directional alignment between 3D groove walls and candidate stroke edges
+  abradedFraction: number; // 0..1: fraction of candidate lying in unobservable abraded zone
+  observableFraction: number;
+  observableCarvedPixels: number;
+  crackExcludedPixels: number;
+  depittedPixels?: number;
+  adaptiveThresh?: number;
+  guardRimPixels?: number;
+  engineVersion?: 'v2' | 'v3';
+  bestShiftPx: [number, number];
+  bestScale: number;
+  note: string;
+  // Grid buffers (size x size) for 4-color canvas overlay rendering
+  gridSize: number;
+  zoneGrid: Uint8Array; // 0=intact_smooth, 1=intact_carved, 2=abraded_unobservable, 3=crack_excluded, 4=damage_guard_rim
+  candGrid: Uint8Array; // 1=shifted+scaled candidate stroke
+  matchGrid: Uint8Array; // 0=bg, 1=matched_stroke, 2=intact_conflict, 3=unexplained_residue, 4=abraded_cand
+}
+
+export interface LoopDecision {
+  action: LoopBranchAction;
+  margin: number;
+  top1Char?: string;
+  top2Char?: string;
+  discriminatingBboxRel?: [number, number, number, number];
+  recommendedLight?: { azimuthDeg: number; elevationDeg: number };
+  negativeConstraint?: string;
+  passageReattribution?: PassageReattributionPlan;
+  summary: string;
+}
+
+export interface ExemplarTrajectory {
+  id: string;
+  code: string;
+  name: string;
+  shortLabel: string;
+  branchTag: string;
+  scenarioId: ScenarioId;
+  targetGlyphId: string;
+  contextTemplate: string;
+  outcomeType:
+    | 'confirmed'
+    | 'round2_resolved'
+    | 'source_reattributed'
+    | 'crack_decoupled'
+    | 'honest_abstain';
+  summary: string;
+  steps: DirectorStep[];
 }
 
 export interface ScenarioConfig {
@@ -129,9 +260,9 @@ export interface ScenarioConfig {
   subtitle: string;
   seedLabel: string;
   curved: boolean;
-  hasCoverFragment: boolean;
-  eraseBehindCover: boolean;
+  abradedZone: boolean;
   openSingleSurface: boolean;
+  halfAbradedLoop?: boolean;
   meshFaces: number;
   meshVertices: number;
   unitLabel: string;

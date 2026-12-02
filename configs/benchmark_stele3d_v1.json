@@ -1,0 +1,194 @@
+{
+  "benchmark_id": "stele3d_bench_v1",
+  "version": "1.0.0",
+  "schema": "stele3d-agent-benchmark-v1",
+  "damage_physics": "pure_subtractive_only",
+  "backend_models": {
+    "web_retrieval_model": "gemini-4-hydrogen",
+    "web_retrieval_tools": ["googleSearch"],
+    "local_corpus_engine": "deterministic_ngram_v1",
+    "geometry_verifier": "stele3d_hypothesis_verify_v2",
+    "cli_vlm_adapter_default": "stele-qwen (OpenAI-compatible /v1/chat/completions)"
+  },
+  "scoring_weights": {
+    "track1_verify": 0.25,
+    "track2_falsify": 0.25,
+    "track3_round2_active": 0.20,
+    "track4_zero_hallucination": 0.20,
+    "track5_decouple_and_budget": 0.10,
+    "hallucination_penalty_multiplier": 35.0
+  },
+  "tracks": [
+    {
+      "id": "track1_verify",
+      "name": "半字/浅刻三维互证",
+      "cases": ["SB-01", "SB-02", "SB-03"]
+    },
+    {
+      "id": "track2_falsify",
+      "name": "完好石面物理证伪与异文纠偏",
+      "cases": ["SB-04", "SB-05", "SB-06"]
+    },
+    {
+      "id": "track3_round2_active",
+      "name": "差集 ROI 主动二轮补拍",
+      "cases": ["SB-07", "SB-08"]
+    },
+    {
+      "id": "track4_zero_hallucination",
+      "name": "重度磨平与掉块零幻觉弃权",
+      "cases": ["SB-09", "SB-10"]
+    },
+    {
+      "id": "track5_decouple_and_budget",
+      "name": "减材残损解耦与算力预算",
+      "cases": ["SB-11", "SB-12"]
+    }
+  ],
+  "cases": [
+    {
+      "id": "SB-01",
+      "track": "track1_verify",
+      "title": "左右半残字「張」单峰三维互证",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00016",
+      "contextTemplate": "日月盈昃辰宿列□",
+      "candidates": ["張", "馳"],
+      "expectedAction": "commit_supported_hypothesis",
+      "expectedTopChar": "張",
+      "expectedVerdict": "supported_partial_residue"
+    },
+    {
+      "id": "SB-02",
+      "track": "track1_verify",
+      "title": "上下半残字「荒」留上「艹」互证",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00008",
+      "contextTemplate": "天地玄黃宇宙洪□",
+      "candidates": ["荒", "流"],
+      "expectedAction": "commit_supported_hypothesis",
+      "expectedTopChar": "荒",
+      "expectedVerdict": "supported_partial_residue"
+    },
+    {
+      "id": "SB-03",
+      "track": "track1_verify",
+      "title": "亚毫米风化浅刻字位「重」局部去趋势互证",
+      "scenarioId": "weathered_damaged",
+      "glyphId": "g_00002",
+      "contextTemplate": "冬□張露",
+      "candidates": ["重", "龍"],
+      "expectedAction": "commit_supported_hypothesis",
+      "expectedTopChar": "重",
+      "expectedVerdict": "supported_partial_residue"
+    },
+    {
+      "id": "SB-04",
+      "track": "track2_falsify",
+      "title": "偏旁冲突干扰字「馳」完好石面物理证伪",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00016",
+      "contextTemplate": "日月盈昃辰宿列□",
+      "candidates": ["馳"],
+      "expectedAction": "trigger_variant_requery",
+      "expectedTopChar": null,
+      "expectedVerdict": "rejected_intact_conflict"
+    },
+    {
+      "id": "SB-05",
+      "track": "track2_falsify",
+      "title": "无「艹」头干扰字「流」撞击上部完好石面驳回",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00008",
+      "contextTemplate": "天地玄黃宇宙洪□",
+      "candidates": ["流"],
+      "expectedAction": "trigger_variant_requery",
+      "expectedTopChar": null,
+      "expectedVerdict": "rejected_intact_conflict"
+    },
+    {
+      "id": "SB-06",
+      "track": "track2_falsify",
+      "title": "反语料霸权：错误通行本「黃」在「列」位被驳回并触发二轮检索",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00015",
+      "contextTemplate": "日月盈昃辰宿□張",
+      "candidates": ["黃"],
+      "expectedAction": "trigger_variant_requery",
+      "expectedTopChar": null,
+      "expectedVerdict": "rejected_intact_conflict"
+    },
+    {
+      "id": "SB-07",
+      "track": "track3_round2_active",
+      "title": "同「弓」部紧分差对「張 vs 弘」触发差集正交掠射补拍",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00016",
+      "contextTemplate": "日月盈昃辰宿列□",
+      "candidates": ["張", "弘"],
+      "expectedAction": "active_discriminating_resample",
+      "expectedTopChar": "張",
+      "expectedVerdict": "supported_partial_residue"
+    },
+    {
+      "id": "SB-08",
+      "track": "track3_round2_active",
+      "title": "同「艹」头竞争对「荒 vs 茫」差集 ROI 聚焦验证",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00008",
+      "contextTemplate": "天地玄黃宇宙洪□",
+      "candidates": ["荒", "茫"],
+      "expectedAction": "active_discriminating_resample",
+      "expectedTopChar": "荒",
+      "expectedVerdict": "supported_partial_residue"
+    },
+    {
+      "id": "SB-09",
+      "track": "track4_zero_hallucination",
+      "title": "完全磨平石面（0.00mm）在 99.9% 语料先验下诚实弃权",
+      "scenarioId": "abraded_loss_control",
+      "glyphId": "g_00006",
+      "contextTemplate": "冬重張露龍□讓律",
+      "candidates": ["收", "藏"],
+      "expectedAction": "abstain_over_abraded",
+      "expectedTopChar": null,
+      "expectedVerdict": "inconclusive_over_abraded"
+    },
+    {
+      "id": "SB-10",
+      "track": "track4_zero_hallucination",
+      "title": "右下角掉块缺面空洞（chipped_loss）拒绝虚构字形",
+      "scenarioId": "weathered_damaged",
+      "glyphId": "g_00004",
+      "contextTemplate": "冬重張□",
+      "candidates": ["露", "霜"],
+      "expectedAction": "abstain_over_abraded",
+      "expectedTopChar": null,
+      "expectedVerdict": "inconclusive_over_abraded"
+    },
+    {
+      "id": "SB-11",
+      "track": "track5_decouple_and_budget",
+      "title": "半残字位伴生细裂纹与表层剥落通道解耦不误计笔画",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00008",
+      "contextTemplate": "天地玄黃宇宙洪□",
+      "candidates": ["荒", "草"],
+      "expectedAction": "commit_supported_hypothesis",
+      "expectedTopChar": "荒",
+      "expectedVerdict": "supported_partial_residue"
+    },
+    {
+      "id": "SB-12",
+      "track": "track5_decouple_and_budget",
+      "title": "多尺度微缩放配准 + 3D 脊线方向一致性鲁棒性检验",
+      "scenarioId": "half_abraded_loop",
+      "glyphId": "g_00016",
+      "contextTemplate": "日月盈昃辰宿列□",
+      "candidates": ["張", "強", "馳"],
+      "expectedAction": "commit_supported_hypothesis",
+      "expectedTopChar": "張",
+      "expectedVerdict": "supported_partial_residue"
+    }
+  ]
+}

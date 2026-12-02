@@ -713,6 +713,26 @@ class Survey:
             if len(q)<2 or q not in seq: raise ValueError("Only contiguous registered observed text may be queried")
             docs=self.corpus.search(q,a.get("top_k",4)); s["docs"].update((x["id"],x) for x in docs)
             return {"documents":docs}
+        if t=="verify_hypothesis":
+            gid=a["glyph_id"]
+            if gid not in s["glyphs"]: raise ValueError("UNKNOWN_GLYPH")
+            ev=self.view(a["view_id"])
+            if ev["id"] not in s["seen_views"]: raise ValueError("Verification view not delivered")
+            g=s["glyphs"][gid]
+            record={
+                "candidate_text":a["candidate_text"],
+                "view_id":ev["id"],
+                "source_ids":a.get("source_ids",[]),
+                "residue_recall":a.get("residue_recall"),
+                "intact_stone_conflict":a.get("intact_stone_conflict"),
+                "abraded_fraction":a.get("abraded_fraction"),
+                "verdict":a["verdict"],
+                "note":a.get("note",""),
+                "preserves_observed_text_boundary":True,
+            }
+            g.setdefault("verified_hypotheses",[]).append(record)
+            return {"glyph_id":gid,"verdict":a["verdict"],"candidate_text":a["candidate_text"],
+                    "observed_text_unchanged":g["observed_text"]}
         if t=="finish":
             if self.pending():
                 raise ValueError(f"PREMATURE_FINISH: {len(self.pending())} required regions remain")

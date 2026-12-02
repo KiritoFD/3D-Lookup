@@ -1,0 +1,88 @@
+{
+  "benchmark_id": "stele3d_bench_v3",
+  "version": "3.0.0",
+  "schema": "stele3d-calibrated-benchmark-v3",
+  "created_at": "2026-12-02",
+  "damage_physics": "pure_subtractive_only_11_modes_zero_occluders",
+  "specimen_count": 24,
+  "subtractive_damage_modes": [
+    "none",
+    "right_half",
+    "left_half",
+    "bottom_half",
+    "top_half",
+    "diagonal_shear",
+    "center_pit_spall",
+    "corner_chip_partial",
+    "shallow_weathered",
+    "ultra_shallow_weathered",
+    "full_abraded",
+    "chipped_void",
+    "through_crack_overlay",
+    "rain_pit_erosion_overlay"
+  ],
+  "tracks": [
+    {
+      "id": "track1_verify",
+      "name": "Track 1 · 多向半字与浅刻互证",
+      "weight": 0.20,
+      "specimens": ["S01", "S02", "S03", "S04", "S05", "S06"]
+    },
+    {
+      "id": "track2_falsify",
+      "name": "Track 2 · 完好石面证伪与异文纠偏",
+      "weight": 0.20,
+      "specimens": ["S07", "S08", "S09", "S10"]
+    },
+    {
+      "id": "track3_round2_active",
+      "name": "Track 3 · 差集 ROI 主动二轮补拍",
+      "weight": 0.15,
+      "specimens": ["S11", "S12", "S13"]
+    },
+    {
+      "id": "track4_zero_hallucination",
+      "name": "Track 4 · 磨平/掉块/麻点零幻觉弃权",
+      "weight": 0.20,
+      "specimens": ["S14", "S15", "S16", "S17"]
+    },
+    {
+      "id": "track5_extreme_subtractive",
+      "name": "Track 5 · 极端复合减材压测（裂纹/斜断层/字心剥落/角崩/极浅/点蚀）",
+      "weight": 0.25,
+      "specimens": ["S18", "S19", "S20", "S21", "S22", "S23", "S24"]
+    }
+  ],
+  "v3_algorithm_upgrades": [
+    "adaptive_mad_relief_threshold: replaces fixed 0.0052 threshold with robust lower-quantile median + k*MAD to recover 0.14mm ultra-shallow carvings",
+    "morphological_3x3_depitting: removes isolated 1-2px acid-rain pits while preserving continuous carved stroke ridges, preventing both false recalls and pitted-blank hallucinations",
+    "erosion_rim_guard_band: dilates abraded/void/crack boundaries by 2px into a neutral rim zone excluded from intact-smooth conflict penalties on diagonal_shear, center_pit_spall, and corner_chip_partial",
+    "five_scale_registration: expands scale search to [0.90, 0.95, 1.00, 1.05, 1.10] for Han clerical / Wei tablet / Tang regular stroke-width variation"
+  ],
+  "specimens_summary": [
+    {"id": "S01", "track": "track1_verify", "source": "智永真草千字文", "geometry": "cylindrical_arch", "mode": "right_half", "true_char": "張", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S02", "track": "track1_verify", "source": "智永真草千字文", "geometry": "cylindrical_arch", "mode": "bottom_half", "true_char": "荒", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S03", "track": "track1_verify", "source": "九成宫醴泉铭", "geometry": "flat_slab", "mode": "bottom_half", "true_char": "泉", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S04", "track": "track1_verify", "source": "多宝塔感应碑", "geometry": "cylindrical_arch", "mode": "shallow_weathered", "true_char": "寶", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S05", "track": "track1_verify", "source": "汉曹全碑", "geometry": "saddle_warped", "mode": "right_half", "true_char": "陽", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S06", "track": "track1_verify", "source": "雁塔圣教序", "geometry": "flat_slab", "mode": "left_half", "true_char": "明", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S07", "track": "track2_falsify", "source": "智永真草千字文", "geometry": "cylindrical_arch", "mode": "right_half", "true_char": "張", "expected_action": "reattribute_passage_source"},
+    {"id": "S08", "track": "track2_falsify", "source": "定武兰亭序", "geometry": "flat_slab", "mode": "right_half", "true_char": "映", "expected_action": "reattribute_passage_source"},
+    {"id": "S09", "track": "track2_falsify", "source": "敦煌千字文S.2512", "geometry": "cylindrical_arch", "mode": "none", "true_char": "仄", "expected_action": "reattribute_passage_source"},
+    {"id": "S10", "track": "track2_falsify", "source": "柳公权玄秘塔碑", "geometry": "flat_slab", "mode": "top_half", "true_char": "思", "expected_action": "reattribute_passage_source"},
+    {"id": "S11", "track": "track3_round2_active", "source": "颜勤礼碑", "geometry": "cylindrical_arch", "mode": "right_half", "true_char": "張", "expected_action": "active_discriminating_resample"},
+    {"id": "S12", "track": "track3_round2_active", "source": "汉石门颂摩崖", "geometry": "saddle_warped", "mode": "bottom_half", "true_char": "荒", "expected_action": "active_discriminating_resample"},
+    {"id": "S13", "track": "track3_round2_active", "source": "汉礼器碑", "geometry": "flat_slab", "mode": "right_half", "true_char": "清", "expected_action": "active_discriminating_resample"},
+    {"id": "S14", "track": "track4_zero_hallucination", "source": "龙门二十品", "geometry": "cylindrical_arch", "mode": "full_abraded", "true_char": null, "expected_action": "abstain_over_abraded"},
+    {"id": "S15", "track": "track4_zero_hallucination", "source": "北魏元谧墓志", "geometry": "flat_slab", "mode": "chipped_void", "true_char": null, "expected_action": "abstain_over_abraded"},
+    {"id": "S16", "track": "track4_zero_hallucination", "source": "焦山瘗鹤铭", "geometry": "saddle_warped", "mode": "full_abraded", "true_char": null, "expected_action": "abstain_over_abraded"},
+    {"id": "S17", "track": "track4_zero_hallucination", "source": "秦泰山刻石残块", "geometry": "cylindrical_arch", "mode": "none+rain_pits", "true_char": null, "expected_action": "abstain_over_abraded"},
+    {"id": "S18", "track": "track5_extreme_subtractive", "source": "北魏张猛龙碑", "geometry": "cylindrical_arch", "mode": "right_half+crack", "true_char": "龍", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S19", "track": "track5_extreme_subtractive", "source": "颜真卿麻姑仙坛记", "geometry": "flat_slab", "mode": "top_half", "true_char": "思", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S20", "track": "track5_extreme_subtractive", "source": "北魏郑文公碑摩崖", "geometry": "saddle_warped", "mode": "diagonal_shear", "true_char": "山", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S21", "track": "track5_extreme_subtractive", "source": "东汉张迁碑", "geometry": "flat_slab", "mode": "center_pit_spall", "true_char": "國", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S22", "track": "track5_extreme_subtractive", "source": "东汉乙瑛碑", "geometry": "cylindrical_arch", "mode": "corner_chip_partial", "true_char": "禮", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S23", "track": "track5_extreme_subtractive", "source": "始平公造像记", "geometry": "cylindrical_arch", "mode": "ultra_shallow_weathered", "true_char": "佛", "expected_action": "commit_supported_hypothesis"},
+    {"id": "S24", "track": "track5_extreme_subtractive", "source": "欧阳询皇甫诞碑", "geometry": "flat_slab", "mode": "shallow_weathered+rain_pits", "true_char": "唐", "expected_action": "commit_supported_hypothesis"}
+  ]
+}

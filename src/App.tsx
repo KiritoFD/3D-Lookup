@@ -2,9 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
-  Eye,
-  EyeOff,
-  Layers,
   PanelRightClose,
   PanelRightOpen,
   Play,
@@ -13,10 +10,14 @@ import {
 import { ActiveViewPanel } from './components/ActiveViewPanel';
 import { BenchmarksView } from './components/BenchmarksView';
 import { DirectorPanel } from './components/DirectorPanel';
+import { HypothesisLoopPanel } from './components/HypothesisLoopPanel';
 import { ProfileChart1D, SensorPreview2D } from './components/SensorPreview2D';
 import { SteleViewport3D, type CameraPresetTarget } from './components/SteleViewport3D';
 import { buildDirectorTrace } from './engine/directorData';
+import type { CalibratedSpecimenSpec } from './engine/calibratedDataset24';
+import { EXEMPLAR_TRAJECTORIES } from './engine/exemplarTrajectories';
 import {
+  buildCalibratedSpecimenField,
   buildSteleField,
   sampleProfile1D,
   STELE_SCENARIOS,
@@ -24,6 +25,8 @@ import {
 import type {
   AgentEngineVersion,
   DamageFeature,
+  DirectorStep,
+  ExemplarTrajectory,
   GlyphSlot,
   RenderMode,
   ScenarioId,
@@ -33,8 +36,8 @@ import type {
 const RENDER_MODES: { id: RenderMode; label: string }[] = [
   { id: 'raking_light', label: '侧光 raking' },
   { id: 'relief_local', label: '凹凸 relief' },
-  { id: 'height_layered', label: '分层 height' },
-  { id: 'validity', label: '有效 validity' },
+  { id: 'height_layered', label: '深度 height' },
+  { id: 'validity', label: '空洞 validity' },
   { id: 'rubbing', label: '拓片 rubbing' },
   { id: 'normal_rgb', label: '法线 normal' },
   { id: 'neutral', label: '中性 neutral' },
@@ -42,50 +45,60 @@ const RENDER_MODES: { id: RenderMode; label: string }[] = [
 
 const CAMERA_PRESETS: { id: string; label: string; yaw: number; pitch: number; dist: number; y: number }[] = [
   { id: 'front', label: '正面 0°', yaw: 0, pitch: -4, dist: 3.65, y: 1.32 },
-  { id: 'oblique_pos', label: '绕拍 +40°', yaw: 40, pitch: -4, dist: 3.15, y: 1.32 },
-  { id: 'oblique_neg', label: '绕拍 −40°', yaw: -40, pitch: -4, dist: 3.15, y: 1.32 },
+  { id: 'flank_pos', label: '右侧弧 +28°', yaw: 28, pitch: -4, dist: 3.25, y: 1.32 },
+  { id: 'flank_neg', label: '左侧弧 −28°', yaw: -28, pitch: -4, dist: 3.25, y: 1.32 },
   { id: 'back', label: '背面 180°', yaw: 180, pitch: -4, dist: 3.65, y: 1.32 },
-  { id: 'overview', label: '三轴概览', yaw: 24, pitch: 14, dist: 4.15, y: 1.28 },
+  { id: 'overview', label: '三轴概览', yaw: 22, pitch: 12, dist: 4.1, y: 1.28 },
 ];
 
 const PROFILE_PRESETS: { id: string; label: string; line: [[number, number], [number, number]] }[] = [
+  { id: 'half_abraded', label: '横跨半字磨蚀', line: [[88, 812], [262, 812]] },
   { id: 'crack', label: '横跨裂纹槽', line: [[195, 510], [360, 510]] },
-  { id: 'cover', label: '横跨遮挡区', line: [[440, 405], [755, 405]] },
+  { id: 'weathered', label: '横跨风化浅刻', line: [[500, 405], [705, 405]] },
   { id: 'spall', label: '横跨浅剥落', line: [[355, 905], [585, 905]] },
-  { id: 'void', label: '横跨缺面洞', line: [[760, 885], [960, 885]] },
+  { id: 'void', label: '横跨掉块空洞', line: [[705, 825], [965, 825]] },
 ];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('inspect');
-  const [scenarioId, setScenarioId] = useState<ScenarioId>('curved_occluded');
+  const [scenarioId, setScenarioId] = useState<ScenarioId>('half_abraded_loop');
   const [engineVersion, setEngineVersion] = useState<AgentEngineVersion>('optimized');
 
   const [renderMode, setRenderMode] = useState<RenderMode>('raking_light');
   const [azimuthDeg, setAzimuthDeg] = useState<number>(38);
-  const [elevationDeg, setElevationDeg] = useState<number>(22);
+  const [elevationDeg, setElevationDeg] = useState<number>(20);
   const [sensorYawDeg, setSensorYawDeg] = useState<number>(0);
   const [sensorPitchDeg, setSensorPitchDeg] = useState<number>(0);
   const [useBackPanel, setUseBackPanel] = useState<boolean>(false);
 
-  const [showCoverFragment, setShowCoverFragment] = useState<boolean>(true);
-  const [coverGhostMode, setCoverGhostMode] = useState<boolean>(false);
   const [showFrustum, setShowFrustum] = useState<boolean>(true);
   const [dockOpen, setDockOpen] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
 
-  const [selectedGlyphId, setSelectedGlyphId] = useState<string | null>('g_00006');
+  const [selectedGlyphId, setSelectedGlyphId] = useState<string | null>('g_00016');
   const [selectedDamageId, setSelectedDamageId] = useState<string | null>(null);
-  const [profilePresetId, setProfilePresetId] = useState<string>('crack');
+  const [profilePresetId, setProfilePresetId] = useState<string>('half_abraded');
   const [cameraPreset, setCameraPreset] = useState<CameraPresetTarget | null>(null);
 
-  // Bounded Director playback state
+  const [activeBenchmarkSpec, setActiveBenchmarkSpec] = useState<CalibratedSpecimenSpec | null>(null);
+  const [activeTrajectoryId, setActiveTrajectoryId] = useState<string | null>(null);
   const [directorStepIdx, setDirectorStepIdx] = useState<number>(0);
   const [isPlayingDirector, setIsPlayingDirector] = useState<boolean>(false);
 
-  const field = useMemo(() => buildSteleField(scenarioId), [scenarioId]);
+  const field = useMemo(
+    () =>
+      activeBenchmarkSpec
+        ? buildCalibratedSpecimenField(activeBenchmarkSpec)
+        : buildSteleField(scenarioId),
+    [activeBenchmarkSpec, scenarioId],
+  );
+  const activeTrajectory = useMemo(
+    () => EXEMPLAR_TRAJECTORIES.find((t) => t.id === activeTrajectoryId) ?? null,
+    [activeTrajectoryId],
+  );
   const directorSteps = useMemo(
-    () => buildDirectorTrace(scenarioId, engineVersion),
-    [scenarioId, engineVersion],
+    () => (activeTrajectory ? activeTrajectory.steps : buildDirectorTrace(scenarioId, engineVersion)),
+    [activeTrajectory, scenarioId, engineVersion],
   );
 
   const selectedGlyph: GlyphSlot | null = useMemo(
@@ -119,11 +132,11 @@ export default function App() {
     });
   };
 
-  // Sync 3D viewport & sensor when stepping through Bounded Director
-  const applyDirectorStep = (idx: number) => {
-    const safeIdx = Math.max(0, Math.min(directorSteps.length - 1, idx));
+  const applyDirectorStep = (idx: number, stepsOverride?: DirectorStep[]) => {
+    const activeList = stepsOverride ?? directorSteps;
+    const safeIdx = Math.max(0, Math.min(activeList.length - 1, idx));
     setDirectorStepIdx(safeIdx);
-    const step = directorSteps[safeIdx];
+    const step = activeList[safeIdx];
     if (!step) return;
     setRenderMode(step.renderMode);
     const isBack = Math.abs(step.cameraYaw) >= 150;
@@ -132,15 +145,25 @@ export default function App() {
     setSensorPitchDeg(step.cameraPitch);
     setSelectedGlyphId(step.glyphId ?? null);
     setSelectedDamageId(step.damageId ?? null);
+
+    const azMatch = step.tool.match(/az=(-?\d+)/);
+    const elMatch = step.tool.match(/el=(\d+)/);
+    if (azMatch || elMatch) {
+      if (azMatch) setAzimuthDeg(Number(azMatch[1]));
+      if (elMatch) setElevationDeg(Number(elMatch[1]));
+    } else {
+      setAzimuthDeg(38);
+      setElevationDeg(20);
+    }
+
     triggerCamera(
       step.cameraYaw,
       step.cameraPitch === 0 ? -4 : step.cameraPitch,
-      step.focusRect ? 3.0 : 3.65,
+      step.focusRect ? 3.05 : 3.65,
       1.32,
     );
   };
 
-  // Auto-advance timer when Director playback is active
   useEffect(() => {
     if (!isPlayingDirector) return;
     const timer = window.setInterval(() => {
@@ -157,7 +180,6 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [isPlayingDirector, directorSteps]);
 
-  // Keyboard shortcut 'H' to toggle bottom control dock (Zen / Cinema inspection mode)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -170,7 +192,6 @@ export default function App() {
   }, []);
 
   const handleSelectSurfacePoint = (u1000: number, v1000: number) => {
-    // Match glyph box first, then damage polygon bbox
     const hitGlyph = field.glyphs.find(
       (g) =>
         u1000 >= g.bbox1000[0] &&
@@ -198,21 +219,73 @@ export default function App() {
 
   const handleChangeScenario = (nextId: ScenarioId) => {
     setIsPlayingDirector(false);
+    setActiveTrajectoryId(null);
+    setActiveBenchmarkSpec(null);
     setScenarioId(nextId);
     setDirectorStepIdx(0);
     setUseBackPanel(false);
     setSensorYawDeg(0);
     setSensorPitchDeg(0);
+    setAzimuthDeg(38);
+    setElevationDeg(20);
     if (nextId === 'yuanmi_open_mesh') {
       setSelectedGlyphId('g_00001');
       setSelectedDamageId(null);
       setRenderMode('raking_light');
       triggerCamera(20, -4, 3.65, 1.32);
+    } else if (nextId === 'half_abraded_loop') {
+      setSelectedGlyphId('g_00016');
+      setSelectedDamageId(null);
+      setRenderMode('raking_light');
+      setProfilePresetId('half_abraded');
+      triggerCamera(-16, -6, 3.35, 1.15);
     } else {
       setSelectedGlyphId('g_00006');
       setSelectedDamageId(null);
-      setRenderMode('height_layered');
-      triggerCamera(16, -4, 3.55, 1.32);
+      setRenderMode('raking_light');
+      setProfilePresetId('weathered');
+      triggerCamera(14, -4, 3.55, 1.32);
+    }
+  };
+
+  const handleInspectBenchmarkSpecimen = (spec: CalibratedSpecimenSpec) => {
+    setIsPlayingDirector(false);
+    setActiveTrajectoryId(null);
+    setActiveBenchmarkSpec(spec);
+    setSelectedGlyphId(spec.targetGlyphId);
+    setSelectedDamageId(null);
+    setUseBackPanel(false);
+    setSensorYawDeg(0);
+    setSensorPitchDeg(0);
+    setAzimuthDeg(38);
+    setElevationDeg(18);
+    setRenderMode(
+      spec.abrasionMode === 'chipped_void' || spec.abrasionMode === 'corner_chip_partial'
+        ? 'validity'
+        : 'relief_local',
+    );
+    setActiveTab('inspect');
+    setDrawerOpen(true);
+    const col = Math.floor(spec.targetSlotIdx / 4);
+    triggerCamera(col >= 2 ? -16 : 14, -5, 3.2, 1.24);
+  };
+
+  const handleLaunchTrajectory = (traj: ExemplarTrajectory | null, autoPlay = false) => {
+    setIsPlayingDirector(false);
+    setActiveBenchmarkSpec(null);
+    if (!traj) {
+      setActiveTrajectoryId(null);
+      const fallbackSteps = buildDirectorTrace(scenarioId, engineVersion);
+      applyDirectorStep(0, fallbackSteps);
+      return;
+    }
+    setActiveTrajectoryId(traj.id);
+    setScenarioId(traj.scenarioId);
+    setActiveTab('director');
+    setDrawerOpen(true);
+    applyDirectorStep(0, traj.steps);
+    if (autoPlay) {
+      setIsPlayingDirector(true);
     }
   };
 
@@ -227,8 +300,20 @@ export default function App() {
     activeTab === 'director'
       ? directorSteps[directorStepIdx]?.focusRect
       : activeTab === 'active_view'
-        ? [492, 304, 700, 696]
+        ? [505, 305, 705, 695]
         : selectedGlyph?.bbox1000 ?? selectedDamage?.bbox1000;
+
+  const glyphConditionLabel = (g: GlyphSlot): string => {
+    if (g.condition === 'half_abraded') {
+      return g.halfAbrasion === 'right_half'
+        ? `半字磨蚀 · 左留「弓」右磨平`
+        : `半字磨蚀 · 上留「艹」下磨平`;
+    }
+    if (g.condition === 'weathered_shallow') return `风化浅刻 · 残深 ${g.carveDepthMm.toFixed(2)}mm`;
+    if (g.condition === 'abraded_blank') return '重度磨平 · 凹深 0.00mm · 弃答 null';
+    if (g.condition === 'chipped_loss') return '石块崩落缺面 · 弃答 null';
+    return `清晰刻痕 · 凹深 ${g.carveDepthMm.toFixed(2)}mm`;
+  };
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0e1115] text-[#e6eaf0]">
@@ -249,9 +334,10 @@ export default function App() {
           {(
             [
               { id: 'inspect', label: '三维查验' },
+              { id: 'loop', label: '半字闭环' },
               { id: 'director', label: '有界循环' },
               { id: 'active_view', label: '主动视角' },
-              { id: 'benchmarks', label: '优化对比' },
+              { id: 'benchmarks', label: '调研与基准' },
             ] as { id: WorkspaceTab; label: string }[]
           ).map((item) => {
             const active = activeTab === item.id;
@@ -261,12 +347,12 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setActiveTab(item.id);
-                  if (item.id !== 'benchmarks') setDrawerOpen(true);
+                  if (item.id !== 'benchmarks' && item.id !== 'loop') setDrawerOpen(true);
                   if (item.id === 'active_view') {
-                    setSensorYawDeg(40);
+                    setSensorYawDeg(20);
                     setSensorPitchDeg(0);
                     setUseBackPanel(false);
-                    triggerCamera(38, -4, 3.15, 1.32);
+                    triggerCamera(22, -4, 3.2, 1.32);
                   }
                 }}
                 className={`relative py-4 transition-colors whitespace-nowrap shrink-0 ${
@@ -303,6 +389,29 @@ export default function App() {
                 handleChangeScenario(id);
                 setActiveTab('inspect');
               }}
+              onInspectSpecimen={handleInspectBenchmarkSpecimen}
+              onOpenLoop={() => {
+                handleChangeScenario('half_abraded_loop');
+                setActiveTab('loop');
+              }}
+            />
+          </div>
+        ) : activeTab === 'loop' ? (
+          <div className="w-full">
+            <HypothesisLoopPanel
+              field={field}
+              scenarioId={scenarioId}
+              onSwitchScenario={(id) => handleChangeScenario(id)}
+              onFocusGlyphIn3D={(glyph) => {
+                setSelectedGlyphId(glyph.id);
+                setSelectedDamageId(null);
+                setRenderMode('relief_local');
+                setProfilePresetId('half_abraded');
+                setActiveTab('inspect');
+                setDrawerOpen(true);
+                triggerCamera(glyph.col >= 2 ? -18 : 14, -6, 3.05, 1.02);
+              }}
+              onLaunchTrajectory={(traj) => handleLaunchTrajectory(traj, true)}
             />
           </div>
         ) : (
@@ -321,22 +430,20 @@ export default function App() {
                 selectedDamage={selectedDamage}
                 profileLine={activeProfileLine}
                 showFrustum={showFrustum}
-                showCoverFragment={showCoverFragment}
-                coverGhostMode={coverGhostMode}
                 cameraPreset={cameraPreset}
                 onSelectSurfacePoint={handleSelectSurfacePoint}
               />
 
-              {/* Minimal Top-Left Specimen Title (Clean unboxed metadata, no pills, no pulsing dots) */}
+              {/* Minimal Top-Left Specimen Title */}
               <div className="pointer-events-none absolute top-4 left-5 z-10 max-w-md">
                 <div className="text-sm font-semibold text-[#f1f5f9]">{field.scenario.name}</div>
                 <div className="mt-0.5 font-mono-tabular text-xs text-[#94a3b8]">
                   {field.scenario.meshFaces.toLocaleString()} 三角面 · 单位 {field.scenario.unitLabel} ·{' '}
-                  {sensorYawDeg === 0 ? '正射 0°' : `斜视 ${sensorYawDeg > 0 ? `+${sensorYawDeg}` : sensorYawDeg}°`}
+                  {sensorYawDeg === 0 ? '正射 0°' : `法向角 ${sensorYawDeg > 0 ? `+${sensorYawDeg}` : sensorYawDeg}°`}
                 </div>
               </div>
 
-              {/* Top-Right Compact Drawer Toggle Only (zero floating cards covering model) */}
+              {/* Top-Right Compact Drawer Toggle Only */}
               <div className="absolute top-4 right-4 z-10">
                 <button
                   type="button"
@@ -357,7 +464,7 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Unified Collapsible Bottom Control Dock (Zero backdrop-filter over WebGL!) */}
+              {/* Unified Collapsible Bottom Control Dock */}
               <div className="pointer-events-none absolute right-4 bottom-4 left-4 z-10 flex flex-col items-center">
                 <button
                   type="button"
@@ -389,40 +496,7 @@ export default function App() {
                         ))}
                       </div>
 
-                      {/* Visibility toggles */}
                       <div className="flex items-center gap-2 text-xs">
-                        {field.scenario.hasCoverFragment && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setShowCoverFragment((v) => !v)}
-                              className={`inline-flex items-center gap-1 border px-2.5 py-1 transition-colors whitespace-nowrap ${
-                                showCoverFragment
-                                  ? 'border-white/16 bg-[#1e2530] text-[#f1f5f9]'
-                                  : 'border-white/8 bg-transparent text-[#7b8796]'
-                              }`}
-                            >
-                              {showCoverFragment ? (
-                                <Eye className="h-3 w-3" />
-                              ) : (
-                                <EyeOff className="h-3 w-3" />
-                              )}
-                              <span>遮挡片</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setCoverGhostMode((v) => !v)}
-                              className={`inline-flex items-center gap-1 border px-2.5 py-1 transition-colors whitespace-nowrap ${
-                                coverGhostMode
-                                  ? 'border-[#d99b43]/50 bg-[#d99b43]/15 text-[#f1f5f9]'
-                                  : 'border-white/8 bg-transparent text-[#94a3b8]'
-                              }`}
-                            >
-                              <Layers className="h-3 w-3" />
-                              <span>半透对比</span>
-                            </button>
-                          </>
-                        )}
                         <button
                           type="button"
                           onClick={() => setShowFrustum((v) => !v)}
@@ -461,7 +535,7 @@ export default function App() {
                       <div className="flex items-center gap-4 text-[11px] text-[#94a3b8]">
                         <label className="flex items-center gap-2 whitespace-nowrap">
                           <Sun className="h-3.5 w-3.5 text-[#d99b43]" />
-                          <span>方位</span>
+                          <span>侧光方位</span>
                           <input
                             type="range"
                             min={-90}
@@ -497,14 +571,25 @@ export default function App() {
 
             {/* Docked Right-Hand Evidence & Agent Inspector */}
             {drawerOpen && (
-              <aside className="flex w-[390px] xl:w-[420px] shrink-0 flex-col border-l border-white/8 bg-[#13171d]">
+              <aside className="flex w-[390px] shrink-0 flex-col border-l border-white/8 bg-[#13171d] xl:w-[420px]">
                 {/* Scenario Selector Strip */}
                 <div className="border-b border-white/8 p-3.5">
-                  <div className="text-[11px] font-medium text-[#8b96a6]">测试标本场景</div>
-                  <div className="mt-2 grid grid-cols-3 gap-1 bg-[#0e1115] p-1 border border-white/8">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#8b96a6]">
+                    <span>真实减材残损标本</span>
+                    {activeBenchmarkSpec && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveBenchmarkSpec(null)}
+                        className="font-mono-tabular text-[#f2c376] hover:underline"
+                      >
+                        退出标定 {activeBenchmarkSpec.id}
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-1 border border-white/8 bg-[#0e1115] p-1">
                     {(Object.keys(STELE_SCENARIOS) as ScenarioId[]).map((id) => {
                       const sc = STELE_SCENARIOS[id];
-                      const active = scenarioId === id;
+                      const active = !activeBenchmarkSpec && scenarioId === id;
                       return (
                         <button
                           key={id}
@@ -534,6 +619,9 @@ export default function App() {
                       currentStepIdx={directorStepIdx}
                       isPlaying={isPlayingDirector}
                       engineVersion={engineVersion}
+                      activeTrajectoryId={activeTrajectoryId}
+                      trajectories={EXEMPLAR_TRAJECTORIES}
+                      onSelectTrajectory={(traj) => handleLaunchTrajectory(traj, false)}
                       onChangeEngineVersion={(v) => {
                         setEngineVersion(v);
                         setIsPlayingDirector(false);
@@ -571,11 +659,10 @@ export default function App() {
                         setUseBackPanel(false);
                         setSensorYawDeg(yaw);
                         setSensorPitchDeg(pitch);
-                        triggerCamera(yaw, pitch === 0 ? -4 : pitch, 3.1, 1.32);
+                        triggerCamera(yaw, pitch === 0 ? -4 : pitch, 3.15, 1.32);
                       }}
                     />
                   ) : (
-                    /* Default Tab: 3D Inspection & Sensor Evidence Ledger */
                     <div className="flex flex-col gap-5 p-4">
                       {/* Live 2D Resampled Sensor Viewport */}
                       <div className="grid grid-cols-2 gap-3">
@@ -595,37 +682,41 @@ export default function App() {
                           subtitle={`${renderMode}`}
                         />
 
-                        {/* Zoomed Slot / Damage Crop */}
+                        {/* Zoomed High-Sensitivity Local Resampling Crop */}
                         <SensorPreview2D
                           field={field}
                           mode={
-                            selectedDamage?.kind === 'missing_surface'
+                            selectedDamage?.kind === 'missing_surface' ||
+                            selectedGlyph?.condition === 'chipped_loss'
                               ? 'validity'
-                              : selectedGlyph?.occludedByCover && sensorYawDeg === 0
-                                ? 'height_layered'
-                                : 'relief_local'
+                              : 'relief_local'
                           }
-                          yawDeg={selectedGlyph?.occludedByCover ? (sensorYawDeg === 0 ? 40 : sensorYawDeg) : sensorYawDeg}
+                          yawDeg={sensorYawDeg}
                           pitchDeg={sensorPitchDeg}
                           azimuthDeg={azimuthDeg}
                           elevationDeg={elevationDeg}
                           rect1000={
                             selectedGlyph?.bbox1000 ??
-                            selectedDamage?.bbox1000 ?? [492, 304, 700, 696]
+                            selectedDamage?.bbox1000 ?? [505, 305, 705, 695]
                           }
-                          maskCoverToGrey={Boolean(selectedGlyph?.occludedByCover)}
+                          localContrastBoost={
+                            selectedGlyph?.condition === 'weathered_shallow' ||
+                            selectedGlyph?.condition === 'abraded_blank'
+                          }
                           useBackPanel={useBackPanel}
                           title={
                             selectedGlyph
-                              ? `局部重采样 · ${selectedGlyph.id}`
+                              ? `局部去趋势 · ${selectedGlyph.id}`
                               : selectedDamage
-                                ? `损伤特写 · ${selectedDamage.id}`
-                                : '遮挡区斜视 (+40°)'
+                                ? `残损特写 · ${selectedDamage.id}`
+                                : '风化区局部凹凸'
                           }
                           subtitle={
-                            selectedGlyph?.occludedByCover
-                              ? `绕拍 +40° 掩码`
-                              : '高密原面采样'
+                            selectedGlyph?.condition === 'weathered_shallow'
+                              ? '亚毫米浅刻增强'
+                              : selectedGlyph?.condition === 'chipped_loss'
+                                ? 'validity 缺面验证'
+                                : '原面高密采样'
                           }
                         />
                       </div>
@@ -633,7 +724,7 @@ export default function App() {
                       {/* Selected Glyph or Damage Provenance Metadata */}
                       {selectedGlyph && (
                         <div className="border border-white/10 bg-[#181d25] p-3 text-xs">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <div className="flex items-baseline gap-2">
                               <span className="font-glyph text-xl font-bold text-[#f8fafc]">
                                 {selectedGlyph.trueChar ?? '□'}
@@ -643,11 +734,7 @@ export default function App() {
                               </span>
                             </div>
                             <span className="text-[11px] text-[#94a3b8]">
-                              {selectedGlyph.occludedByCover
-                                ? selectedGlyph.trueChar
-                                  ? '曲面斜视绕拍恢复'
-                                  : '反事实物理擦除 · 弃答 null'
-                                : '正射原生命中'}
+                              {glyphConditionLabel(selectedGlyph)}
                             </span>
                           </div>
                           <div className="mt-2 grid grid-cols-2 gap-y-1 font-mono-tabular text-[11px] text-[#94a3b8]">
@@ -660,6 +747,15 @@ export default function App() {
                               重心: ({selectedGlyph.barycentric[0]}, {selectedGlyph.barycentric[1]})
                             </span>
                           </div>
+                          {selectedGlyph.condition === 'half_abraded' && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('loop')}
+                              className="mt-2.5 w-full border border-[#d99b43]/50 bg-[#d99b43]/15 py-1.5 text-center text-[11px] font-medium text-[#f2c376] transition-colors hover:bg-[#d99b43]/25"
+                            >
+                              打开「检索 → 回碑 3D 物理反证」闭环验证此半残字位
+                            </button>
+                          )}
                         </div>
                       )}
 
@@ -686,7 +782,7 @@ export default function App() {
                             碑文字位账本（竖排右起 · 点击聚焦）
                           </span>
                           <span className="font-mono-tabular text-[11px] text-[#8b96a6]">
-                            {field.glyphs.filter((g) => g.trueChar).length}/16 有刻痕
+                            {field.glyphs.filter((g) => g.trueChar).length}/16 存刻痕
                           </span>
                         </div>
                         <div className="mt-2 grid grid-cols-4 gap-1.5">
@@ -694,6 +790,16 @@ export default function App() {
                             [3, 2, 1, 0].map((col) => {
                               const g = field.glyphs.find((x) => x.col === col && x.row === row)!;
                               const isSel = selectedGlyphId === g.id;
+                              const subTag =
+                                g.condition === 'half_abraded'
+                                  ? '半残'
+                                  : g.condition === 'weathered_shallow'
+                                    ? '浅刻'
+                                    : g.condition === 'abraded_blank'
+                                      ? '磨平'
+                                      : g.condition === 'chipped_loss'
+                                        ? '掉块'
+                                        : g.id.slice(-2);
                               return (
                                 <button
                                   key={g.id}
@@ -701,27 +807,41 @@ export default function App() {
                                   onClick={() => {
                                     setSelectedGlyphId(g.id);
                                     setSelectedDamageId(null);
-                                    if (g.occludedByCover) {
-                                      setSensorYawDeg(40);
-                                      triggerCamera(38, -4, 3.05, 1.32);
+                                    if (g.condition === 'chipped_loss') {
+                                      setRenderMode('validity');
+                                      setProfilePresetId('void');
+                                      triggerCamera(14, -10, 3.15, 1.0);
+                                    } else if (g.condition === 'half_abraded') {
+                                      setRenderMode('relief_local');
+                                      setProfilePresetId('half_abraded');
+                                      triggerCamera(g.col >= 2 ? -18 : 14, -6, 3.05, 1.02);
+                                    } else if (
+                                      g.condition === 'weathered_shallow' ||
+                                      g.condition === 'abraded_blank'
+                                    ) {
+                                      setRenderMode('relief_local');
+                                      setProfilePresetId('weathered');
+                                      triggerCamera(18, -4, 3.1, 1.32);
                                     } else {
                                       setSensorYawDeg(0);
-                                      triggerCamera(0, -4, 3.3, 1.32);
+                                      triggerCamera(0, -4, 3.35, 1.32);
                                     }
                                   }}
                                   className={`flex flex-col items-center justify-center border py-2 transition-colors ${
                                     isSel
                                       ? 'border-[#d99b43] bg-[#d99b43]/15 text-[#f8fafc]'
-                                      : g.occludedByCover
-                                        ? 'border-[#e89b33]/40 bg-[#1a1f28] text-[#f1f5f9] hover:border-[#e89b33]'
-                                        : 'border-white/8 bg-[#181d25] text-[#cbd5e1] hover:border-white/20'
+                                      : g.condition === 'chipped_loss'
+                                        ? 'border-[#e62c96]/40 bg-[#1a1f28] text-[#f1f5f9] hover:border-[#e62c96]'
+                                        : g.condition !== 'clear'
+                                          ? 'border-[#5aa7e8]/35 bg-[#1a1f28] text-[#f1f5f9] hover:border-[#5aa7e8]'
+                                          : 'border-white/8 bg-[#181d25] text-[#cbd5e1] hover:border-white/20'
                                   }`}
                                 >
                                   <span className="font-glyph text-lg leading-none">
                                     {g.trueChar ?? '□'}
                                   </span>
                                   <span className="mt-1 font-mono-tabular text-[10px] text-[#8b96a6]">
-                                    {g.occludedByCover ? (g.trueChar ? '+40°' : '擦除') : g.id.slice(-2)}
+                                    {subTag}
                                   </span>
                                 </button>
                               );
@@ -730,12 +850,12 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Independent Geometric Damage Channels */}
+                      {/* Independent Geometric Subtractive Damage Channels */}
                       {field.damages.length > 0 && (
                         <div className="border-t border-white/8 pt-3">
                           <div className="flex items-baseline justify-between text-xs">
-                            <span className="font-semibold text-[#e6eaf0]">独立几何损伤通道</span>
-                            <span className="text-[11px] text-[#8b96a6]">不与 OCR 混淆</span>
+                            <span className="font-semibold text-[#e6eaf0]">独立减材残损几何通道</span>
+                            <span className="text-[11px] text-[#8b96a6]">缺面 · 裂纹 · 剥落分离</span>
                           </div>
                           <div className="mt-2 flex flex-col gap-1.5">
                             {field.damages.map((d) => {

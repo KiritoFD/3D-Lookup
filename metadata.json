@@ -1,5 +1,6 @@
 {
   "name": "Stele3D 3D-Lookup Agent Showcase",
-  "description": "Interactive 3D epigraphy lookup agent showcase featuring bounded acquisition, coarse-to-fine active viewpoint selection, curved-surface de-occlusion, and multi-channel geometric damage inspection.",
-  "requestFramePermissions": []
+  "description": "Interactive 3D epigraphy lookup agent showcase featuring bounded acquisition, subtractive damage verification, half-abraded glyph Read-Retrieve-Verify loop with Gemini Search grounding, and 3D epigraphy research survey.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
