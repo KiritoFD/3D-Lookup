@@ -10,7 +10,7 @@ from scripts.benchmark_relief_ambiguity import fixture
 from scripts.benchmark_source_provenance import write_fixture
 from stele3d.agent import Survey
 from stele3d.geometry import Camera, Mesh
-from stele3d.hypothesis_evidence import camera_digest, crop_pixels, relief_evidence_id
+from stele3d.hypothesis_evidence import ReliefTemplates, camera_digest, crop_pixels, relief_evidence_id
 from stele3d.report import public_report
 from test_stele3d import cfg, close
 
@@ -185,6 +185,12 @@ class HypothesisEvidenceTest(unittest.TestCase):
             rows.extend([dict(common,candidate_text="木",mask=np.abs(xyz[...,1])<.13),
                          dict(common,candidate_text="未",mask=np.abs(xyz[...,0])<.13)])
         self.assertNotEqual(planned[0][0],planned[1][0])
+        # Solid numerical comparison cannot change threshold per candidate or zoom.
+        for row_no in (1,2):
+            altered = [dict(r) for r in rows]
+            altered[row_no]["threshold_mm"] += .01
+            with self.assertRaisesRegex(ValueError,"INCONSISTENT_GLYPH_THRESHOLD"):
+                ReliefTemplates(altered)
 
         def replay(tag, spec, extra=False):
             s = self.create(root=self.p/tag,templates=rows)
@@ -215,6 +221,7 @@ class HypothesisEvidenceTest(unittest.TestCase):
                 self.assertEqual(result["status"],"host_scored_diagnostic")
                 self.assertEqual(result["diagnostic_metrics"]["verdict"],verdict)
                 self.assertFalse(result["repair_authorized"])
+                self.assertEqual(result["evidence"]["threshold_mm"],.045)
         self.assertNotEqual(v_a["id"],v_a2["id"])
         self.assertEqual([e["result"] for e in ev_a],[e["result"] for e in ev_a2])
         self.assertEqual([e["result"] for e in ev_a],[e["result"] for e in ev_light])

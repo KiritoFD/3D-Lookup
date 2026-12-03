@@ -21,6 +21,7 @@ class ReliefTemplates:
     def __init__(self, rows=()):
         self._rows = {}
         self.receipts = []
+        thresholds = {}
         for entry in rows:
             row = dict(entry)
             selector = row.get("view_evidence_id")
@@ -42,6 +43,12 @@ class ReliefTemplates:
                 raise ValueError("INVALID_RELIEF_TEMPLATE")
             row = {**row, "crop_xyxy": list(box), "threshold_mm": float(row["threshold_mm"]),
                    "template_sha256": sha256(mask.tobytes()).hexdigest()}
+            # All candidate/view rows for one glyph in a replay hold the
+            # physical threshold fixed. Sensitivity sweeps are new runs.
+            scope = (row["mesh_sha256"], row["glyph_id"])
+            floor = thresholds.setdefault(scope, row["threshold_mm"])
+            if floor != row["threshold_mm"]:
+                raise ValueError("INCONSISTENT_GLYPH_THRESHOLD")
             self._rows[key] = row, mask.copy()
             self.receipts.append(row)
 
@@ -155,7 +162,8 @@ def score_evidence(survey, glyph, view, candidate):
                             "retained_sampled_carved_mm2":result["observable_carved_pixels"]*cell_mm2,
                             "depitted_sampled_mm2":result["depitted_pixels"]*cell_mm2},
                         "template_sha256":template["template_sha256"],"template_reference":template["reference"],
-                        "threshold_unit":"mm","calibrated_physical_damage":False}}
+                        "threshold_mm":template["threshold_mm"],"threshold_unit":"mm",
+                        "calibrated_physical_damage":False}}
 
 
 def public_glyph(glyph):

@@ -203,9 +203,16 @@ def verify_candidate_glyph(
         raise ValueError(f"candidate_mask shape {cand.shape} != local_relief shape {carved.shape}")
 
     carved_count = int(carved.sum())
-    if carved_count < MIN_CARVED_PIXELS or zones["observable_fraction"] < 0.16:
+    insufficient = []
+    if carved_count < MIN_CARVED_PIXELS:
+        insufficient.append("insufficient_thresholded_residue")
+    if zones["observable_fraction"] < 0.16:
+        insufficient.append("insufficient_observable_area")
+    if insufficient:
         return {
             "verdict": "inconclusive_over_abraded",
+            "verdict_reasons": insufficient,
+            "support_counts": None,
             "composite_score": 0.0,
             "residue_recall": 0.0,
             "stroke_precision_on_intact": 0.0,
@@ -249,9 +256,12 @@ def verify_candidate_glyph(
                 if cand_obs_count == 0:
                     continue
 
-                residue_recall = float((carved & shifted_tol).sum() / carved_count)
-                stroke_precision = float((cand_obs & carved_tol).sum() / cand_obs_count)
-                intact_conflict = float((cand_obs & smooth_strict).sum() / cand_obs_count)
+                explained = int((carved & shifted_tol).sum())
+                matched = int((cand_obs & carved_tol).sum())
+                contradicted = int((cand_obs & smooth_strict).sum())
+                residue_recall = explained / carved_count
+                stroke_precision = matched / cand_obs_count
+                intact_conflict = contradicted / cand_obs_count
                 abraded_frac = float((shifted & abraded).sum() / cand_total)
                 ridge_align = _ridge_orientation_alignment(local_relief, shifted, cand_obs & carved_tol)
 
@@ -271,11 +281,20 @@ def verify_candidate_glyph(
                         "abraded_fraction": round(abraded_frac, 4),
                         "best_shift_px": [int(dx), int(dy)],
                         "best_scale": float(sc),
+                        "support_counts": {
+                            "slot_explained_residue": explained,
+                            "slot_unexplained_residue": carved_count - explained,
+                            "candidate_observed": cand_obs_count,
+                            "candidate_near_thresholded_relief": matched,
+                            "candidate_over_smooth": contradicted,
+                        },
                     }
 
     if best is None:
         return {
             "verdict": "rejected_intact_conflict",
+            "verdict_reasons": ["no_observable_candidate_alignment"],
+            "support_counts": None,
             "composite_score": -1.0,
             "residue_recall": 0.0,
             "stroke_precision_on_intact": 0.0,
@@ -293,18 +312,28 @@ def verify_candidate_glyph(
             "note": "Candidate has no observable stroke overlap.",
         }
 
-    if best["intact_stone_conflict"] > 0.32 or best["residue_recall"] < 0.44:
-        verdict = "rejected_intact_conflict"
-        note = "Falsified by undamaged smooth stone or unexplained surviving 3D strokes."
+    reasons = []
+    if best["intact_stone_conflict"] > 0.32:
+        reasons.append("candidate_over_smooth")
+    if best["residue_recall"] < 0.44:
+        reasons.append("low_explained_slot_residue")
+    if reasons:
+        verdict = "rejected_intact_conflict"  # retained for historical compatibility
+        note = ("Candidate overlaps apparent smooth surface in this assay."
+                if "candidate_over_smooth" in reasons else
+                "Unexplained full-slot residue; not evidence of smooth-surface contradiction.")
     elif best["residue_recall"] >= 0.62 and best["intact_stone_conflict"] <= 0.24:
         verdict = "supported_partial_residue"
+        reasons = ["partial_residue_supported"]
         note = "Consistent with surviving 3D carved residue and groove orientation; abraded/guard zones remain unpenalized."
     else:
         verdict = "weak_partial_match"
+        reasons = ["intermediate_match"]
         note = "Partial geometric overlap; inspect margin against runner-up before committing."
 
     return {
         "verdict": verdict,
+        "verdict_reasons": reasons,
         **best,
         "observable_carved_pixels": carved_count,
         "observable_fraction": round(zones["observable_fraction"], 4),
@@ -316,17 +345,23 @@ def verify_candidate_glyph(
     }
 
 
+def _has_smooth_conflict(result):
+    return (result.get("verdict") == "rejected_intact_conflict"
+            and "candidate_over_smooth" in result.get("verdict_reasons", [])
+            and result.get("intact_stone_conflict", 0.) > .32)
+
+
 def plan_next_loop_action(
     ranked_results: list[dict],
-    aligned_masks: dict[str, np.ndarray],
-    zones: dict,
+    aligned_masks: dict[str, np.ndarray] | None = None,
+    zones: dict | None = None,
     margin_threshold: float = 0.14,
     fragment_context: dict | None = None,
 ) -> dict:
     """4-branch adaptive multi-round decision gate for the Read-Retrieve-Verify loop.
 
-    Branch C escalates single-slot physical falsification into full passage-level source
-    re-attribution instead of patching only a single character.
+    A smooth-surface diagnostic may suggest passage review, never source invalidation.
+    Unexplained residue and no-overlap are abstentions, not physical contradictions.
     """
     if not ranked_results:
         return {"action": "abstain_over_abraded", "reason": "No candidates evaluated."}
@@ -343,40 +378,22 @@ def plan_next_loop_action(
         }
 
     if top1["verdict"] == "rejected_intact_conflict":
-        ctx = fragment_context or {}
-        return {
-            "action": "reattribute_passage_source",
-            "margin": 0.0,
-            "rejected_candidate": top1.get("candidate_text"),
-            "negative_constraint": "intact_smooth_stone_contradicts_current_passage_attribution",
-            "passage_reattribution": {
-                "scope": "full_passage_attribution",
-                "invalidate_current_source": True,
-                "failed_slot_id": ctx.get("failed_slot_id", "target_slot"),
-                "rejected_char": top1.get("candidate_text"),
-                "observed_fragment_template": ctx.get("observed_fragment_template", ""),
-                "soft_anchor_slot_ids": ctx.get("soft_anchor_slot_ids", []),
-                "recheck_axes": [
-                    "different_source_text",
-                    "alternate_edition_recension",
-                    "anchor_misread_correction",
-                ],
-            },
-            "reason": (
-                "Undamaged smooth stone falsified candidate; refuse local single-character patching. "
-                "Invalidate current passage source attribution and re-evaluate the entire fragment across "
-                "competing texts, editions, and soft-anchor corrections with full-fragment 3D back-testing."
-            ),
-        }
+        if not _has_smooth_conflict(top1):
+            return {"action": "abstain_candidate_conflict_unproven", "margin": 0.0,
+                    "reason": "Legacy rejection alone does not demonstrate a smooth-surface conflict."}
+        return {"action": "review_candidate_smooth_conflict", "margin": 0.0,
+                "candidate": top1.get("candidate_text"),
+                "invalidate_current_source": False,
+                "reason": "Local diagnostic conflict is a review cue, not a source-attribution decision."}
 
     margin = round(float(top1["composite_score"] - (top2["composite_score"] if top2 else 0.0)), 4)
 
     if top2 is not None and margin < margin_threshold:
-        m1 = aligned_masks.get(top1.get("candidate_text", ""))
-        m2 = aligned_masks.get(top2.get("candidate_text", ""))
+        m1 = (aligned_masks or {}).get(top1.get("candidate_text", ""))
+        m2 = (aligned_masks or {}).get(top2.get("candidate_text", ""))
         discriminating_bbox = None
         recommended_azimuth = 42.0
-        if m1 is not None and m2 is not None:
+        if m1 is not None and m2 is not None and zones is not None:
             diff = (m1 ^ m2) & zones["observable"]
             ys, xs = np.nonzero(diff)
             if len(xs) >= 6:
@@ -403,6 +420,10 @@ def plan_next_loop_action(
             "recommended_light": {"azimuth_deg": recommended_azimuth, "elevation_deg": 14.0},
             "reason": f"Top-2 geometric margin {margin:.3f} < {margin_threshold:.2f}; schedule Round-2 orthogonal grazing-light resample on discriminating stroke ROI.",
         }
+
+    if top1["verdict"] != "supported_partial_residue":
+        return {"action": "abstain_weak_match", "margin": margin,
+                "reason": "No candidate reaches the diagnostic support threshold."}
 
     return {
         "action": "commit_supported_hypothesis",
@@ -435,18 +456,18 @@ def verify_passage_attribution(
         evaluated += 1
         if verdict == "supported_partial_residue":
             confirmed += 1
-        elif verdict == "rejected_intact_conflict":
+        elif _has_smooth_conflict(res):
             falsified += 1
         if not is_target:
             surrounding_scores.append(float(res.get("composite_score", 0.0)))
 
     target_score = float(target_res.get("composite_score", 0.0)) if target_res else 0.0
     agreement = confirmed / evaluated if evaluated > 0 else 0.0
-    falsified_frac = falsified / evaluated if evaluated > 0 else 1.0
+    falsified_frac = falsified / evaluated if evaluated > 0 else 0.0
     surrounding_avg = float(sum(surrounding_scores) / len(surrounding_scores)) if surrounding_scores else target_score
     passage_score = max(0.0, min(1.0, 0.45 * target_score + 0.55 * surrounding_avg - 0.65 * falsified_frac))
 
-    if (target_res and target_res.get("verdict") == "rejected_intact_conflict") or falsified_frac > 0.25 or agreement < 0.60:
+    if (target_res and _has_smooth_conflict(target_res)) or falsified_frac > 0.25:
         verdict = "passage_falsified"
     elif target_res and target_res.get("verdict") == "supported_partial_residue" and agreement >= 0.80 and falsified == 0:
         verdict = "passage_confirmed"

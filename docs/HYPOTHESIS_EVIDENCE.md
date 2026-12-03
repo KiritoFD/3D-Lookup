@@ -13,13 +13,15 @@
 ## 受控评测接口
 
 `Survey(..., hypothesis_templates=rows)` 是宿主 Python 接口，非模型工具参数。
-每行通过 `glyph_id`、`view_id`、`candidate_text` 定位，并提供
+每行通过 `glyph_id`、`view_evidence_id`（或旧 `view_id`）、
+`candidate_text` 定位，并提供
 `mesh_sha256`、`view_raw_sha256`、`glyph_faces_sha256`、
 `camera_sha256`（用 `camera_digest(view)`）、
 `crop_xyxy`（用 `crop_pixels`）、布尔模板 `mask`、深度阈值
 `threshold_mm` 和模板来源说明 `reference`。模板必须来自独立资料或
 受控合成真值，不得从待评分深度图反推。创建 Survey 时保存模板收据于运行
-合同，恢复时不能更换。CLI 默认不提供模板；不新增自动轮询、检索调用或
+合同，恢复时不能更换。同一网格、字位的各候选及视图必须共享
+`threshold_mm`；敏感性分析另开运行。CLI 默认不提供模板；不新增自动轮询、检索调用或
 bounded director 阶段。待有可审计的真实模板后，再开放自动排程。
 
 复核先要求送达正面 `relief_local`，且相机完整覆盖字位。完整 crop 的
@@ -45,3 +47,14 @@ bounded director 阶段。待有可审计的真实模板后，再开放自动排
 无重叠视图、未送达凹深图、原网格无命中、标记补面、未配置模板及绑定不符
 等情况均不产生几何结论。证据字节变化触发校验错误。原 mesh 和
 `observed_text` 保持不变。这是合成回放，不是实碑识字评测。
+
+
+## 未解释残痕不等于笔画矛盾
+
+保留旧 `verdict` 枚举以兼容历史记录。新收据按实际评分分支给出
+`verdict_reasons` 和 `support_counts`：全槽已解释及未解释残痕点数，
+候选可见点数、靠近阈上凹深的点数、以及落入数值平坦区的点数。无可评分
+对齐时这些对齐点数为 null，不把占位数值当作反证。相同字槽及候选必须用
+同阈值，不能让主体候选或某个缩放使用更有利的阈值。Python 旧规划助手
+不再把一个拒绝枚举当作撤销文献来源的权限；显式平坦区冲突也只建议复核。
+见[反例与复现](RELIEF_RESIDUE_ATTRIBUTION.md)。

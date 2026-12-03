@@ -1,0 +1,248 @@
+{
+  "scope": "analytic thresholded depth, not real scan evidence or OCR",
+  "local_candidate_bytes_unchanged": true,
+  "runs": {
+    "base": {
+      "threshold_mm": 0.15,
+      "candidates": {
+        "a": {
+          "verdict": "supported_partial_residue",
+          "verdict_reasons": [
+            "partial_residue_supported"
+          ],
+          "composite_score": 1.0,
+          "residue_recall": 1.0,
+          "stroke_precision_on_intact": 1.0,
+          "intact_stone_conflict": 0.0,
+          "ridge_alignment": 1.0,
+          "abraded_fraction": 0.0,
+          "best_shift_px": [
+            0,
+            0
+          ],
+          "best_scale": 1.0,
+          "support_counts": {
+            "slot_explained_residue": 64,
+            "slot_unexplained_residue": 0,
+            "candidate_observed": 64,
+            "candidate_near_thresholded_relief": 64,
+            "candidate_over_smooth": 0
+          },
+          "observable_carved_pixels": 64,
+          "observable_fraction": 1.0,
+          "depitted_pixels": 0,
+          "guard_rim_pixels": 0,
+          "adaptive_threshold": 0.15,
+          "engine_version": "v3",
+          "note": "Consistent with surviving 3D carved residue and groove orientation; abraded/guard zones remain unpenalized.",
+          "legacy_assist_action": "commit_supported_hypothesis"
+        },
+        "b": {
+          "verdict": "rejected_intact_conflict",
+          "verdict_reasons": [
+            "candidate_over_smooth",
+            "low_explained_slot_residue"
+          ],
+          "composite_score": -0.88,
+          "residue_recall": 0.0,
+          "stroke_precision_on_intact": 0.0,
+          "intact_stone_conflict": 1.0,
+          "ridge_alignment": 0.0,
+          "abraded_fraction": 0.0,
+          "best_shift_px": [
+            -1,
+            -1
+          ],
+          "best_scale": 1.0,
+          "support_counts": {
+            "slot_explained_residue": 0,
+            "slot_unexplained_residue": 64,
+            "candidate_observed": 64,
+            "candidate_near_thresholded_relief": 0,
+            "candidate_over_smooth": 64
+          },
+          "observable_carved_pixels": 64,
+          "observable_fraction": 1.0,
+          "depitted_pixels": 0,
+          "guard_rim_pixels": 0,
+          "adaptive_threshold": 0.15,
+          "engine_version": "v3",
+          "note": "Candidate overlaps apparent smooth surface in this assay.",
+          "legacy_assist_action": "review_candidate_smooth_conflict"
+        }
+      },
+      "separate_difference_probe": {
+        "status": "analytic_difference_readout",
+        "a_only_hits_fraction": 1.0,
+        "b_only_hits_fraction": 0.0,
+        "contrast_a_minus_b": 1.0,
+        "difference_observed": 128,
+        "difference_expected": 128,
+        "residue_outside_both": 0
+      }
+    },
+    "extra_patch": {
+      "threshold_mm": 0.15,
+      "candidates": {
+        "a": {
+          "verdict": "rejected_intact_conflict",
+          "verdict_reasons": [
+            "low_explained_slot_residue"
+          ],
+          "composite_score": 0.6933,
+          "residue_recall": 0.3333,
+          "stroke_precision_on_intact": 1.0,
+          "intact_stone_conflict": 0.0,
+          "ridge_alignment": 1.0,
+          "abraded_fraction": 0.0,
+          "best_shift_px": [
+            0,
+            0
+          ],
+          "best_scale": 1.0,
+          "support_counts": {
+            "slot_explained_residue": 64,
+            "slot_unexplained_residue": 128,
+            "candidate_observed": 64,
+            "candidate_near_thresholded_relief": 64,
+            "candidate_over_smooth": 0
+          },
+          "observable_carved_pixels": 192,
+          "observable_fraction": 1.0,
+          "depitted_pixels": 0,
+          "guard_rim_pixels": 0,
+          "adaptive_threshold": 0.15,
+          "engine_version": "v3",
+          "note": "Unexplained full-slot residue; not evidence of smooth-surface contradiction.",
+          "legacy_assist_action": "abstain_candidate_conflict_unproven"
+        },
+        "b": {
+          "verdict": "rejected_intact_conflict",
+          "verdict_reasons": [
+            "candidate_over_smooth",
+            "low_explained_slot_residue"
+          ],
+          "composite_score": -0.88,
+          "residue_recall": 0.0,
+          "stroke_precision_on_intact": 0.0,
+          "intact_stone_conflict": 1.0,
+          "ridge_alignment": 0.0,
+          "abraded_fraction": 0.0,
+          "best_shift_px": [
+            -1,
+            -1
+          ],
+          "best_scale": 1.0,
+          "support_counts": {
+            "slot_explained_residue": 0,
+            "slot_unexplained_residue": 192,
+            "candidate_observed": 64,
+            "candidate_near_thresholded_relief": 0,
+            "candidate_over_smooth": 64
+          },
+          "observable_carved_pixels": 192,
+          "observable_fraction": 1.0,
+          "depitted_pixels": 0,
+          "guard_rim_pixels": 0,
+          "adaptive_threshold": 0.15,
+          "engine_version": "v3",
+          "note": "Candidate overlaps apparent smooth surface in this assay.",
+          "legacy_assist_action": "review_candidate_smooth_conflict"
+        }
+      },
+      "separate_difference_probe": {
+        "status": "analytic_difference_readout",
+        "a_only_hits_fraction": 1.0,
+        "b_only_hits_fraction": 0.0,
+        "contrast_a_minus_b": 1.0,
+        "difference_observed": 128,
+        "difference_expected": 128,
+        "residue_outside_both": 128
+      }
+    },
+    "threshold_sweep": {
+      "threshold_mm": 0.2,
+      "candidates": {
+        "a": {
+          "verdict": "supported_partial_residue",
+          "verdict_reasons": [
+            "partial_residue_supported"
+          ],
+          "composite_score": 1.0,
+          "residue_recall": 1.0,
+          "stroke_precision_on_intact": 1.0,
+          "intact_stone_conflict": 0.0,
+          "ridge_alignment": 1.0,
+          "abraded_fraction": 0.0,
+          "best_shift_px": [
+            0,
+            0
+          ],
+          "best_scale": 1.0,
+          "support_counts": {
+            "slot_explained_residue": 64,
+            "slot_unexplained_residue": 0,
+            "candidate_observed": 64,
+            "candidate_near_thresholded_relief": 64,
+            "candidate_over_smooth": 0
+          },
+          "observable_carved_pixels": 64,
+          "observable_fraction": 1.0,
+          "depitted_pixels": 0,
+          "guard_rim_pixels": 0,
+          "adaptive_threshold": 0.2,
+          "engine_version": "v3",
+          "note": "Consistent with surviving 3D carved residue and groove orientation; abraded/guard zones remain unpenalized.",
+          "legacy_assist_action": "commit_supported_hypothesis"
+        },
+        "b": {
+          "verdict": "rejected_intact_conflict",
+          "verdict_reasons": [
+            "candidate_over_smooth",
+            "low_explained_slot_residue"
+          ],
+          "composite_score": -0.88,
+          "residue_recall": 0.0,
+          "stroke_precision_on_intact": 0.0,
+          "intact_stone_conflict": 1.0,
+          "ridge_alignment": 0.0,
+          "abraded_fraction": 0.0,
+          "best_shift_px": [
+            -1,
+            -1
+          ],
+          "best_scale": 1.0,
+          "support_counts": {
+            "slot_explained_residue": 0,
+            "slot_unexplained_residue": 64,
+            "candidate_observed": 64,
+            "candidate_near_thresholded_relief": 0,
+            "candidate_over_smooth": 64
+          },
+          "observable_carved_pixels": 64,
+          "observable_fraction": 1.0,
+          "depitted_pixels": 0,
+          "guard_rim_pixels": 0,
+          "adaptive_threshold": 0.2,
+          "engine_version": "v3",
+          "note": "Candidate overlaps apparent smooth surface in this assay.",
+          "legacy_assist_action": "review_candidate_smooth_conflict"
+        }
+      },
+      "separate_difference_probe": {
+        "status": "analytic_difference_readout",
+        "a_only_hits_fraction": 1.0,
+        "b_only_hits_fraction": 0.0,
+        "contrast_a_minus_b": 1.0,
+        "difference_observed": 128,
+        "difference_expected": 128,
+        "residue_outside_both": 0
+      }
+    }
+  },
+  "missing_difference_control": {
+    "status": "incomplete_difference_support",
+    "difference_observed": 96,
+    "difference_expected": 128
+  }
+}
