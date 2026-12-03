@@ -5,8 +5,8 @@ import json
 import numpy as np
 
 from .engine import inside
-from .geometry import Camera, local_relief, sha_file, surface_base
-from .hypothesis_verify import verify_candidate_glyph
+from .geometry import Camera, local_relief, local_relief_window_px, sha_file, surface_base
+from .hypothesis_verify import MIN_CARVED_PIXELS, verify_candidate_glyph
 
 
 class ReliefTemplates:
@@ -128,11 +128,16 @@ def score_evidence(survey, glyph, view, candidate):
 
     # A new fit on just the eligible native crop avoids tagged faces or
     # missing depths outside the crop influencing a fit made for display.
-    z_mm = z*(1000. if mesh.unit == "m" else 1.)
+    to_mm = 1000. if mesh.unit == "m" else 1.
+    z_mm = z*to_mm
+    pitch_mm = [float(p)*to_mm for p in Camera(**view["camera"]).pitch]
+    cell_mm2 = pitch_mm[0]*pitch_mm[1]
+    window_px = local_relief_window_px(z.shape)
     relief = np.maximum(0.,local_relief(z_mm,surface_base(z_mm)))
+    registration_px = tolerance_px = 1
     result = verify_candidate_glyph(relief,np.ones_like(mask),mask,
         abraded_mask=np.zeros_like(mask), stroke_threshold=template["threshold_mm"],
-        positive_depth=True,registration_radius=1,scales=(1.,),tolerance_px=1)
+        positive_depth=True,registration_radius=registration_px,scales=(1.,),tolerance_px=tolerance_px)
     return {"status":"host_scored_diagnostic","diagnostic_metrics":result,
             "evidence":{"view_evidence_id":relief_evidence_id(view),"mesh_sha256":mesh.hash,"view_raw_sha256":view["raw_sha256"],
                         "glyph_faces_sha256":glyph["face_mask_sha256"],"crop_xyxy":box,
@@ -140,6 +145,15 @@ def score_evidence(survey, glyph, view, candidate):
                         "delivered_relief_sha256":view["image_sha256"]["relief_local"],
                         "source_mesh_hit_samples":int(faces.size),"native_face_overlap_fraction":face_overlap,
                         "source_face_provenance":mesh.face_provenance["status"],
+                        "unique_source_faces_in_slot":int(np.unique(faces).size),
+                        "legacy_sampling":{"pitch_mm":pitch_mm,
+                            "closing_window_px":window_px,
+                            "closing_footprint_mm":[window_px*p for p in pitch_mm],
+                            "registration_max_mm_per_axis":[registration_px*p for p in pitch_mm],
+                            "match_tolerance_mm_per_axis":[tolerance_px*p for p in pitch_mm],
+                            "minimum_sampled_carved_mm2":MIN_CARVED_PIXELS*cell_mm2,
+                            "retained_sampled_carved_mm2":result["observable_carved_pixels"]*cell_mm2,
+                            "depitted_sampled_mm2":result["depitted_pixels"]*cell_mm2},
                         "template_sha256":template["template_sha256"],"template_reference":template["reference"],
                         "threshold_unit":"mm","calibrated_physical_damage":False}}
 

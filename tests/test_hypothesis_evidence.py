@@ -238,6 +238,17 @@ class HypothesisEvidenceTest(unittest.TestCase):
         self.assertEqual(events_high[0]["result"]["status"],"host_scored_diagnostic")
         self.assertEqual(events_high[0]["result"]["diagnostic_metrics"]["verdict"],
                          "inconclusive_over_abraded")
+        coarse = ev_a[0]["result"]["evidence"]
+        dense = events_high[0]["result"]["evidence"]
+        self.assertGreater(dense["source_mesh_hit_samples"],coarse["source_mesh_hit_samples"])
+        self.assertLessEqual(dense["unique_source_faces_in_slot"],dense["source_mesh_hit_samples"])
+        for ev in (coarse,dense):
+            contract = ev["legacy_sampling"]
+            self.assertEqual(contract["closing_window_px"],3)
+            self.assertAlmostEqual(contract["minimum_sampled_carved_mm2"],
+                                   28*np.prod(contract["pitch_mm"]))
+        self.assertAlmostEqual(coarse["legacy_sampling"]["minimum_sampled_carved_mm2"] /
+                               dense["legacy_sampling"]["minimum_sampled_carved_mm2"],2.56)
         corrupt = copy.deepcopy(v_a)
         corrupt["image_sha256"]["relief_local"] = "0"*64
         self.assertNotEqual(relief_evidence_id(corrupt),planned[0][0])

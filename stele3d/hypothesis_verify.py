@@ -19,6 +19,9 @@ import numpy as np
 from scipy.ndimage import binary_dilation, uniform_filter, zoom
 
 
+MIN_CARVED_PIXELS = 28
+
+
 def _depit_mask_3x3(raw_mask: np.ndarray) -> tuple[np.ndarray, int]:
     """Remove isolated 1-2px acid-rain pits while preserving continuous carved stroke ridges."""
     mask_f = raw_mask.astype(np.float32)
@@ -200,7 +203,7 @@ def verify_candidate_glyph(
         raise ValueError(f"candidate_mask shape {cand.shape} != local_relief shape {carved.shape}")
 
     carved_count = int(carved.sum())
-    if carved_count < 28 or zones["observable_fraction"] < 0.16:
+    if carved_count < MIN_CARVED_PIXELS or zones["observable_fraction"] < 0.16:
         return {
             "verdict": "inconclusive_over_abraded",
             "composite_score": 0.0,

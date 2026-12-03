@@ -321,6 +321,11 @@ def surface_base(z):
     return out
 
 
+def local_relief_window_px(shape):
+    """Odd full side of the legacy closing footprint in raster pixels."""
+    return max(3,min(17,(max(shape)//62)|1))
+
+
 def local_relief(z,base):
     """Local upper envelope after detrending; never fills missing pixels as evidence."""
     mask=np.isfinite(z)
@@ -331,7 +336,7 @@ def local_relief(z,base):
         # Original no-hit pixels are still NaN in the returned scalar field.
         nearest=distance_transform_edt(~mask,return_distances=False,return_indices=True)
         residual=residual[tuple(nearest)]
-    radius=max(3,min(17,(max(z.shape)//62)|1))
+    radius=local_relief_window_px(z.shape)
     upper=grey_closing(residual,size=(radius,radius),mode="nearest")
     upper=gaussian_filter(upper,sigma=max(1,radius/4),mode="nearest")
     rel=upper-residual
