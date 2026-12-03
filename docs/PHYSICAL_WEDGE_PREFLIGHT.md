@@ -60,3 +60,5 @@ python -m scripts.benchmark_w3dge_pair \
 
 出入数据和指标：[实验 JSON](experiments/w3dge_physical_pair.json)。只调用本地
 脚本动作，未调用 Flash 或其他模型。刻后和刻前均未识别为任何文字。
+
+主动选择下一张图前，先运行[等像素选视角预检](VIEW_SELECTION_PREFLIGHT.md)。

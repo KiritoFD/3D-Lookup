@@ -1,3 +1,4 @@
+import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ from scripts.benchmark_relief_ambiguity import fixture
 from scripts.benchmark_source_provenance import write_fixture
 from stele3d.agent import Survey
 from stele3d.geometry import Camera, Mesh
-from stele3d.hypothesis_evidence import camera_digest, crop_pixels
+from stele3d.hypothesis_evidence import camera_digest, crop_pixels, relief_evidence_id
 from stele3d.report import public_report
 from test_stele3d import cfg, close
 
@@ -156,6 +157,90 @@ class HypothesisEvidenceTest(unittest.TestCase):
         raw.write_bytes(raw.read_bytes()+b"changed")
         with self.assertRaisesRegex(ValueError,"DIGEST_MISMATCH"):
             s.dispatch("verify_hypothesis",self.request(g,ev["id"])["args"])
+
+    def test_equal_pixel_menu_binds_both_candidates_through_real_inspect(self):
+        a = dict(view_id="target", bbox_1000=[200,200,700,700], resolution=100,
+                 modes=["relief_local","raking_light"])
+        b = dict(a,bbox_1000=[300,300,800,800])
+        high = dict(a,resolution=160)
+        pilot = self.create(root=self.p/"menu-plan")
+        self.addCleanup(close,pilot)
+        glyph,_ = self.slot(pilot)
+        rows, planned = [], []
+        for j, spec in enumerate((a,b,high)):
+            view = pilot.engine.render(
+                f"preflight_{j}", "front", pilot.engine.locate(pilot.view("target"),spec["bbox_1000"])[0],
+                spec["resolution"], tuple(spec["modes"]))
+            selector = relief_evidence_id(view)
+            planned.append((selector,view))
+            box = crop_pixels(self.mesh,view,glyph["canonical_rect"])
+            x0,y0,x1,y1 = box
+            cam = Camera(**view["camera"])
+            y,x = np.mgrid[y0:y1,x0:x1]
+            xyz = cam.unproject((x+.5)/cam.width,(y+.5)/cam.height,np.zeros_like(x))
+            common = dict(glyph_id=glyph["id"],view_evidence_id=selector,mesh_sha256=self.mesh.hash,
+                          view_raw_sha256=view["raw_sha256"],glyph_faces_sha256=glyph["face_mask_sha256"],
+                          crop_xyxy=box,camera_sha256=camera_digest(view),threshold_mm=.045,
+                          reference="analytic groove and rotated foil")
+            rows.extend([dict(common,candidate_text="木",mask=np.abs(xyz[...,1])<.13),
+                         dict(common,candidate_text="未",mask=np.abs(xyz[...,0])<.13)])
+        self.assertNotEqual(planned[0][0],planned[1][0])
+
+        def replay(tag, spec, extra=False):
+            s = self.create(root=self.p/tag,templates=rows)
+            self.addCleanup(close,s)
+            glyph,_ = self.slot(s)
+            vid = "v0002" if extra else "v0001"
+            self.adapter.actions = ([action("recall",view_id="target")] if extra else []) + [
+                action("inspect",**spec),self.request(glyph,vid),
+                self.request(glyph,vid,candidate_text="未")]
+            s.run(len(self.adapter.actions))
+            events = s.ledger.trace()
+            self.assertEqual(events[-3]["result"]["view_id"],vid)
+            self.assertTrue(any(o["view_id"]==vid and o["mode"]=="relief_local"
+                                for o in events[-2]["observations"]))
+            return s.view(vid),events[-2:]
+
+        v_a, ev_a = replay("a",a)
+        v_a2, ev_a2 = replay("a-extra-turn",a,extra=True)
+        v_b, ev_b = replay("b",b)
+        light, ev_light = replay("a-relit",dict(a,azimuth_deg=180))
+        for (view,events),(selector,_) in zip(
+                [(v_a,ev_a),(v_a2,ev_a2),(v_b,ev_b),(light,ev_light)],
+                [planned[0],planned[0],planned[1],planned[0]]):
+            self.assertEqual(relief_evidence_id(view),selector)
+            self.assertEqual(sum(o["pixels"] for o in events[0]["observations"]),20000)
+            for event,verdict in zip(events,("supported_partial_residue","rejected_intact_conflict")):
+                result=event["result"]
+                self.assertEqual(result["status"],"host_scored_diagnostic")
+                self.assertEqual(result["diagnostic_metrics"]["verdict"],verdict)
+                self.assertFalse(result["repair_authorized"])
+        self.assertNotEqual(v_a["id"],v_a2["id"])
+        self.assertEqual([e["result"] for e in ev_a],[e["result"] for e in ev_a2])
+        self.assertEqual([e["result"] for e in ev_a],[e["result"] for e in ev_light])
+        self.assertNotEqual(v_a["image_sha256"]["raking_light"],light["image_sha256"]["raking_light"])
+
+        for tag,spec,reason in (
+            ("oblique",dict(a,yaw_deg=25),"view_does_not_cover_aligned_slot"),
+            ("sub-slot",dict(a,bbox_1000=[420,420,580,580]),"view_does_not_cover_aligned_slot"),
+            ("unsealed",dict(a,bbox_1000=[250,250,750,750]),"no_host_bound_template"),
+        ):
+            _,events = replay(tag,spec)
+            for event in events:
+                self.assertEqual(event["result"]["reason"],reason)
+                self.assertFalse(event["result"]["repair_authorized"])
+
+        # Different budget, same physical window: the three-pixel relief fit
+        # spans less physical distance and can wash out the groove.
+        view_high,events_high = replay("a-dense",high)
+        self.assertEqual(relief_evidence_id(view_high),planned[2][0])
+        self.assertEqual(sum(o["pixels"] for o in events_high[0]["observations"]),51200)
+        self.assertEqual(events_high[0]["result"]["status"],"host_scored_diagnostic")
+        self.assertEqual(events_high[0]["result"]["diagnostic_metrics"]["verdict"],
+                         "inconclusive_over_abraded")
+        corrupt = copy.deepcopy(v_a)
+        corrupt["image_sha256"]["relief_local"] = "0"*64
+        self.assertNotEqual(relief_evidence_id(corrupt),planned[0][0])
 
 
 if __name__ == "__main__":

@@ -13,7 +13,8 @@ class ReliefTemplates:
     """Host-only aligned template registry for controlled evaluation.
 
     Each row binds mesh/view/slot digests, candidate, pixel crop, reference
-    and explicit threshold in mm. Masks are snapshotted, never read from
+    and explicit threshold in mm. Use view_evidence_id for a pre-registered
+    receipt reusable across different turn IDs, or view_id for legacy replays. Masks are snapshotted, never read from
     model input or derived from the relief being scored.
     """
 
@@ -22,7 +23,14 @@ class ReliefTemplates:
         self.receipts = []
         for entry in rows:
             row = dict(entry)
-            key = tuple(row[k] for k in ("glyph_id", "view_id", "candidate_text"))
+            selector = row.get("view_evidence_id")
+            if selector is not None:
+                if ("view_id" in row or not isinstance(selector, str) or
+                        len(selector) != 64 or any(c not in "0123456789abcdef" for c in selector)):
+                    raise ValueError("INVALID_RELIEF_TEMPLATE_SELECTOR")
+                key = (row["glyph_id"], "receipt", selector, row["candidate_text"])
+            else:
+                key = (row["glyph_id"], "view", row["view_id"], row["candidate_text"])
             mask = np.asarray(row.pop("mask"))
             box = row["crop_xyxy"]
             if (key in self._rows or len(box) != 4 or
@@ -37,12 +45,25 @@ class ReliefTemplates:
             self._rows[key] = row, mask.copy()
             self.receipts.append(row)
 
-    def get(self, key):
-        return self._rows.get(key)
+    def for_view(self, glyph_id, view, candidate):
+        # Runtime IDs are still used for delivery and audit, not for the
+        # identity of prospectively bound full-slot relief in a replay.
+        identity = relief_evidence_id(view)
+        return (self._rows.get((glyph_id, "receipt", identity, candidate)) or
+                self._rows.get((glyph_id, "view", view["id"], candidate)))
 
 
 def camera_digest(view):
     return sha256(json.dumps(view["camera"],sort_keys=True,separators=(",", ":")).encode()).hexdigest()
+
+
+def relief_evidence_id(view):
+    """Exact relief receipt; excludes turn ID, file paths and other modes."""
+    fields = {"schema": "aligned-relief-receipt-v1", "mesh": view["mesh_sha256"],
+              "camera": camera_digest(view), "panel": view["panel"],
+              "rect": view["canonical_rect"], "aligned": view["aligned"],
+              "raw": view["raw_sha256"], "relief": view["image_sha256"]["relief_local"]}
+    return sha256(json.dumps(fields, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
 def crop_pixels(mesh, view, rect):
@@ -96,7 +117,7 @@ def score_evidence(survey, glyph, view, candidate):
         return hold("native_faces_do_not_match_slot")
     if mesh.unit not in {"mm","m"}:
         return hold("slot_units_not_declared")
-    approved = survey.hypothesis_templates.get((glyph["id"],view["id"],candidate))
+    approved = survey.hypothesis_templates.for_view(glyph["id"],view,candidate)
     if approved is None:
         return hold("no_host_bound_template")
     template,mask = approved
@@ -113,7 +134,7 @@ def score_evidence(survey, glyph, view, candidate):
         abraded_mask=np.zeros_like(mask), stroke_threshold=template["threshold_mm"],
         positive_depth=True,registration_radius=1,scales=(1.,),tolerance_px=1)
     return {"status":"host_scored_diagnostic","diagnostic_metrics":result,
-            "evidence":{"mesh_sha256":mesh.hash,"view_raw_sha256":view["raw_sha256"],
+            "evidence":{"view_evidence_id":relief_evidence_id(view),"mesh_sha256":mesh.hash,"view_raw_sha256":view["raw_sha256"],
                         "glyph_faces_sha256":glyph["face_mask_sha256"],"crop_xyxy":box,
                         "view_camera_sha256":camera_digest(view),
                         "delivered_relief_sha256":view["image_sha256"]["relief_local"],
