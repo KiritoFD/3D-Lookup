@@ -4,7 +4,7 @@ import {
   REPO_EMPIRICAL_GAP_PROBE,
   REPO_EMPIRICAL_SUBTRACTIVE_DAMAGE,
 } from '../engine/directorData';
-import type { CalibratedSpecimenSpec } from '../engine/calibratedDataset24';
+import type { CalibratedSpecimenSpec } from '../engine/calibratedDataset36';
 import type { ScenarioId } from '../engine/types';
 import { AgentBenchmarkPanel } from './AgentBenchmarkPanel';
 import { SurveyReportPanel } from './SurveyReportPanel';
@@ -28,11 +28,11 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({
         <div className="flex flex-col gap-4 border-b border-white/8 pb-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
             <p className="text-xs font-medium text-[#d99b43]">
-              Stele3D-Bench v3（24 份历代碑刻 × 11 类减材破损） · v2→v3 实时对照 · 前沿调研
+              Stele3D-Bench v4（36 份历代馆藏碑刻 · SHA-256 锁定 GT） · v2 → v3 → v4 实时三方对照
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#f8fafc] md:text-3xl">
               {subView === 'agent_bench'
-                ? 'Stele3D-Bench v3：24 份多破损碑刻压测与 Agent v3 实测台'
+                ? 'Stele3D-Bench v4：36 碑自主二轮闭环实测与可靠 GT 审计台'
                 : subView === 'survey'
                   ? '3D 碑帖读取与修复方法调研报告及闭环空白定位'
                   : '四项核心算法优化与真实减材残损回归对照'}
@@ -47,7 +47,7 @@ export const BenchmarksView: React.FC<BenchmarksViewProps> = ({
                     : 'text-[#94a3b8] hover:text-[#f8fafc]'
                 }`}
               >
-                Stele3D-Bench v3 (24 份标定)
+                Stele3D-Bench v4 (36 碑锁定 GT)
               </button>
               <button
                 type="button"

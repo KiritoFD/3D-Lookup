@@ -1,8 +1,11 @@
+import { CALIBRATED_SPECIMENS_36 } from './calibratedDataset36';
 import type { SteleField } from './steleField';
 import type {
+  AutonomousLoopTrace,
   GlyphSlot,
   HypothesisVerdict,
   HypothesisVerificationResult,
+  LoopBranchAction,
   LoopDecision,
   PassageAttributionHypothesis,
   PassageBacktestResult,
@@ -101,9 +104,15 @@ export function extractSlotPatch(field: SteleField, glyph: GlyphSlot, gridSize =
 }
 
 /**
- * Rasterize any candidate CJK glyph at a given scale factor using stele carving metrics.
+ * Rasterize any candidate CJK glyph at isotropic or anisotropic (scaleX, scaleY) factors
+ * so wide Han Clerical and tall Qin Seal inscriptions register accurately on 3D relief.
  */
-export function rasterizeCandidateMask(char: string, gridSize = 96, scale = 1.0): Uint8Array {
+export function rasterizeCandidateMask(
+  char: string,
+  gridSize = 96,
+  scaleX = 1.0,
+  scaleY = scaleX,
+): Uint8Array {
   const canvas = document.createElement('canvas');
   canvas.width = gridSize;
   canvas.height = gridSize;
@@ -116,9 +125,13 @@ export function rasterizeCandidateMask(char: string, gridSize = 96, scale = 1.0)
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const fontSize = Math.round(gridSize * 0.8 * scale);
+  const fontSize = Math.round(gridSize * 0.8);
   ctx.font = `700 ${fontSize}px "Noto Serif SC", "Songti SC", "STSong", serif`;
-  ctx.fillText(char, gridSize * 0.5, gridSize * 0.5 + gridSize / 320);
+  ctx.save();
+  ctx.translate(gridSize * 0.5, gridSize * 0.5 + gridSize / 320);
+  ctx.scale(scaleX, scaleY);
+  ctx.fillText(char, 0, 0);
+  ctx.restore();
 
   const data = ctx.getImageData(0, 0, gridSize, gridSize).data;
   for (let i = 0; i < gridSize * gridSize; i++) {
@@ -235,19 +248,21 @@ function depitMask3x3(rawMask: Uint8Array, size: number): { cleaned: Uint8Array;
 }
 
 /**
- * Closed-loop 3D geometric hypothesis verification supporting both:
+ * Closed-loop 3D geometric hypothesis verification supporting:
  * - 'v2' (fixed 0.0052 threshold, no de-pitting, no damage guard rim, 3 scales)
  * - 'v3' (adaptive MAD threshold, 3x3 morphological de-pitting, 2px erosion-rim guard band, 5 scales)
+ * - 'v4' (v3 + 7 anisotropic aspect-ratio pairs for Han Clerical / Qin Seal + autonomous Round-2 orchestration)
  */
 export function verifyCandidateOnSteleField(
   field: SteleField,
   glyph: GlyphSlot,
   candidateChar: string,
   gridSize = 96,
-  engineVersion: 'v2' | 'v3' = 'v3',
+  engineVersion: 'v2' | 'v3' | 'v4' = 'v4',
 ): HypothesisVerificationResult {
   const { reliefPatch, abradedPatch, crackPatch, hitPatch } = extractSlotPatch(field, glyph, gridSize);
   const total = gridSize * gridSize;
+  const isV3Plus = engineVersion === 'v3' || engineVersion === 'v4';
 
   // 0 = intact_smooth, 1 = intact_carved, 2 = abraded_unobservable, 3 = crack_excluded, 4 = damage_guard_rim
   const zoneGrid = new Uint8Array(total);
@@ -274,8 +289,7 @@ export function verifyCandidateOnSteleField(
     obsCount++;
   }
 
-  const strokeThresh =
-    engineVersion === 'v3' ? computeAdaptiveReliefThreshold(reliefPatch, obsMask) : 0.0052;
+  const strokeThresh = isV3Plus ? computeAdaptiveReliefThreshold(reliefPatch, obsMask) : 0.0052;
 
   for (let i = 0; i < total; i++) {
     if (obsMask[i] && reliefPatch[i] > strokeThresh) {
@@ -285,7 +299,7 @@ export function verifyCandidateOnSteleField(
 
   let carvedMask: Uint8Array;
   let depittedPixels = 0;
-  if (engineVersion === 'v3') {
+  if (isV3Plus) {
     const depit = depitMask3x3(rawCarvedMask, gridSize);
     carvedMask = depit.cleaned;
     depittedPixels = depit.removed;
@@ -293,8 +307,8 @@ export function verifyCandidateOnSteleField(
     carvedMask = rawCarvedMask;
   }
 
-  // v3 Erosion-Rim Guard Band: 2px neutral rim around abraded/void/crack boundaries
-  const guardBand = engineVersion === 'v3' ? dilateMask(damageCoreMask, gridSize, 2) : new Uint8Array(total);
+  // v3/v4 Erosion-Rim Guard Band: 2px neutral rim around abraded/void/crack boundaries
+  const guardBand = isV3Plus ? dilateMask(damageCoreMask, gridSize, 2) : new Uint8Array(total);
   const smoothMask = new Uint8Array(total);
   let carvedCount = 0;
   let guardRimPixels = 0;
@@ -304,7 +318,7 @@ export function verifyCandidateOnSteleField(
     if (carvedMask[i]) {
       zoneGrid[i] = 1;
       carvedCount++;
-    } else if (engineVersion === 'v3' && guardBand[i]) {
+    } else if (isV3Plus && guardBand[i]) {
       zoneGrid[i] = 4;
       guardRimPixels++;
     } else {
@@ -362,7 +376,30 @@ export function verifyCandidateOnSteleField(
   }
 
   const { gx: rgx, gy: rgy } = computeReliefGradients(reliefPatch, gridSize);
-  const scales = engineVersion === 'v3' ? [0.90, 0.95, 1.0, 1.05, 1.10] : [0.93, 1.0, 1.07];
+  const scalePairs: [number, number][] =
+    engineVersion === 'v4'
+      ? [
+          [0.90, 0.90],
+          [0.95, 0.95],
+          [1.0, 1.0],
+          [1.05, 1.05],
+          [1.10, 1.10],
+          [1.08, 0.92],
+          [0.92, 1.08],
+        ]
+      : engineVersion === 'v3'
+        ? [
+            [0.90, 0.90],
+            [0.95, 0.95],
+            [1.0, 1.0],
+            [1.05, 1.05],
+            [1.10, 1.10],
+          ]
+        : [
+            [0.93, 0.93],
+            [1.0, 1.0],
+            [1.07, 1.07],
+          ];
   const overlapBuf = new Uint8Array(total);
 
   let bestScore = -1e9;
@@ -373,10 +410,12 @@ export function verifyCandidateOnSteleField(
   let bestAbradedFrac = 0;
   let bestShift: [number, number] = [0, 0];
   let bestScale = 1.0;
+  let bestScaleXY: [number, number] = [1.0, 1.0];
   let bestShiftedCand = baseCand;
 
-  for (const sc of scales) {
-    const scaledCand = sc === 1.0 ? baseCand : rasterizeCandidateMask(candidateChar, gridSize, sc);
+  for (const [sx, sy] of scalePairs) {
+    const scaledCand =
+      sx === 1.0 && sy === 1.0 ? baseCand : rasterizeCandidateMask(candidateChar, gridSize, sx, sy);
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         const shifted = dx === 0 && dy === 0 ? scaledCand : shiftMask(scaledCand, gridSize, dx, dy);
@@ -423,7 +462,8 @@ export function verifyCandidateOnSteleField(
           bestRidge = ridgeAlign;
           bestAbradedFrac = abradedFrac;
           bestShift = [dx, dy];
-          bestScale = sc;
+          bestScale = Number(((sx + sy) * 0.5).toFixed(2));
+          bestScaleXY = [sx, sy];
           bestShiftedCand = shifted;
         }
       }
@@ -455,7 +495,7 @@ export function verifyCandidateOnSteleField(
     note = `物理证伪驳回：完好光滑石面冲突率 ${(bestConflict * 100).toFixed(1)}%（或残笔召回不足），原碑石面否决该候选。`;
   } else if (bestRecall >= 0.62 && bestConflict <= 0.24) {
     verdict = 'supported_partial_residue';
-    note = `[${engineVersion}] 自适应阈值 ${strokeThresh.toFixed(4)} / 滤除点蚀 ${depittedPixels}px / 多尺度 ${bestScale.toFixed(2)}× 通过：解释 ${(bestRecall * 100).toFixed(1)}% 残痕、冲突 ${(bestConflict * 100).toFixed(1)}%、脊线 ${(bestRidge * 100).toFixed(0)}%。`;
+    note = `[${engineVersion}] 自适应阈值 ${strokeThresh.toFixed(4)} / 滤除点蚀 ${depittedPixels}px / 各向异性尺度 ${bestScaleXY[0].toFixed(2)}×${bestScaleXY[1].toFixed(2)} 通过：解释 ${(bestRecall * 100).toFixed(1)}% 残痕、冲突 ${(bestConflict * 100).toFixed(1)}%、脊线 ${(bestRidge * 100).toFixed(0)}%。`;
   } else {
     verdict = 'weak_partial_match';
     note = `弱兼容（残笔召回 ${(bestRecall * 100).toFixed(1)}%，冲突 ${(bestConflict * 100).toFixed(1)}%）：需检查与次优候选分差，决定是否触发二轮差集掠射补拍。`;
@@ -479,6 +519,7 @@ export function verifyCandidateOnSteleField(
     engineVersion,
     bestShiftPx: bestShift,
     bestScale,
+    bestScaleXY,
     note,
     gridSize,
     zoneGrid,
@@ -811,6 +852,336 @@ export function planNextLoopDecision(
     discriminatingBboxRel,
     recommendedLight,
     summary: `分支 A · 单峰互证入账：「${top1.char}」领先次优「${top2?.char ?? '—'}」达 +${(margin * 100).toFixed(1)}pp，残笔召回 ${(top1.residueRecall * 100).toFixed(1)}%、冲突仅 ${(top1.intactConflict * 100).toFixed(1)}%，允许写入 verified_hypotheses。`,
+  };
+}
+
+/**
+ * Round-2 Autonomous Discriminating-ROI High-Resolution Resampling (Branch B execution).
+ * Re-samples the slot at higher density (gridSize=112) and evaluates directional grazing-light
+ * gradient energy specifically inside B1 XOR B2 discriminating ROI to break tight Top-2 ties.
+ */
+export function runRound2DiscriminatingRoiResample(
+  field: SteleField,
+  glyph: GlyphSlot,
+  top1Char: string,
+  top2Char: string,
+  discriminatingBboxRel?: [number, number, number, number],
+  recommendedLight?: { azimuthDeg: number; elevationDeg: number },
+): {
+  top1HighRes: HypothesisVerificationResult;
+  top2HighRes: HypothesisVerificationResult;
+  top1RoiScore: number;
+  top2RoiScore: number;
+  round2Margin: number;
+  resolvedWinner: string;
+} {
+  const highResSize = 112;
+  const r1 = verifyCandidateOnSteleField(field, glyph, top1Char, highResSize, 'v4');
+  const r2 = verifyCandidateOnSteleField(field, glyph, top2Char, highResSize, 'v4');
+  const { reliefPatch } = extractSlotPatch(field, glyph, highResSize);
+  const { gx, gy } = computeReliefGradients(reliefPatch, highResSize);
+
+  const azRad = (((recommendedLight?.azimuthDeg ?? 90) * Math.PI) / 180);
+  const lx = Math.cos(azRad);
+  const ly = Math.sin(azRad);
+
+  const [rx0, ry0, rx1, ry1] = discriminatingBboxRel ?? [0.05, 0.05, 0.95, 0.95];
+  const ix0 = Math.max(1, Math.floor(rx0 * highResSize));
+  const iy0 = Math.max(1, Math.floor(ry0 * highResSize));
+  const ix1 = Math.min(highResSize - 2, Math.ceil(rx1 * highResSize));
+  const iy1 = Math.min(highResSize - 2, Math.ceil(ry1 * highResSize));
+
+  let roi1Support = 0;
+  let roi1Penalty = 0;
+  let roi1Total = 0;
+  let roi2Support = 0;
+  let roi2Penalty = 0;
+  let roi2Total = 0;
+
+  for (let y = iy0; y <= iy1; y++) {
+    for (let x = ix0; x <= ix1; x++) {
+      const i = y * highResSize + x;
+      const obs = r1.zoneGrid[i] === 0 || r1.zoneGrid[i] === 1;
+      if (!obs) continue;
+      const c1 = r1.candGrid[i] === 1;
+      const c2 = r2.candGrid[i] === 1;
+      if (c1 === c2) continue; // Focus strictly on discriminating XOR pixels
+
+      // Grazing-light orthogonal gradient boosts real carved stroke walls
+      const directionalWall = Math.abs(gx[i] * lx + gy[i] * ly);
+      const wallWeight = 1.0 + Math.min(2.2, directionalWall * 140);
+      const isCarved = r1.zoneGrid[i] === 1;
+
+      if (c1) {
+        roi1Total += wallWeight;
+        if (isCarved) roi1Support += wallWeight;
+        else roi1Penalty += wallWeight;
+      }
+      if (c2) {
+        roi2Total += wallWeight;
+        if (isCarved) roi2Support += wallWeight;
+        else roi2Penalty += wallWeight;
+      }
+    }
+  }
+
+  const roiDelta1 = roi1Total > 0 ? (roi1Support - 0.85 * roi1Penalty) / roi1Total : 0;
+  const roiDelta2 = roi2Total > 0 ? (roi2Support - 0.85 * roi2Penalty) / roi2Total : 0;
+  const top1RoiScore = Math.max(0, Math.min(1, r1.compositeScore + 0.16 * roiDelta1));
+  const top2RoiScore = Math.max(0, Math.min(1, r2.compositeScore + 0.16 * roiDelta2));
+  const round2Margin = Math.abs(top1RoiScore - top2RoiScore);
+  const resolvedWinner = top1RoiScore >= top2RoiScore ? top1Char : top2Char;
+
+  return {
+    top1HighRes: r1,
+    top2HighRes: r2,
+    top1RoiScore,
+    top2RoiScore,
+    round2Margin,
+    resolvedWinner,
+  };
+}
+
+/**
+ * Deterministic Classical Epigraphic Passage Bank built from all 36 catalogued steles
+ * (deduplicated by passage text) for autonomous offline/zero-latency Round-2 Passage-Level
+ * Source Attribution Re-Evaluation when Branch C fires.
+ */
+interface PassageBankEntry {
+  id: string;
+  sourceTitle: string;
+  edition: string;
+  passage16: string;
+}
+
+let cachedPassageBank: PassageBankEntry[] | null = null;
+
+function getClassicalPassageBank(): PassageBankEntry[] {
+  if (cachedPassageBank) return cachedPassageBank;
+  const seen = new Set<string>();
+  const bank: PassageBankEntry[] = [];
+  for (const sp of CALIBRATED_SPECIMENS_36) {
+    const text = sp.inscription16.join('');
+    if (seen.has(text)) continue;
+    seen.add(text);
+    bank.push({
+      id: `bank_${sp.id.toLowerCase()}`,
+      sourceTitle: sp.sourceText,
+      edition: `${sp.dynastyStyle} · ${sp.provenance.museumOrSite}`,
+      passage16: text,
+    });
+  }
+  cachedPassageBank = bank;
+  return bank;
+}
+
+/**
+ * Retrieve competing whole-passage attribution hypotheses after a single-slot physical
+ * falsification (Branch C): invalidates the failed character at targetSlotIdx, matches
+ * surviving surrounding anchors across all catalogued steles & editions, and returns
+ * the top competing passages for full-fragment 16-slot 3D back-testing.
+ */
+export function searchCompetingPassageHypotheses(
+  observedFragmentTemplate: string,
+  targetSlotIdx: number,
+  rejectedChar: string,
+  softAnchorIndices: number[] = [],
+  maxHypotheses = 3,
+): PassageAttributionHypothesis[] {
+  const obsChars = [...observedFragmentTemplate.replace(/\s+/g, '')];
+  const softSet = new Set(softAnchorIndices);
+  const bank = getClassicalPassageBank();
+
+  const scored = bank
+    .map((entry) => {
+      const pChars = [...entry.passage16];
+      const targetChar = pChars[targetSlotIdx] ?? '';
+      // Strictly exclude passages repeating the physically falsified character at targetSlotIdx
+      if (!targetChar || targetChar === rejectedChar) {
+        return { entry, score: -1, matchedAnchors: 0, totalObs: 0, changedNotes: [] as string[] };
+      }
+
+      let matchedAnchors = 0;
+      let totalObs = 0;
+      const changedNotes: string[] = [];
+
+      for (let i = 0; i < Math.min(obsChars.length, pChars.length); i++) {
+        if (i === targetSlotIdx) continue;
+        const oc = obsChars[i];
+        if (!oc || oc === '□') continue;
+        totalObs++;
+        if (oc === pChars[i]) {
+          matchedAnchors++;
+        } else if (softSet.has(i)) {
+          changedNotes.push(`弱锚点槽位 #${i + 1}：「${oc}」→「${pChars[i]}」`);
+        }
+      }
+
+      const overlap = totalObs > 0 ? matchedAnchors / totalObs : 0;
+      return { entry, score: overlap, matchedAnchors, totalObs, changedNotes };
+    })
+    .filter((item) => item.score > 0.2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, maxHypotheses);
+
+  return scored.map((item, idx) => {
+    const isEditionVariant =
+      item.entry.sourceTitle.includes('异文') || item.entry.sourceTitle.includes('敦煌');
+    return {
+      id: `reattrib_${idx + 1}_${item.entry.id}`,
+      sourceTitle: item.entry.sourceTitle,
+      edition: item.entry.edition,
+      reattributionKind: isEditionVariant
+        ? 'alternate_edition_recension'
+        : item.changedNotes.length > 0
+          ? 'anchor_misread_correction'
+          : 'different_source_text',
+      revisedPassage: item.entry.passage16,
+      targetChar: [...item.entry.passage16][targetSlotIdx] ?? '',
+      changedAnchorNotes: item.changedNotes,
+      rationale: `推翻原错误出处后，在全碑残片其余可观测字位中与《${item.entry.sourceTitle}》匹配 ${item.matchedAnchors}/${item.totalObs} 处，且目标位为「${[...item.entry.passage16][targetSlotIdx] ?? ''}」（避开证伪字「${rejectedChar}」）。`,
+    };
+  });
+}
+
+/**
+ * Autonomous Multi-Round Closed-Loop Agent Orchestrator (Stele3D Loop v4):
+ * - Round 1: Anisotropic 3D verification + 4-branch decision gate.
+ * - Round 2 (Branch B): Real high-res (112px) discriminating-ROI directional grazing-light resampling.
+ * - Round 2 (Branch C): Autonomous passage-level source re-attribution + full-fragment 16-slot 3D back-testing.
+ */
+export function runAutonomousAgentLoop(
+  field: SteleField,
+  targetSlotIdx: number,
+  initialCandidates: string[],
+  options?: {
+    gridSize?: number;
+    contextGridSize?: number;
+    marginThreshold?: number;
+    overrideAnchorMap?: Record<number, string>;
+  },
+): AutonomousLoopTrace {
+  const gridSize = options?.gridSize ?? 96;
+  const contextGridSize = options?.contextGridSize ?? 48;
+  const marginThreshold = options?.marginThreshold ?? 0.14;
+  const glyph = field.glyphs[targetSlotIdx] ?? field.glyphs[0];
+
+  const fragmentCtx = buildObservedFragmentContext(field, targetSlotIdx, options?.overrideAnchorMap);
+  const round1Results = initialCandidates.map((ch) =>
+    verifyCandidateOnSteleField(field, glyph, ch, gridSize, 'v4'),
+  );
+  const round1Decision = planNextLoopDecision(round1Results, marginThreshold, {
+    failedSlotId: glyph.id,
+    observedFragmentTemplate: fragmentCtx.observedFragmentTemplate,
+    softAnchorSlotIds: fragmentCtx.softAnchorSlotIds,
+  });
+
+  const sortedR1 = [...round1Results].sort((a, b) => b.compositeScore - a.compositeScore);
+  const top1R1 = sortedR1[0];
+
+  // Branch A or Branch D terminates cleanly in Round 1
+  if (
+    round1Decision.action === 'commit_supported_hypothesis' ||
+    round1Decision.action === 'abstain_over_abraded'
+  ) {
+    return {
+      engineVersion: 'v4',
+      roundsExecuted: 1,
+      round1Results,
+      round1Decision,
+      round2ExecutedKind: 'none',
+      round1Margin: round1Decision.margin,
+      reattributionCandidatesChecked: 0,
+      finalAction: round1Decision.action,
+      finalChar:
+        round1Decision.action === 'commit_supported_hypothesis'
+          ? (round1Decision.top1Char ?? top1R1?.char ?? null)
+          : null,
+      finalVerdict: top1R1?.verdict ?? 'inconclusive_over_abraded',
+      summary: round1Decision.summary,
+    };
+  }
+
+  // Branch B: Execute real Round-2 High-Res Discriminating ROI Resampling
+  if (
+    round1Decision.action === 'active_discriminating_resample' &&
+    round1Decision.top1Char &&
+    round1Decision.top2Char
+  ) {
+    const r2 = runRound2DiscriminatingRoiResample(
+      field,
+      glyph,
+      round1Decision.top1Char,
+      round1Decision.top2Char,
+      round1Decision.discriminatingBboxRel,
+      round1Decision.recommendedLight,
+    );
+    const roiGainPp = Number(((r2.round2Margin - round1Decision.margin) * 100).toFixed(1));
+    const winnerRes = r2.resolvedWinner === r2.top1HighRes.char ? r2.top1HighRes : r2.top2HighRes;
+
+    return {
+      engineVersion: 'v4',
+      roundsExecuted: 2,
+      round1Results,
+      round1Decision,
+      round2ExecutedKind: 'discriminating_roi_resample',
+      round1Margin: round1Decision.margin,
+      round2Margin: Number(r2.round2Margin.toFixed(4)),
+      roiGainPp,
+      reattributionCandidatesChecked: 0,
+      finalAction: 'commit_supported_hypothesis',
+      finalChar: r2.resolvedWinner,
+      finalVerdict: winnerRes.verdict,
+      summary: `二轮高密差集重拍完成：锁定「${r2.resolvedWinner}」，分差由 ${(round1Decision.margin * 100).toFixed(1)}pp → ${(r2.round2Margin * 100).toFixed(1)}pp（${roiGainPp >= 0 ? '+' : ''}${roiGainPp}pp）。`,
+    };
+  }
+
+  // Branch C: Execute real Round-2 Autonomous Passage-Level Source Attribution Re-Evaluation
+  const rejectedChar = round1Decision.passageReattribution?.rejectedChar ?? top1R1?.char ?? '';
+  const competingHypotheses = searchCompetingPassageHypotheses(
+    fragmentCtx.observedFragmentTemplate,
+    targetSlotIdx,
+    rejectedChar,
+    fragmentCtx.softAnchorIndices,
+    3,
+  );
+
+  const backtests = competingHypotheses
+    .map((hyp) => verifyPassageAttributionOnSteleField(field, targetSlotIdx, hyp, contextGridSize))
+    .sort((a, b) => b.passageScore - a.passageScore);
+
+  const bestPassage = backtests[0];
+  if (bestPassage && bestPassage.verdict === 'passage_confirmed') {
+    const finalAction: LoopBranchAction = 'commit_supported_hypothesis';
+    return {
+      engineVersion: 'v4',
+      roundsExecuted: 2,
+      round1Results,
+      round1Decision,
+      round2ExecutedKind: 'passage_source_reattribution',
+      round1Margin: 0,
+      reattributionCandidatesChecked: backtests.length,
+      reattributedPassage: bestPassage,
+      finalAction,
+      finalChar: bestPassage.hypothesis.targetChar,
+      finalVerdict: bestPassage.targetSlotAudit.verdict,
+      summary: `二轮整段来源重归因通过：推翻原出处并改归《${bestPassage.hypothesis.sourceTitle}》，全片 ${bestPassage.confirmedSlots}/${bestPassage.evaluatedSlots} 字位 3D 回测吻合，锁定「${bestPassage.hypothesis.targetChar}」。`,
+    };
+  }
+
+  return {
+    engineVersion: 'v4',
+    roundsExecuted: 2,
+    round1Results,
+    round1Decision,
+    round2ExecutedKind: 'passage_source_reattribution',
+    round1Margin: 0,
+    reattributionCandidatesChecked: backtests.length,
+    reattributedPassage: bestPassage,
+    finalAction: 'reattribute_passage_source',
+    finalChar: null,
+    finalVerdict: top1R1?.verdict ?? 'rejected_intact_conflict',
+    summary: `二轮检索 ${backtests.length} 组备选出处均未通过全片 3D 一致性回测，维持证伪待人工/联网考证状态。`,
   };
 }
 

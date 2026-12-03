@@ -1,4 +1,4 @@
-import type { CalibratedSpecimenSpec } from './calibratedDataset24';
+import type { CalibratedSpecimenSpec } from './calibratedDataset36';
 import type {
   ActiveViewCandidate,
   ActiveViewResult,
@@ -1015,7 +1015,7 @@ export function buildCalibratedSpecimenField(spec: CalibratedSpecimenSpec): Stel
       name: `${spec.id} · ${spec.name}`,
       shortName: `${spec.id} 标定标本`,
       subtitle: `${spec.dynastyStyle} · ${spec.sourceText} · ${spec.calibrationSha}`,
-      seedLabel: `Stele3D-Bench v3 (${spec.calibrationSha})`,
+      seedLabel: `Stele3D-Bench v4 (${spec.calibrationSha})`,
       curved: spec.geometryProfile !== 'flat_slab',
       abradedZone: spec.abrasionMode === 'full_abraded',
       openSingleSurface: false,

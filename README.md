@@ -93,3 +93,20 @@ python scripts/benchmark_roleplay.py --out runs/eval_v2
 [Repair Handoff](docs/REPAIR_HANDOFF.md)：导出局部几何、实测保留区、修复候选、原网格接缝和文字假说。自带 CPU 预览与几何检查，不修改原始 Mesh。[取证 Agent 实验](docs/EVIDENCE_AGENT.md)提供原生 Mesh 反证、复查预算对照和近期工作分析。[正反面去重](docs/OPPOSITE_SURFACE.md)说明开放 Mesh 的原生面判别和真实元谧墓志试验。[真实碑文逐字评分](docs/YUANMI_READING_EVAL.md)区分字位定位、确切识读和留空。
 
 [亚毫米刻槽标定](docs/RELIEF_CALIBRATION.md)：区分原始网格未采到的几何与渲染漏采；含真实激光扫描 CPU 测试，不作为修复授权。
+
+## 8. 交互式 Web Demo 与单文件离线 HTML 部署
+
+仓库已内置独立打包的单文件交互演示页（包含全部 **36 方历代馆藏碑刻 S01–S36**、WebGL 三维查验、**Loop v4 半字闭环与整段来源重归因**、**Stele3D-Bench v4** 实时评测及内置离线文献语料库，无需后端即可运行）：
+
+- **直接本地打开**：双击或在浏览器中打开 `demo/stele3d-demo.html`（或 `demo/index.html`）。
+- **静态托管 / GitHub Pages / 局域网拉起**：将 `demo/` 目录直接部署到任意静态站点，或在仓库根目录执行：
+  ```bash
+  python3 -m http.server 8080 --directory demo
+  ```
+- **修改前端后重新打包单文件 HTML**：
+  ```bash
+  npm install
+  npm run build:standalone
+  ```
+  标准动态版（含后端 Express + Gemini 联网检索引擎）仍可通过 `npm run dev` 或 `npm run build` 启动。
+

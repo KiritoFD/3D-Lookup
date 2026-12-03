@@ -17,6 +17,14 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import {
+  CALIBRATED_SPECIMENS_36,
+  type CalibratedSpecimenSpec,
+} from '../engine/calibratedDataset36';
+import {
+  reattributePassageClientLocal,
+  searchClientCorpusLocal,
+} from '../engine/clientCorpus';
 import type { SteleField } from '../engine/steleField';
 import type {
   ExemplarTrajectory,
@@ -64,7 +72,9 @@ interface GroundingLink {
 interface HypothesisLoopPanelProps {
   field: SteleField;
   scenarioId: ScenarioId;
+  activeBenchmarkSpec?: CalibratedSpecimenSpec | null;
   onSwitchScenario: (id: ScenarioId) => void;
+  onSelectSpecimen?: (spec: CalibratedSpecimenSpec | null) => void;
   onFocusGlyphIn3D: (glyph: GlyphSlot) => void;
   onLaunchTrajectory: (traj: ExemplarTrajectory) => void;
 }
@@ -178,26 +188,38 @@ function verdictMeta(verdict: HypothesisVerificationResult['verdict']) {
 export function HypothesisLoopPanel({
   field,
   scenarioId,
+  activeBenchmarkSpec,
   onSwitchScenario,
+  onSelectSpecimen,
   onFocusGlyphIn3D,
   onLaunchTrajectory,
 }: HypothesisLoopPanelProps) {
   const targetSlots = useMemo(() => {
+    if (activeBenchmarkSpec) {
+      const target = field.glyphs.find((g) => g.id === activeBenchmarkSpec.targetGlyphId);
+      if (target) return [target];
+    }
     const half = field.glyphs.filter((g) => g.condition === 'half_abraded');
     if (half.length > 0) return half;
     const alt = field.glyphs.filter(
-      (g) => g.condition === 'abraded_blank' || g.condition === 'weathered_shallow',
+      (g) => g.condition === 'abraded_blank' || g.condition === 'weathered_shallow' || g.condition === 'chipped_loss',
     );
     return alt.length > 0 ? alt : field.glyphs.slice(0, 2);
-  }, [field]);
+  }, [field, activeBenchmarkSpec]);
 
-  const [selectedSlotId, setSelectedSlotId] = useState<string>(targetSlots[0]?.id ?? 'g_00016');
+  const [selectedSlotId, setSelectedSlotId] = useState<string>(
+    activeBenchmarkSpec?.targetGlyphId ?? targetSlots[0]?.id ?? 'g_00016',
+  );
 
   useEffect(() => {
+    if (activeBenchmarkSpec) {
+      setSelectedSlotId(activeBenchmarkSpec.targetGlyphId);
+      return;
+    }
     if (!targetSlots.some((g) => g.id === selectedSlotId)) {
       setSelectedSlotId(targetSlots[0]?.id ?? field.glyphs[0].id);
     }
-  }, [targetSlots, selectedSlotId, field]);
+  }, [targetSlots, selectedSlotId, field, activeBenchmarkSpec]);
 
   const activeSlotIdx = useMemo(() => {
     const idx = field.glyphs.findIndex((g) => g.id === selectedSlotId);
@@ -237,6 +259,67 @@ export function HypothesisLoopPanel({
 
   useEffect(() => {
     if (!activeSlot) return;
+
+    if (activeBenchmarkSpec) {
+      const specCandidates: RetrievedCandidateItem[] = activeBenchmarkSpec.candidates.map(
+        (ch, idx) => ({
+          char: ch,
+          role:
+            activeBenchmarkSpec.track === 'track6_passage_reattribution' ||
+            activeBenchmarkSpec.track === 'track2_falsify'
+              ? 'distractor_control'
+              : idx === 0
+                ? 'primary_corpus'
+                : 'variant_or_radical',
+          rationale:
+            activeBenchmarkSpec.track === 'track6_passage_reattribution'
+              ? `初轮误归《${activeBenchmarkSpec.initialMisattributedSource ?? '错误出处'}》推出「${ch}」，正接受原碑 3D 完好石面物理证伪。`
+              : `${activeBenchmarkSpec.id}（${activeBenchmarkSpec.sourceText}）标定候选字 · ${activeBenchmarkSpec.visibleRadicalHint}`,
+          sourceTitle:
+            activeBenchmarkSpec.initialMisattributedSource ?? activeBenchmarkSpec.sourceText,
+        }),
+      );
+      setCandidates(specCandidates);
+      setSelectedChar(specCandidates[0]?.char ?? '張');
+      setCurrentSourceTitle(
+        activeBenchmarkSpec.initialMisattributedSource ?? activeBenchmarkSpec.sourceText,
+      );
+      if (
+        activeBenchmarkSpec.track === 'track6_passage_reattribution' &&
+        activeBenchmarkSpec.initialMisattributedPassage16
+      ) {
+        setSimulatedWrongPassage({
+          id: `wrong_${activeBenchmarkSpec.id.toLowerCase()}`,
+          sourceTitle:
+            activeBenchmarkSpec.initialMisattributedSource ?? '初轮误配出处',
+          edition: 'Track 6 真实跨碑误归案（将被 3D 全片回测推翻）',
+          reattributionKind: 'different_source_text',
+          revisedPassage: activeBenchmarkSpec.initialMisattributedPassage16,
+          targetChar: activeBenchmarkSpec.candidates[0] ?? '',
+          changedAnchorNotes: [activeBenchmarkSpec.calibrationNote],
+          rationale: activeBenchmarkSpec.visibleRadicalHint,
+        });
+        setRetrievalProvider('simulated_misattribution');
+        setRetrievalSummary(
+          `已载入 ${activeBenchmarkSpec.id} · ${activeBenchmarkSpec.name}：点击下方「本地多碑/多版本整段重查」即可观看 Loop v4 推翻错误出处并执行 16 字位 3D 回测。`,
+        );
+      } else {
+        setSimulatedWrongPassage(null);
+        setRetrievalProvider('preset');
+        setRetrievalSummary(
+          `已载入馆藏标定碑刻 ${activeBenchmarkSpec.id} · ${activeBenchmarkSpec.name}（${activeBenchmarkSpec.provenance.museumOrSite} · ${activeBenchmarkSpec.provenance.carvingYear}）。`,
+        );
+      }
+      setCorpusDocs([]);
+      setGroundingLinks([]);
+      setReattribDiagnosis(null);
+      setReattribHypotheses([]);
+      setReattribLinks([]);
+      setReattribProvider(null);
+      setApiError(null);
+      return;
+    }
+
     const preset = DEFAULT_CANDIDATES_BY_SLOT[activeSlot.id] ?? [
       {
         char: activeSlot.trueChar || '收',
@@ -263,19 +346,19 @@ export function HypothesisLoopPanel({
     setReattribLinks([]);
     setReattribProvider(null);
     setApiError(null);
-  }, [activeSlot?.id, scenarioId]);
+  }, [activeSlot?.id, scenarioId, activeBenchmarkSpec]);
 
   const fragmentCtx = useMemo(
     () => buildObservedFragmentContext(field, activeSlotIdx),
     [field, activeSlotIdx],
   );
 
-  // Run v3 real-time 3D geometric verification for every candidate on target slot
+  // Run v4 real-time 3D geometric verification (with anisotropic scale registration) for every candidate
   const verifications = useMemo(() => {
     if (!activeSlot) return [];
     return candidates.map((item) => ({
       item,
-      result: verifyCandidateOnSteleField(field, activeSlot, item.char, 96, 'v3'),
+      result: verifyCandidateOnSteleField(field, activeSlot, item.char, 96, 'v4'),
     }));
   }, [field, activeSlot, candidates]);
 
@@ -395,19 +478,16 @@ export function HypothesisLoopPanel({
   const handleLocalCorpusLookup = async () => {
     setLoadingMode('corpus');
     setApiError(null);
-    try {
-      const res = await fetch('/api/epigraphy/corpus', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contextTemplate }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '本地典籍库查询失败');
+    const applyLocalResult = (data: {
+      documents?: CorpusDocHit[];
+      candidates?: RetrievedCandidateItem[];
+      provider?: string;
+    }) => {
       setCorpusDocs(data.documents ?? []);
       setGroundingLinks([]);
       setRetrievalProvider('local_approved_corpus');
       setRetrievalSummary(
-        `本地受控典籍库命中 ${(data.documents ?? []).length} 份碑刻/传世文献（authority = untrusted_source_text），已自动送回 3D 原网格完成多尺度与脊线反证。`,
+        `典籍库（${data.provider ?? 'local_approved_corpus'}）命中 ${(data.documents ?? []).length} 份历代碑刻文献（authority = untrusted_source_text），已自动送回 3D 原网格完成 Loop v4 各向异性与脊线反证。`,
       );
       if (Array.isArray(data.candidates) && data.candidates.length > 0) {
         setCurrentSourceTitle(data.candidates[0].sourceTitle || currentSourceTitle);
@@ -419,8 +499,24 @@ export function HypothesisLoopPanel({
         setCandidates(merged.slice(0, 5));
         setSelectedChar(merged[0].char);
       }
-    } catch (err: unknown) {
-      setApiError(err instanceof Error ? err.message : String(err));
+    };
+
+    try {
+      if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
+        applyLocalResult(searchClientCorpusLocal(contextTemplate, 4));
+        return;
+      }
+      const res = await fetch('/api/epigraphy/corpus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contextTemplate }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      applyLocalResult(data);
+    } catch {
+      // Seamless offline / static-host fallback (zero backend required!)
+      applyLocalResult(searchClientCorpusLocal(contextTemplate, 4));
     } finally {
       setLoadingMode(null);
     }
@@ -429,6 +525,13 @@ export function HypothesisLoopPanel({
   const handleGeminiWebSearch = async () => {
     setLoadingMode('gemini');
     setApiError(null);
+    if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
+      setApiError(
+        '当前处于纯离线单文件 HTML 模式（file://），无 Node 后端代理；请使用左侧「本地典籍库检索」（已内置全部 36 碑多版本典籍，零网络完整运行），或启动 Express 服务后启用 Gemini 联网检索。',
+      );
+      setLoadingMode(null);
+      return;
+    }
     try {
       const res = await fetch('/api/epigraphy/retrieve', {
         method: 'POST',
@@ -449,7 +552,7 @@ export function HypothesisLoopPanel({
       setRetrievalProvider('gemini_google_search');
       setRetrievalSummary(
         data.summary ||
-          `Gemini (${data.model}) 通过 Google Search 实时召回 ${(data.candidates ?? []).length} 个候选字，并已自动投影回原 3D 碑面完成 v3 物理反证。`,
+          `Gemini (${data.model}) 通过 Google Search 实时召回 ${(data.candidates ?? []).length} 个候选字，并已自动投影回原 3D 碑面完成 Loop v4 物理反证。`,
       );
       setGroundingLinks(data.groundingLinks ?? []);
       setCorpusDocs([]);
@@ -474,6 +577,35 @@ export function HypothesisLoopPanel({
 
     setLoadingMode(mode === 'gemini' ? 'reattrib_gemini' : 'reattrib_corpus');
     setApiError(null);
+
+    const runOfflineReattrib = () => {
+      const localRes = reattributePassageClientLocal({
+        observedFragment: fragmentCtx.observedFragmentTemplate,
+        failedSlotIdx: activeSlotIdx,
+        failedSlotId: activeSlot?.id ?? 'g_00016',
+        rejectedChar,
+        rejectedSourceTitle: currentSourceTitle,
+        conflictPct,
+        softAnchorIndices: fragmentCtx.softAnchorIndices,
+      });
+      setReattribProvider(localRes.provider);
+      setReattribDiagnosis(localRes.diagnosis);
+      setReattribHypotheses(localRes.hypotheses);
+      setReattribLinks([]);
+    };
+
+    if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
+      if (mode === 'gemini') {
+        setApiError(
+          '当前为离线单文件 HTML 模式，Gemini 联网接口需后端运行；已为您提示改用「本地多碑/多版本整段重查」（内置全部 36 碑跨碑重归因与 16 字位 3D 回测）。',
+        );
+      } else {
+        runOfflineReattrib();
+      }
+      setLoadingMode(null);
+      return;
+    }
+
     try {
       const res = await fetch('/api/epigraphy/reattribute', {
         method: 'POST',
@@ -497,7 +629,12 @@ export function HypothesisLoopPanel({
       setReattribHypotheses(Array.isArray(data.hypotheses) ? data.hypotheses : []);
       setReattribLinks(Array.isArray(data.groundingLinks) ? data.groundingLinks : []);
     } catch (err: unknown) {
-      setApiError(err instanceof Error ? err.message : String(err));
+      if (mode === 'corpus') {
+        // Transparent fallback for GitHub Pages / static HTML hosts
+        runOfflineReattrib();
+      } else {
+        setApiError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
       setLoadingMode(null);
     }
@@ -596,7 +733,7 @@ export function HypothesisLoopPanel({
                 模拟：残片误归出处 → 触发整段重查
               </button>
             )}
-            {!isHalfAbradedScenario && (
+            {!isHalfAbradedScenario && !activeBenchmarkSpec && (
               <button
                 type="button"
                 onClick={() => onSwitchScenario('half_abraded_loop')}
@@ -608,6 +745,77 @@ export function HypothesisLoopPanel({
             )}
           </div>
         </div>
+
+        {/* 36-Stele Interactive Dataset Switcher Bar */}
+        {onSelectSpecimen && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.08] bg-[#141920] px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-xs font-semibold text-[#d99b43] whitespace-nowrap">
+                切换测试碑刻（36 份历代馆藏碑刻）：
+              </span>
+              <select
+                value={activeBenchmarkSpec?.id ?? '__default__'}
+                onChange={(e) => {
+                  if (e.target.value === '__default__') {
+                    onSelectSpecimen(null);
+                    onSwitchScenario('half_abraded_loop');
+                    return;
+                  }
+                  const found = CALIBRATED_SPECIMENS_36.find((s) => s.id === e.target.value);
+                  if (found) onSelectSpecimen(found);
+                }}
+                className="h-8 max-w-[360px] border border-white/15 bg-[#0e1115] px-2.5 text-xs text-slate-100 focus:border-[#d99b43] focus:outline-none"
+              >
+                <option value="__default__">默认演示 · 关中千字文双半残碑（張 / 荒）</option>
+                {CALIBRATED_SPECIMENS_36.map((sp) => (
+                  <option key={sp.id} value={sp.id}>
+                    {sp.id} · [{sp.trackLabel}] {sp.name}
+                  </option>
+                ))}
+              </select>
+              {/* Quick-jump featured museum steles */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['S25', 'S26', 'S28', 'S09', 'S23', 'S30'] as const).map((sid) => {
+                  const sp = CALIBRATED_SPECIMENS_36.find((x) => x.id === sid);
+                  if (!sp) return null;
+                  const active = activeBenchmarkSpec?.id === sid;
+                  const shortTag =
+                    sid === 'S25'
+                      ? 'S25 MIA元谧实扫'
+                      : sid === 'S26'
+                        ? 'S26 秦峄山重归因'
+                        : sid === 'S28'
+                          ? 'S28 爨宝子重归因'
+                          : sid === 'S09'
+                            ? 'S09 敦煌异文仄'
+                            : sid === 'S23'
+                              ? 'S23 0.14mm始平公'
+                              : 'S30 柳公权神策军';
+                  return (
+                    <button
+                      key={sid}
+                      type="button"
+                      onClick={() => onSelectSpecimen(sp)}
+                      className={`border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                        active
+                          ? 'border-[#d99b43] bg-[#d99b43]/18 text-[#f2c376]'
+                          : 'border-white/10 bg-[#0e1115] text-slate-400 hover:border-white/25 hover:text-slate-200'
+                      }`}
+                    >
+                      {shortTag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {activeBenchmarkSpec && (
+              <div className="font-mono text-[10px] text-slate-400">
+                {activeBenchmarkSpec.provenance.museumOrSite} ·{' '}
+                {activeBenchmarkSpec.provenance.carvingYear}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Live 4-Branch Decision Gate Banner */}
         <div className={`border px-4 py-3 ${branchBadgeStyle}`}>

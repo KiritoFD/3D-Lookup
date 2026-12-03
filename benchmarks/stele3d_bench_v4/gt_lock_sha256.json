@@ -1,0 +1,336 @@
+{
+  "benchmark_id": "Stele3D-Bench-v4",
+  "version": "4.0.0",
+  "specimen_count": 36,
+  "tier1_real_3d_scan_count": 2,
+  "tier2_museum_rubbing_gt_count": 34,
+  "mia_46_23_2a_mesh_sha256": "3d3bae774a169d10b9ed272fc646aace706d9b47c4183151a093e7415ea78980",
+  "yuanmi_reference_sha256": "9672596bf892d85f0c570e8935277ecd9861b3afc8b8e8531fb96e07d1ab051d",
+  "canonical_gt_sha256": "cdd483008394c8c69bd12f7979b07a1b817184020b3e683c01ee874343093f44",
+  "locked_specimens": [
+    {
+      "id": "S01",
+      "calibrationSha": "cal_s01_qzw_zhang_r52",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "張",
+      "expectedFinalChar": "張",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S02",
+      "calibrationSha": "cal_s02_qzw_huang_b54",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "荒",
+      "expectedFinalChar": "荒",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S03",
+      "calibrationSha": "cal_s03_jcg_quan_b50",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "泉",
+      "expectedFinalChar": "泉",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S04",
+      "calibrationSha": "cal_s04_dbt_bao_sh18",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "寶",
+      "expectedFinalChar": "寶",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S05",
+      "calibrationSha": "cal_s05_cq_yang_r48",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "陽",
+      "expectedFinalChar": "陽",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S06",
+      "calibrationSha": "cal_s06_ytsj_ming_l50",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "明",
+      "expectedFinalChar": "明",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S31",
+      "calibrationSha": "cal_s31_scb_chen_l48",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "晨",
+      "expectedFinalChar": "晨",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S32",
+      "calibrationSha": "cal_s32_jsj_shuo_t48",
+      "track": "track1_verify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "朔",
+      "expectedFinalChar": "朔",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S07",
+      "calibrationSha": "cal_s07_qzw_falsify_chi",
+      "track": "track2_falsify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "張",
+      "expectedFinalChar": "張",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S08",
+      "calibrationSha": "cal_s08_ltx_falsify_lang",
+      "track": "track2_falsify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "映",
+      "expectedFinalChar": "映",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S09",
+      "calibrationSha": "cal_s09_dh_veto_ze",
+      "track": "track2_falsify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "仄",
+      "expectedFinalChar": "仄",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S10",
+      "calibrationSha": "cal_s10_xmt_falsify_lei",
+      "track": "track2_falsify",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "思",
+      "expectedFinalChar": "思",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S11",
+      "calibrationSha": "cal_s11_yql_active_zhang_hong",
+      "track": "track3_round2_active",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "張",
+      "expectedFinalChar": "張",
+      "expectedAction": "active_discriminating_resample"
+    },
+    {
+      "id": "S12",
+      "calibrationSha": "cal_s12_sms_active_huang_mang",
+      "track": "track3_round2_active",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "荒",
+      "expectedFinalChar": "荒",
+      "expectedAction": "active_discriminating_resample"
+    },
+    {
+      "id": "S13",
+      "calibrationSha": "cal_s13_lqb_active_qing_qing",
+      "track": "track3_round2_active",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "清",
+      "expectedFinalChar": "清",
+      "expectedAction": "active_discriminating_resample"
+    },
+    {
+      "id": "S33",
+      "calibrationSha": "cal_s33_kzm_active_ming_ge",
+      "track": "track3_round2_active",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "明",
+      "expectedFinalChar": "明",
+      "expectedAction": "active_discriminating_resample"
+    },
+    {
+      "id": "S14",
+      "calibrationSha": "cal_s14_lm20_blank_abstain",
+      "track": "track4_zero_hallucination",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": null,
+      "expectedFinalChar": null,
+      "expectedAction": "abstain_over_abraded"
+    },
+    {
+      "id": "S15",
+      "calibrationSha": "cal_s15_ym_void_abstain",
+      "track": "track4_zero_hallucination",
+      "gtTier": "tier1_real_3d_scan_locked",
+      "trueChar": null,
+      "expectedFinalChar": null,
+      "expectedAction": "abstain_over_abraded"
+    },
+    {
+      "id": "S16",
+      "calibrationSha": "cal_s16_yhm_spall_abstain",
+      "track": "track4_zero_hallucination",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": null,
+      "expectedFinalChar": null,
+      "expectedAction": "abstain_over_abraded"
+    },
+    {
+      "id": "S17",
+      "calibrationSha": "cal_s17_tsks_pitted_blank",
+      "track": "track4_zero_hallucination",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": null,
+      "expectedFinalChar": null,
+      "expectedAction": "abstain_over_abraded"
+    },
+    {
+      "id": "S34",
+      "calibrationSha": "cal_s34_cly_void_pits_abstain",
+      "track": "track4_zero_hallucination",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": null,
+      "expectedFinalChar": null,
+      "expectedAction": "abstain_over_abraded"
+    },
+    {
+      "id": "S18",
+      "calibrationSha": "cal_s18_zml_crack_decouple",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "龍",
+      "expectedFinalChar": "龍",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S19",
+      "calibrationSha": "cal_s19_mgxt_top_si",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "思",
+      "expectedFinalChar": "思",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S20",
+      "calibrationSha": "cal_s20_zwg_diag_shan",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "山",
+      "expectedFinalChar": "山",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S21",
+      "calibrationSha": "cal_s21_zqb_center_guo",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "國",
+      "expectedFinalChar": "國",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S22",
+      "calibrationSha": "cal_s22_yyb_corner_li",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "禮",
+      "expectedFinalChar": "禮",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S23",
+      "calibrationSha": "cal_s23_spg_ultrashallow_fo",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "佛",
+      "expectedFinalChar": "佛",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S24",
+      "calibrationSha": "cal_s24_hfd_rainpit_tang",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "唐",
+      "expectedFinalChar": "唐",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S35",
+      "calibrationSha": "cal_s35_hfb_diag_crack_zhou",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "冑",
+      "expectedFinalChar": "冑",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S36",
+      "calibrationSha": "cal_s36_ysjm_center_pits_miao",
+      "track": "track5_extreme_subtractive",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "廟",
+      "expectedFinalChar": "廟",
+      "expectedAction": "commit_supported_hypothesis"
+    },
+    {
+      "id": "S25",
+      "calibrationSha": "cal_s25_mia_yuanmi_reattrib",
+      "track": "track6_passage_reattribution",
+      "gtTier": "tier1_real_3d_scan_locked",
+      "trueChar": "寢",
+      "expectedFinalChar": "寢",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S26",
+      "calibrationSha": "cal_s26_ysk_reattrib_guo",
+      "track": "track6_passage_reattribution",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "國",
+      "expectedFinalChar": "國",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S27",
+      "calibrationSha": "cal_s27_xyhs_reattrib_hua",
+      "track": "track6_passage_reattribution",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "華",
+      "expectedFinalChar": "華",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S28",
+      "calibrationSha": "cal_s28_cbz_reattrib_bao",
+      "track": "track6_passage_reattribution",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "寧",
+      "expectedFinalChar": "寧",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S29",
+      "calibrationSha": "cal_s29_jwsj_reattrib_sheng",
+      "track": "track6_passage_reattribution",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "生",
+      "expectedFinalChar": "生",
+      "expectedAction": "reattribute_passage_source"
+    },
+    {
+      "id": "S30",
+      "calibrationSha": "cal_s30_scj_reattrib_jun",
+      "track": "track6_passage_reattribution",
+      "gtTier": "tier2_museum_rubbing_gt_3d_calibrated",
+      "trueChar": "軍",
+      "expectedFinalChar": "軍",
+      "expectedAction": "reattribute_passage_source"
+    }
+  ]
+}

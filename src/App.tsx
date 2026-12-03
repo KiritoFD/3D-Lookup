@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   PanelRightClose,
   PanelRightOpen,
@@ -14,7 +16,10 @@ import { HypothesisLoopPanel } from './components/HypothesisLoopPanel';
 import { ProfileChart1D, SensorPreview2D } from './components/SensorPreview2D';
 import { SteleViewport3D, type CameraPresetTarget } from './components/SteleViewport3D';
 import { buildDirectorTrace } from './engine/directorData';
-import type { CalibratedSpecimenSpec } from './engine/calibratedDataset24';
+import {
+  CALIBRATED_SPECIMENS_36,
+  type CalibratedSpecimenSpec,
+} from './engine/calibratedDataset36';
 import { EXEMPLAR_TRAJECTORIES } from './engine/exemplarTrajectories';
 import {
   buildCalibratedSpecimenField,
@@ -81,9 +86,41 @@ export default function App() {
   const [cameraPreset, setCameraPreset] = useState<CameraPresetTarget | null>(null);
 
   const [activeBenchmarkSpec, setActiveBenchmarkSpec] = useState<CalibratedSpecimenSpec | null>(null);
+  const [specimenGroupFilter, setSpecimenGroupFilter] = useState<
+    'all' | 'tier1' | 'qin_han' | 'wei_jin' | 'tang' | 'track6'
+  >('all');
   const [activeTrajectoryId, setActiveTrajectoryId] = useState<string | null>(null);
   const [directorStepIdx, setDirectorStepIdx] = useState<number>(0);
   const [isPlayingDirector, setIsPlayingDirector] = useState<boolean>(false);
+
+  const filteredSpecimens = useMemo(() => {
+    if (specimenGroupFilter === 'all') return CALIBRATED_SPECIMENS_36;
+    if (specimenGroupFilter === 'tier1') {
+      return CALIBRATED_SPECIMENS_36.filter(
+        (s) => s.provenance.gtTier === 'tier1_real_3d_scan_locked',
+      );
+    }
+    if (specimenGroupFilter === 'qin_han') {
+      return CALIBRATED_SPECIMENS_36.filter(
+        (s) => s.provenance.scriptFamily === 'qin_seal' || s.provenance.scriptFamily === 'han_clerical',
+      );
+    }
+    if (specimenGroupFilter === 'wei_jin') {
+      return CALIBRATED_SPECIMENS_36.filter(
+        (s) =>
+          s.provenance.scriptFamily === 'wei_regular' ||
+          s.provenance.scriptFamily === 'jin_transitional',
+      );
+    }
+    if (specimenGroupFilter === 'tang') {
+      return CALIBRATED_SPECIMENS_36.filter(
+        (s) =>
+          s.provenance.scriptFamily === 'tang_regular' ||
+          s.provenance.scriptFamily === 'tang_running',
+      );
+    }
+    return CALIBRATED_SPECIMENS_36.filter((s) => s.track === 'track6_passage_reattribution');
+  }, [specimenGroupFilter]);
 
   const field = useMemo(
     () =>
@@ -248,10 +285,18 @@ export default function App() {
     }
   };
 
-  const handleInspectBenchmarkSpecimen = (spec: CalibratedSpecimenSpec) => {
+  const handleSelectBenchmarkSpecimen = (
+    spec: CalibratedSpecimenSpec | null,
+    switchToInspect = true,
+  ) => {
     setIsPlayingDirector(false);
     setActiveTrajectoryId(null);
     setActiveBenchmarkSpec(spec);
+    if (!spec) {
+      setSelectedGlyphId(scenarioId === 'half_abraded_loop' ? 'g_00016' : 'g_00006');
+      setSelectedDamageId(null);
+      return;
+    }
     setSelectedGlyphId(spec.targetGlyphId);
     setSelectedDamageId(null);
     setUseBackPanel(false);
@@ -264,10 +309,30 @@ export default function App() {
         ? 'validity'
         : 'relief_local',
     );
-    setActiveTab('inspect');
-    setDrawerOpen(true);
+    if (switchToInspect) {
+      setActiveTab('inspect');
+      setDrawerOpen(true);
+    }
     const col = Math.floor(spec.targetSlotIdx / 4);
     triggerCamera(col >= 2 ? -16 : 14, -5, 3.2, 1.24);
+  };
+
+  const handleInspectBenchmarkSpecimen = (spec: CalibratedSpecimenSpec) => {
+    handleSelectBenchmarkSpecimen(spec, true);
+  };
+
+  const handleStepSpecimen = (delta: -1 | 1) => {
+    const list = filteredSpecimens.length > 0 ? filteredSpecimens : CALIBRATED_SPECIMENS_36;
+    const curIdx = activeBenchmarkSpec
+      ? list.findIndex((s) => s.id === activeBenchmarkSpec.id)
+      : -1;
+    const nextIdx =
+      curIdx < 0
+        ? delta > 0
+          ? 0
+          : list.length - 1
+        : (curIdx + delta + list.length) % list.length;
+    handleSelectBenchmarkSpecimen(list[nextIdx], false);
   };
 
   const handleLaunchTrajectory = (traj: ExemplarTrajectory | null, autoPlay = false) => {
@@ -401,7 +466,9 @@ export default function App() {
             <HypothesisLoopPanel
               field={field}
               scenarioId={scenarioId}
+              activeBenchmarkSpec={activeBenchmarkSpec}
               onSwitchScenario={(id) => handleChangeScenario(id)}
+              onSelectSpecimen={(spec) => handleSelectBenchmarkSpecimen(spec, false)}
               onFocusGlyphIn3D={(glyph) => {
                 setSelectedGlyphId(glyph.id);
                 setSelectedDamageId(null);
@@ -572,21 +639,21 @@ export default function App() {
             {/* Docked Right-Hand Evidence & Agent Inspector */}
             {drawerOpen && (
               <aside className="flex w-[390px] shrink-0 flex-col border-l border-white/8 bg-[#13171d] xl:w-[420px]">
-                {/* Scenario Selector Strip */}
+                {/* Scenario & 36-Stele Museum Library Selector Strip */}
                 <div className="border-b border-white/8 p-3.5">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#8b96a6]">
-                    <span>真实减材残损标本</span>
+                    <span>基础取证场景（4 例）</span>
                     {activeBenchmarkSpec && (
                       <button
                         type="button"
-                        onClick={() => setActiveBenchmarkSpec(null)}
+                        onClick={() => handleSelectBenchmarkSpecimen(null, false)}
                         className="font-mono-tabular text-[#f2c376] hover:underline"
                       >
-                        退出标定 {activeBenchmarkSpec.id}
+                        返回基础场景
                       </button>
                     )}
                   </div>
-                  <div className="mt-2 grid grid-cols-2 gap-1 border border-white/8 bg-[#0e1115] p-1">
+                  <div className="mt-1.5 grid grid-cols-2 gap-1 border border-white/8 bg-[#0e1115] p-1">
                     {(Object.keys(STELE_SCENARIOS) as ScenarioId[]).map((id) => {
                       const sc = STELE_SCENARIOS[id];
                       const active = !activeBenchmarkSpec && scenarioId === id;
@@ -606,6 +673,104 @@ export default function App() {
                       );
                     })}
                   </div>
+
+                  {/* 36 Authentic Historical Steles Picker (S01-S36) */}
+                  <div className="mt-3 border-t border-white/8 pt-3">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#d99b43]">
+                      <span>历代馆藏碑刻标本库（36 碑 · S01–S36）</span>
+                      <span className="font-mono-tabular text-[10px] text-[#8b96a6]">
+                        {activeBenchmarkSpec ? `${activeBenchmarkSpec.id} 已载入` : '点击切换'}
+                      </span>
+                    </div>
+
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {(
+                        [
+                          { id: 'all', label: '全部 36' },
+                          { id: 'tier1', label: '实扫 T1' },
+                          { id: 'qin_han', label: '秦汉' },
+                          { id: 'wei_jin', label: '魏晋南朝' },
+                          { id: 'tang', label: '隋唐' },
+                          { id: 'track6', label: '重归因' },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setSpecimenGroupFilter(tab.id)}
+                          className={`border px-1.5 py-0.5 text-[10px] font-medium transition-colors whitespace-nowrap ${
+                            specimenGroupFilter === tab.id
+                              ? 'border-[#d99b43]/60 bg-[#d99b43]/15 text-[#f2c376]'
+                              : 'border-white/8 bg-[#0e1115] text-[#8b96a6] hover:text-[#e6eaf0]'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-2 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleStepSpecimen(-1)}
+                        title="上一通碑刻"
+                        className="flex h-8 w-7 shrink-0 items-center justify-center border border-white/12 bg-[#0e1115] text-[#cbd5e1] transition-colors hover:border-[#d99b43]/60 hover:text-[#f2c376]"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <select
+                        value={activeBenchmarkSpec?.id ?? ''}
+                        onChange={(e) => {
+                          const found = CALIBRATED_SPECIMENS_36.find((s) => s.id === e.target.value);
+                          if (found) handleSelectBenchmarkSpecimen(found, false);
+                        }}
+                        className="h-8 min-w-0 flex-1 border border-white/12 bg-[#0e1115] px-2 text-xs text-[#f1f5f9] focus:border-[#d99b43] focus:outline-none"
+                      >
+                        <option value="" disabled>
+                          选择 36 份馆藏历史碑刻（当前：基础场景）
+                        </option>
+                        {filteredSpecimens.map((sp) => (
+                          <option key={sp.id} value={sp.id}>
+                            {sp.id} · {sp.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleStepSpecimen(1)}
+                        title="下一通碑刻"
+                        className="flex h-8 w-7 shrink-0 items-center justify-center border border-white/12 bg-[#0e1115] text-[#cbd5e1] transition-colors hover:border-[#d99b43]/60 hover:text-[#f2c376]"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {activeBenchmarkSpec && (
+                      <div className="mt-2 border border-[#d99b43]/30 bg-[#0e1115] p-2 text-[10px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#f2c376] truncate">
+                            {activeBenchmarkSpec.provenance.museumOrSite}
+                          </span>
+                          <span className="shrink-0 font-mono-tabular text-[#3fb97f]">
+                            {activeBenchmarkSpec.provenance.gtTier === 'tier1_real_3d_scan_locked'
+                              ? 'TIER-1 实扫'
+                              : 'TIER-2 拓本GT'}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[#8b96a6]">
+                          {activeBenchmarkSpec.provenance.carvingYear} · {activeBenchmarkSpec.dynastyStyle}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('loop')}
+                          className="mt-2 w-full border border-[#d99b43]/50 bg-[#d99b43]/14 py-1 text-center text-[11px] font-medium text-[#f2c376] transition-colors hover:bg-[#d99b43]/24"
+                        >
+                          在「半字闭环」用 Loop v4 实测此碑 →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <p className="mt-2 text-[11px] leading-relaxed text-[#94a3b8]">
                     {field.scenario.description}
                   </p>

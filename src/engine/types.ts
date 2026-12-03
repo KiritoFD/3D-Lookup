@@ -211,9 +211,10 @@ export interface HypothesisVerificationResult {
   depittedPixels?: number;
   adaptiveThresh?: number;
   guardRimPixels?: number;
-  engineVersion?: 'v2' | 'v3';
+  engineVersion?: 'v2' | 'v3' | 'v4';
   bestShiftPx: [number, number];
   bestScale: number;
+  bestScaleXY?: [number, number];
   note: string;
   // Grid buffers (size x size) for 4-color canvas overlay rendering
   gridSize: number;
@@ -231,6 +232,23 @@ export interface LoopDecision {
   recommendedLight?: { azimuthDeg: number; elevationDeg: number };
   negativeConstraint?: string;
   passageReattribution?: PassageReattributionPlan;
+  summary: string;
+}
+
+export interface AutonomousLoopTrace {
+  engineVersion: 'v4';
+  roundsExecuted: 1 | 2;
+  round1Results: HypothesisVerificationResult[];
+  round1Decision: LoopDecision;
+  round2ExecutedKind: 'none' | 'discriminating_roi_resample' | 'passage_source_reattribution';
+  round1Margin: number;
+  round2Margin?: number;
+  roiGainPp?: number;
+  reattributionCandidatesChecked: number;
+  reattributedPassage?: PassageBacktestResult;
+  finalAction: LoopBranchAction;
+  finalChar: string | null;
+  finalVerdict: HypothesisVerdict;
   summary: string;
 }
 
