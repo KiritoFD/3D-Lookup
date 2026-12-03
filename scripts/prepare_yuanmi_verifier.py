@@ -21,6 +21,7 @@ def prepare(mesh,manifest,manifest_hash,draft,draft_hash,out,limit=3):
     if set(rows)!=set(tasks) or len(rows)!=len(draft["cases"]):
         raise ValueError("Draft does not cover all preregistered cases exactly once")
     out.mkdir(parents=True,exist_ok=False)
+    (out/"reader").mkdir()
     engine=Engine(mesh,out/"native")
     blind=[]; shown=[]; audit=[]
     for ident,v in tasks.items():
@@ -61,7 +62,8 @@ def prepare(mesh,manifest,manifest_hash,draft,draft_hash,out,limit=3):
             shown.append({**sample,"initial_hypothesis":g["observed_text"],
                           "hypothesis_warning":DRAFT_WARNING})
             audit.append({"id":key,"case":ident,"glyph_id":g["id"],"raw_sha256":ev["raw_sha256"],
-                          "bbox_1000":g["bbox_1000"],"status":"paired","images":images})
+                          "bbox_1000":g["bbox_1000"],"status":"paired","images":images,
+                          "panel_rect":rect,"native_raster_shape":list(face.shape)})
     if not mesh.intact(): raise ValueError("Source changed during verifier bundle preparation")
     for k,data in (("blind",blind),("draft_shown",shown)):
         (out/"reader"/(k+".json")).write_text(json.dumps({"rows":data},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
