@@ -80,7 +80,7 @@ class TestActiveAgent(unittest.TestCase):
         self.assertEqual(state["status"], "ambiguous")
         results = [event["result"] for event in survey.ledger.trace()]
         self.assertGreater(results[0]["source_face_count"], 0)
-        self.assertEqual(results[0]["mesh_sha256"], self.mesh.hash)
+        self.assertEqual(len(results[0]["source_face_ids_sha256"]), 64)
         self.assertGreater(results[1]["surface_area"], 0)
         self.assertGreaterEqual(results[2]["vertex_count"], 3)
         self.assertEqual(results[3]["unit"], "mm")

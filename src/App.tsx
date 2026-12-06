@@ -11,6 +11,7 @@ import {
   Play,
   Sun,
 } from 'lucide-react';
+import { ActiveAgentView } from './components/ActiveAgentView';
 import { ActiveViewPanel } from './components/ActiveViewPanel';
 import { BenchmarksView } from './components/BenchmarksView';
 import { DirectorPanel } from './components/DirectorPanel';
@@ -458,6 +459,7 @@ export default function App() {
               { id: 'loop', label: '半字闭环' },
               { id: 'director', label: '有界循环' },
               { id: 'active_view', label: '主动视角' },
+              { id: 'active_agent', label: '主动取证' },
               { id: 'benchmarks', label: '调研与基准' },
             ] as { id: WorkspaceTab; label: string }[]
           ).map((item) => {
@@ -526,6 +528,10 @@ export default function App() {
                 setActiveTab('loop');
               }}
             />
+          </div>
+        ) : activeTab === 'active_agent' ? (
+          <div className="w-full">
+            <ActiveAgentView />
           </div>
         ) : activeTab === 'loop' ? (
           <div className="w-full">

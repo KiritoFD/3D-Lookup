@@ -80,12 +80,13 @@ def query_region(survey, args):
     evidence = [vid for vid, view in survey.state["views"].items() if view.get("region_id") == region["id"]]
     rect = np.asarray(region["rect"], dtype=float)
     return {
-        "region_id": region["id"], "mesh_sha256": survey.mesh.hash, "unit": survey.mesh.unit,
-        "panel": region["panel"], "world_bbox": rect.tolist(), "status": region["status"],
-        "source_face_count": int(len(ids)), "source_face_ids_sha256": digest,
-        "source_face_ids_ref": ref, "source_face_ids_sample": ids[:128].tolist(),
+        "region_id": region["id"], "unit": survey.mesh.unit,
+        "panel": region["panel"], "world_bbox": [round(v, 4) for v in rect.tolist()],
+        "status": region["status"], "source_face_count": int(len(ids)),
+        "source_face_ids_sha256": digest, "source_face_ids_ref": ref,
         "child_regions": children, "evidence_ids": evidence,
         "validity": "measured_native_faces" if len(ids) else "no_measured_support",
+        "next": "query_surface 取表面属性，query_topology 取边界，measure_relief 取刻深。",
     }
 
 
@@ -107,12 +108,14 @@ def query_surface(survey, args):
     density = float(len(ids) / max(total_area, 1e-20))
     readout = "表面法线较一致" if normal_spread < 0.08 else "表面法线变化明显，可能存在曲面或损伤"
     return {
-        "region_id": args["region_id"], "mesh_sha256": survey.mesh.hash, "unit": survey.mesh.unit,
+        "region_id": args["region_id"], "unit": survey.mesh.unit,
         "native_face_count": int(len(ids)), "source_face_ids_sha256": digest, "source_face_ids_ref": ref,
-        "surface_area": total_area, "normal_variation": normal_spread, "edge_roughness": roughness,
-        "face_density_per_area": density, "median_edge_length": float(np.median(edge_lengths)),
+        "surface_area": round(total_area, 4), "normal_variation": round(normal_spread, 5),
+        "edge_roughness": round(roughness, 5), "face_density_per_area": round(density, 4),
+        "median_edge_length": round(float(np.median(edge_lengths)), 6),
         "readout": readout, "interpretation_limit": "标量几何摘要不能直接区分刻字、自然起伏或扫描噪声。",
         "validity": "measured_native_faces",
+        "next": "normal_variation>0.15 时改查 query_topology 或换视角；否则可用 measure_relief 定量刻深。",
     }
 
 
@@ -131,14 +134,15 @@ def query_topology(survey, args):
     graph = coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(len(vertices), len(vertices))).tocsr()
     components, _ = connected_components(graph, directed=False)
     return {
-        "region_id": args["region_id"], "mesh_sha256": survey.mesh.hash, "unit": survey.mesh.unit,
+        "region_id": args["region_id"], "unit": survey.mesh.unit,
         "native_face_count": int(len(ids)), "vertex_count": int(len(vertices)),
         "boundary_edge_count": int(len(boundary)), "nonmanifold_edge_count": int(len(nonmanifold)),
         "connected_components": int(components), "source_face_ids_sha256": digest,
-        "source_face_ids_ref": ref, "boundary_edges_sample": boundary[:64].tolist(),
+        "source_face_ids_ref": ref,
         "readout": "区域存在开放边界" if len(boundary) else "区域边界面均为二面相邻",
         "interpretation_limit": "边界可能来自 ROI 裁剪、真实孔洞或网格拓扑，不能直接判定损伤成因。",
         "validity": "measured_native_topology",
+        "next": "开放边界多时先确认是否 ROI 裁剪造成，再考虑 register_damage missing_surface。",
     }
 
 
@@ -178,14 +182,18 @@ def measure_relief(survey, args):
     to_mm = 1000.0 if survey.mesh.unit == "m" else 1.0
     depth = float(np.percentile(valid, 95) - np.percentile(valid, 5))
     return {
-        "region_id": region["id"], "view_id": view["id"], "mesh_sha256": survey.mesh.hash,
-        "unit": survey.mesh.unit, "pixel_pitch": pitch, "groove_depth": depth * to_mm,
-        "groove_width_estimate": width * pitch * to_mm, "continuity_ratio": continuity,
-        "direction_deg": direction, "threshold": threshold * to_mm,
+        "region_id": region["id"], "view_id": view["id"],
+        "unit": survey.mesh.unit, "groove_depth": round(depth * to_mm, 4),
+        "groove_width_estimate": round(width * pitch * to_mm, 4),
+        "continuity_ratio": round(continuity, 4),
+        "direction_deg": None if direction is None else round(direction, 2),
         "readout": "检测到连续局部凹槽" if continuity >= 0.55 else "局部凹槽不连续或不足以确认",
         "interpretation_limit": "凹槽不等于人工刻字或裂纹；需结合截面、拓扑与其他视角。",
         "validity": "measured_relief" if len(valid) >= 32 else "insufficient_samples",
         "evidence_id": f"geo_relief_{region['id']}_{view['id']}",
+        "next": ("连续性足够：用 propose_hypothesis 提出候选字，再 verify_hypothesis 反证。"
+                 if continuity >= 0.55 else
+                 "连续性不足：该字位应作为磨平/不成立处理，register_findings 记 null 或换区域，不要重复量测。"),
     }
 
 

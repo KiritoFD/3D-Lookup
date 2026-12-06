@@ -18,7 +18,7 @@ export type ScenarioId =
 
 export type AgentEngineVersion = 'optimized' | 'baseline';
 
-export type WorkspaceTab = 'inspect' | 'loop' | 'director' | 'active_view' | 'benchmarks';
+export type WorkspaceTab = 'inspect' | 'loop' | 'director' | 'active_view' | 'active_agent' | 'benchmarks';
 
 export type GlyphCondition =
   | 'clear'

@@ -37,6 +37,14 @@ def export_trajectory(out, mesh, state, trace):
             "pixels_sent": state["pixels_sent"], "usage": state["usage"],
             "elapsed_seconds": state["elapsed"],
             "invalid_or_repeated": sum("error" in event.get("result", {}) for event in trace),
+            "host_escalations": sum(event.get("actor") == "host" for event in trace),
+            "loop_detected": sum(str(event.get("result", {}).get("error", "")).startswith("LOOP_DETECTED")
+                                 for event in trace),
+            "cached_queries": sum(bool(event.get("result", {}).get("cached")) for event in trace),
+            "geometry_queries": sum(event.get("action", {}).get("tool") in
+                                    {"query_region", "query_surface", "query_topology", "measure_relief",
+                                     "query_visibility", "compare_regions", "execute_plan", "trace_stroke"}
+                                    for event in trace if isinstance(event.get("action"), dict)),
         },
         "scene_memory": state.get("scene_memory", {}),
         "hypotheses": list(state.get("hypotheses", {}).values()),

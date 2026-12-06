@@ -106,10 +106,14 @@ python -m stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
   --endpoint http://127.0.0.1:8000/v1 --model qwen4-35b-a3b \
   --agent active --arm B6 --max-calls 20 \
   --active-goal "先量测原生几何，再判断哪些字位真实存在刻字" --out runs/active-demo
-python scripts/build_active_demo.py --runs runs/active-demo --out demo/active-agent.html
+
+# 把 run 录成 React demo 的「主动取证」页数据，然后重新打包单文件 HTML
+python scripts/export_active_trajectories.py --runs runs/active-demo \
+  --out src/engine/activeTrajectories.ts
+npm run build:standalone
 ```
 
-服务器实测：Qwen4-35B-A3B（UD-IQ4_XS + DFlash2）在 20 步内自主完成六面调查并登记 16 个字位（`resolved`，92 s，1.44 M 视觉像素）；但它不擅长多工具几何规划，反复调用同一查询会被 `LOOP_DETECTED` 打断。完整数据、局限与复现命令见 [Active Mesh Evidence Agent](docs/agent/ACTIVE_MESH_AGENT.md)。演示页 `demo/active-agent.html` 为单文件离线页，可切换三条轨迹逐步回放。
+服务器实测：Qwen4-35B-A3B（UD-IQ4_XS + DFlash2）20 步自主完成六面调查并登记 16 字位（`resolved`，92 s，1.44 M 视觉像素）；另一条轨迹自主执行 `measure_relief → propose_hypothesis → verify_hypothesis ×2`，两次打分都是 `weak_partial_match`，于是停在 `ambiguous` 而不是把候选当实读。多工具长链规划仍是瓶颈，重复调用会被 `LOOP_DETECTED` 与宿主升级打断。完整数据、改进项与局限见 [Active Mesh Evidence Agent](docs/agent/ACTIVE_MESH_AGENT.md)；回放入口是 `demo/stele3d-demo.html` 的 **主动取证** 页。
 
 ## 9. 交互式 Web Demo 与单文件离线 HTML 部署
 

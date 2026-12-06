@@ -40,6 +40,36 @@ class ActiveMeshAgent:
         self.memory.sync()
         self.survey.ledger.commit()
 
+    def _focus(self, recommendations):
+        """One concrete question plus the two cheapest discriminating actions."""
+        pending = self.survey.pending()
+        glyphs = [g for g in self.state["glyphs"].values() if g["observed_text"] is None]
+        if glyphs:
+            glyph = glyphs[0]
+            return {
+                "kind": "unread_glyph",
+                "glyph_id": glyph["id"], "region_id": glyph["region_id"],
+                "question": "这个字位的原生刻痕是否足以支持一个具体字形？",
+                "options": [
+                    "measure_relief 量化刻深与连续性（连续性<0.55 即判为磨平，登记 null）",
+                    "propose_hypothesis 提出 2 个候选字，再 verify_hypothesis 反证",
+                ],
+            }
+        if pending:
+            region = pending[0]
+            return {
+                "kind": "unobserved_region",
+                "region_id": region["id"], "panel": region["panel"],
+                "question": "该面是否有刻字或独立损伤？",
+                "options": ["inspect 取 relief_local + rubbing", "inspect 取 neutral 概览后再分类"],
+            }
+        if self.state.get("hypotheses"):
+            return {"kind": "open_hypothesis",
+                    "question": "现有假说能否被原生几何排除？",
+                    "options": ["verify_hypothesis", "query_topology"]}
+        return {"kind": "wrap_up", "question": "证据是否已经足够收尾？",
+                "options": ["finish", "query_visibility 找更有区分力的视角"]}
+
     def _images(self, result):
         state = self.state
         if state["steps"] == 0:
@@ -85,6 +115,7 @@ class ActiveMeshAgent:
             "n_pending": len(self.survey.pending()),
             "open_reviews": [row for row in state.get("reviews", {}).values() if row["status"] == "open"],
             "scene_memory": self.memory.compact(),
+            "focus": self._focus(recommendations),
             "recommended_actions": recommendations,
             "last_result": result,
             "available_views": list(state["views"])[-24:],
@@ -175,7 +206,7 @@ class ActiveMeshAgent:
                         "tool": ctx["recommended_actions"][0]["tool"],
                         "args": ctx["recommended_actions"][0]["args"],
                     }
-            if self.state.get("consecutive_errors", 0) >= 3:
+            if self.state.get("consecutive_errors", 0) >= 3 or self.state.get("loop_hits", 0) >= 2:
                 forced = next((row for row in ctx["recommended_actions"]
                                if row["tool"] in {"inspect", "query_region", "query_surface",
                                                   "query_topology", "measure_relief", "query_visibility"}), None)
@@ -190,6 +221,7 @@ class ActiveMeshAgent:
                     self.state["consecutive_errors"] = 0
                     self.state["stalls"] = 0
                     self.state["repeat_count"] = 0
+                    self.state["loop_hits"] = 0
                     self.state["last_signature"] = None
                     self.state.setdefault("host_tools", []).append(forced["tool"])
                     del self.state["host_tools"][:-2]
@@ -262,6 +294,8 @@ class ActiveMeshAgent:
                 errors.append(str(error)[:120])
                 del errors[:-4]
                 state["consecutive_errors"] = state.get("consecutive_errors", 0) + 1
+                if str(error).startswith("LOOP_DETECTED"):
+                    state["loop_hits"] = state.get("loop_hits", 0) + 1
             except EOFError:
                 state["pixels_sent"] -= sum(item[2] for item in images)
                 state["images_sent"] -= len(images)
