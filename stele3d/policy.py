@@ -38,15 +38,16 @@ DIRECTIONS={"vertical_right_to_left","vertical_left_to_right","horizontal_left_t
 DAMAGE={"unknown","none","suspected_erosion","suspected_crack","suspected_spall","suspected_fill","missing_surface","unclassified_discontinuity"}
 
 
-def number(x,lo,hi):
+def number(x,lo,hi,field="value"):
     if type(x) not in (int,float) or not math.isfinite(x) or not lo<=x<=hi:
-        raise ValueError(f"Expected finite number in [{lo},{hi}]")
+        raise ValueError(f"INVALID_ARGS: {field} must be a finite number in [{lo},{hi}], got {x!r}")
     return x
 
 
-def integer(x,lo,hi):
-    if type(x) is not int: raise ValueError("Expected integer")
-    return number(x,lo,hi)
+def integer(x,lo,hi,field="value"):
+    if type(x) is not int:
+        raise ValueError(f"INVALID_ARGS: {field} must be an integer, got {type(x).__name__} {x!r}")
+    return number(x,lo,hi,field)
 
 
 def string(x,n=240,empty=False):
@@ -62,7 +63,11 @@ def validate(result):
     if not isinstance(t,str) or t not in ALLOWED or not isinstance(a,dict):
         raise ValueError("Unknown tool or invalid arguments")
     permitted, needed=ALLOWED[t]
-    if set(a)-permitted or needed-set(a): raise ValueError("Unexpected or missing arguments")
+    if set(a)-permitted or needed-set(a):
+        raise ValueError(
+            f"INVALID_ARGS for {t}: unexpected={sorted(set(a)-permitted)} missing={sorted(needed-set(a))} "
+            f"allowed={sorted(permitted)}"
+        )
     string(result.get("purpose",""),240,True)
     for key in ("region_id","view_id","view_id_a","view_id_b","region_id_a","region_id_b"):
         if key in a: string(a[key],60)
@@ -117,13 +122,13 @@ def validate(result):
         if (set(a)&{"region_id","view_id","bbox_1000"}) not in ({"region_id"},{"view_id","bbox_1000"}):
             raise ValueError("inspect requires region_id OR view_id with bbox_1000")
         if "bbox_1000" in a: bbox1000(a["bbox_1000"])
-        integer(a.get("resolution",512),64,1536)
+        integer(a.get("resolution",512),64,1536,"resolution")
         modes=a.get("modes",["neutral"])
         if not isinstance(modes,list) or not 1<=len(modes)<=3 or any(x not in MODES for x in modes) or len(set(modes))!=len(modes):
             raise ValueError("Invalid modes; request 1–3 distinct expressions")
         for key,lo,hi,default in (("yaw_deg",-60,60,0),("pitch_deg",-60,60,0),
                  ("azimuth_deg",-360,360,40),("elevation_deg",0,90,22),("padding",0,.2,0)):
-            number(a.get(key,default),lo,hi)
+            number(a.get(key,default),lo,hi,key)
     if t in {"profile","trace_groove","trace_stroke"}:
         if t=="profile": integer(a.get("samples",128),8,384)
         else: integer(a.get("half_width_1000",14),5,55)

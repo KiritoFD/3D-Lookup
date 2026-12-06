@@ -79,7 +79,10 @@ class Qwen:
             raw=(msg.get("content") or "").strip()
             if raw.startswith("```json\n") and raw.endswith("```"):
                 raw=raw[8:-3].strip()
-            parsed=json.loads(raw)
+            parsed,end=json.JSONDecoder().raw_decode(raw)
+            if raw[end:].strip():
+                raise ValueError("ONE_ACTION_PER_TURN: extra text after the first JSON action: "
+                                 + raw[end:end+120])
         return parsed,{"usage":data.get("usage") or {},"finish_reason":choice.get("finish_reason"),"native":native}
 
 

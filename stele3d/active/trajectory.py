@@ -27,6 +27,10 @@ def export_trajectory(out, mesh, state, trace):
         "schema": "active-mesh-trajectory-v1",
         "asset": {"mesh_sha256": mesh.hash, "unit": mesh.unit, "vertices": len(mesh.vertices), "faces": len(mesh.faces)},
         "agent_version": state.get("agent_version"),
+        "model": state["contract"]["model"],
+        "reasoning_effort": state["contract"].get("reasoning_effort"),
+        "goal": state["contract"].get("active_goal"),
+        "scripted": state["contract"]["model"].startswith("operator-scripted"),
         "status": state["status"], "summary": state.get("summary", ""),
         "stats": {
             "steps": state["steps"], "images_sent": state["images_sent"],

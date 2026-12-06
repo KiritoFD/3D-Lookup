@@ -64,6 +64,7 @@ def main(argv=None):
                    help="classic bounded/legacy loop, or the Active Mesh Evidence Agent V2")
     p.add_argument("--reasoning-effort",choices=["off","low","high","xhigh"],default="off")
     p.add_argument("--active-font",type=Path,default=None,help="CJK font for host-rendered hypothesis masks")
+    p.add_argument("--active-goal",default=None,help="Task statement the active agent must pursue")
     p=sub.add_parser("replay");p.add_argument("--run",required=True,type=Path);outarg(p)
     p=sub.add_parser("evaluate");p.add_argument("--run",required=True,type=Path);p.add_argument("--gt",required=True,type=Path);p.add_argument("--damage-gt",type=Path);p.add_argument("--out",type=Path)
     p=sub.add_parser("handoff");mesh_args(p);p.add_argument("--run",required=True,type=Path);outarg(p)
@@ -156,7 +157,7 @@ def main(argv=None):
         "retrieval":a.retrieval,"corpus_sha256":sha_file(a.corpus) if corpus else None,
         "corpus_asset_id":a.corpus_asset_id,"oracle_sha256":sha_file(a.oracle_gt) if oracle else None,
         "delivery":a.delivery,"parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens,
-        "agent":a.agent,"reasoning_effort":a.reasoning_effort}
+        "agent":a.agent,"reasoning_effort":a.reasoning_effort,"active_goal":a.active_goal}
     if directed: settings.update(director="bounded",slot_limit=a.slot_limit,with_texture=a.with_texture,
                                  surface_dedup=not a.no_surface_dedup,texture_slot_zoom=a.texture_slot_zoom)
     survey=Survey(m,a.out,adapter,settings,corpus,oracle)

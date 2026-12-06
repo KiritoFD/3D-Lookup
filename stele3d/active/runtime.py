@@ -9,15 +9,16 @@ from urllib.error import HTTPError
 from . import geometry
 from .memory import SceneMemory
 from .planner import suggest
-from ..policy import validate
+from ..policy import TOOL_GUIDE, validate
 
 
 SYSTEM = """你是 Active Mesh Evidence Agent。给定原始三角网格，你自主决定看哪里、看多细、需要什么几何信息、如何验证假说以及何时停止。
 模型负责判断需要什么信息，程序负责保证信息是真的。所有空间判断必须来自工具返回的原生几何绑定。
 先看概览，再优先调查能区分候选假说的局部，而不是机械遍历。字符太小就重渲染；近形字混淆就查差异笔画；遮挡就换视角；刻痕与裂纹混淆就测截面和拓扑；完全磨平或网格不足时诚实弃答。
+已经发出的查询记录在 observed 中：不得重复相同的 region+modes+resolution 组合；已观测但未分类的区域应改用 register_findings 分类，而不是再次渲染。
 一次只提交一个动作，严格 JSON：{"tool":"...","args":{...},"purpose":"简短目的"}。不要在 JSON 外输出。
 几何事实、语义解释和损伤成因必须分开。未读字符写 null，不得根据上下文补字。任何结论都不授权修改原始 Mesh。
-"""
+""" + TOOL_GUIDE
 
 
 class ActiveMeshAgent:
@@ -30,6 +31,7 @@ class ActiveMeshAgent:
         self.memory = SceneMemory(survey)
         survey.active_font = font_path
         self.state["agent_version"] = "active-mesh-evidence-v2"
+        self.state["last"] = self.state.get("last") or {}
         self.state.setdefault("hypotheses", {})
         self.state.setdefault("verifications", {})
 
@@ -60,12 +62,25 @@ class ActiveMeshAgent:
     def context(self, result, images):
         state = self.state
         recommendations = suggest(self.survey)
+        observed = [
+            {"region_id": view["region_id"], "view_id": vid, "panel": view["panel"],
+             "modes": sorted(view["images"]),
+             "resolution": max(view["camera"]["width"], view["camera"]["height"])}
+            for vid, view in state["views"].items() if view.get("region_id")
+        ]
         info = {
             "agent_version": state["agent_version"],
             "reasoning_effort": self.settings.get("reasoning_effort", "low"),
             "unit": self.mesh.unit,
+            "goal": self.settings.get("active_goal") or "调查该网格上所有可读字位与独立损伤，并保留未解决项。",
             "steps": state["steps"],
             "remaining_calls": self.settings["max_calls"] - state["steps"],
+            "observed": observed,
+            "id_policy": {
+                "glyph_id": "host-assigned; omit it when creating a glyph, include only to update an existing one",
+                "view_id": "use ids from observed/available_views only",
+                "bbox_1000": "integers [left,top,right,bottom] in 0..1000 of the named view",
+            },
             "pending": self.survey.pending()[:16],
             "n_pending": len(self.survey.pending()),
             "open_reviews": [row for row in state.get("reviews", {}).values() if row["status"] == "open"],
@@ -88,9 +103,40 @@ class ActiveMeshAgent:
                 "unresolved_regions": len(self.survey.pending()),
                 "repair_authorized": False}
 
+    IDEMPOTENT = {"query_region", "query_surface", "query_topology", "measure_relief",
+                  "query_visibility", "compare_regions", "trace_stroke", "profile", "compare"}
+
+    def _guard_repeat(self, tool, args):
+        if tool in self.IDEMPOTENT:
+            key = tool + ":" + json.dumps(args, ensure_ascii=False, sort_keys=True)
+            cache = self.state.setdefault("query_cache", {})
+            if key in cache:
+                return {**cache[key]["result"], "cached": True, "cached_step": cache[key]["step"],
+                        "note": "identical query already answered; reuse this answer, change the target, "
+                                "or act on it with register_findings / propose_hypothesis / verify_hypothesis."}
+            return None
+        if tool != "inspect" or "region_id" not in args:
+            return
+        signature = (args["region_id"], tuple(sorted(args.get("modes", ["neutral"]))),
+                     args.get("resolution", 512))
+        for vid, view in self.state["views"].items():
+            if view.get("region_id") != args["region_id"]:
+                continue
+            existing = (view["region_id"], tuple(sorted(view["images"])),
+                        max(view["camera"]["width"], view["camera"]["height"]))
+            if existing == signature:
+                raise ValueError(
+                    f"DUPLICATE_REQUEST: {args['region_id']} already observed at "
+                    f"{signature[2]}px with {list(signature[1])} as {vid}; choose another "
+                    "mode set/resolution, classify it with register_findings, or query geometry."
+                )
+
     def dispatch(self, tool, args):
         if tool == "finish":
             return self._finish(args)
+        cached = self._guard_repeat(tool, args)
+        if cached is not None:
+            return cached
         if tool in {"query_region", "query_surface", "query_topology", "measure_relief",
                     "query_visibility", "compare_regions", "propose_hypothesis",
                     "verify_hypothesis", "trace_stroke", "execute_plan"}:
@@ -117,6 +163,50 @@ class ActiveMeshAgent:
                 state["status"] = "budget_exhausted"
                 break
             ctx, images = self.context(last_result, images)
+            recent = (self.state.get("last") or {}).get("recent_errors", [])
+            if len(recent) >= 2:
+                ctx["stalled_on"] = recent[-1]
+                ctx["instruction"] = (
+                    "同一错误连续出现两次。下一次动作必须改为下面 recommended_actions 中的一项，"
+                    "或使用 memory.glyphs 中已存在的 glyph_id 更新而不是新建。"
+                )
+                if ctx["recommended_actions"]:
+                    ctx["next_valid_example"] = {
+                        "tool": ctx["recommended_actions"][0]["tool"],
+                        "args": ctx["recommended_actions"][0]["args"],
+                    }
+            if self.state.get("consecutive_errors", 0) >= 3:
+                forced = next((row for row in ctx["recommended_actions"]
+                               if row["tool"] in {"inspect", "query_region", "query_surface",
+                                                  "query_topology", "measure_relief", "query_visibility"}), None)
+                recent_host = self.state.get("host_tools", [])
+                forced = next((row for row in ctx["recommended_actions"]
+                               if row["tool"] in {"inspect", "query_region", "query_surface",
+                                                  "query_topology", "measure_relief", "query_visibility"}
+                               and row["tool"] not in recent_host[-1:]), forced)
+                if forced is not None:
+                    started = time.monotonic()
+                    result = self.dispatch(forced["tool"], forced["args"])
+                    self.state["consecutive_errors"] = 0
+                    self.state["stalls"] = 0
+                    self.state["repeat_count"] = 0
+                    self.state["last_signature"] = None
+                    self.state.setdefault("host_tools", []).append(forced["tool"])
+                    del self.state["host_tools"][:-2]
+                    self.state["last"] = {"native": None, "result": result, "recent_errors": []}
+                    if result.get("view_id"):
+                        self.state["last_view_id"] = result["view_id"]
+                    self.memory.sync()
+                    self.state["steps"] += 1
+                    self.state["elapsed"] = prior + time.monotonic() - origin
+                    self.survey.ledger.commit({
+                        "step": self.state["steps"], "actor": "host", "action": {"tool": forced["tool"], "args": forced["args"],
+                        "purpose": "host escalation after three failed model actions"},
+                        "result": result, "observations": [], "latency_seconds": round(time.monotonic() - started, 5),
+                        "usage": {}, "reasoning_effort": cfg.get("reasoning_effort", "low"),
+                        "recommended_actions": ctx["recommended_actions"],
+                    })
+                    continue
             started = time.monotonic()
             action = None
             reply = {}
@@ -141,6 +231,16 @@ class ActiveMeshAgent:
                     if isinstance(value, int) and value >= 0:
                         state["usage"][key] = state["usage"].get(key, 0) + value
                 tool, args = validate(action)
+                signature = tool + ":" + json.dumps(args, ensure_ascii=False, sort_keys=True)
+                if signature == state.get("last_signature"):
+                    state["repeat_count"] = state.get("repeat_count", 0) + 1
+                else:
+                    state["last_signature"], state["repeat_count"] = signature, 1
+                if state["repeat_count"] >= 3:
+                    raise ValueError(
+                        "LOOP_DETECTED: this exact action has now been repeated three times; "
+                        "choose a different tool or a different target region."
+                    )
                 old = copy.deepcopy(state)
                 try:
                     result = self.dispatch(tool, args)
@@ -148,11 +248,20 @@ class ActiveMeshAgent:
                     state.clear(); state.update(old)
                     raise
                 state["stalls"] = 0
+                state["consecutive_errors"] = 0
+                state["last"]["recent_errors"] = []
                 if result.get("view_id"):
                     state["last_view_id"] = result["view_id"]
+                if tool in self.IDEMPOTENT and not result.get("cached"):
+                    key = tool + ":" + json.dumps(args, ensure_ascii=False, sort_keys=True)
+                    state.setdefault("query_cache", {})[key] = {"step": state["steps"] + 1, "result": result}
             except (ValueError, KeyError, TypeError) as error:
                 state["stalls"] += 1
                 result = {"error": str(error)[:320]}
+                errors = state.setdefault("last", {}).setdefault("recent_errors", [])
+                errors.append(str(error)[:120])
+                del errors[:-4]
+                state["consecutive_errors"] = state.get("consecutive_errors", 0) + 1
             except EOFError:
                 state["pixels_sent"] -= sum(item[2] for item in images)
                 state["images_sent"] -= len(images)

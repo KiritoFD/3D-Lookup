@@ -97,7 +97,21 @@ python scripts/benchmark_roleplay.py --out runs/eval_v2
 
 [亚毫米刻槽标定](docs/RELIEF_CALIBRATION.md)：区分原始网格未采到的几何与渲染漏采；含真实激光扫描 CPU 测试，不作为修复授权。
 
-## 8. 交互式 Web Demo 与单文件离线 HTML 部署
+## 8. Active Mesh Evidence Agent V2（主动三维取证）
+
+`--agent active` 启用按 [agent_arch.md](agent_arch.md) 落地的单 Agent：模型自主决定看哪里、看多细、要什么几何信息、何时停止；宿主保证每个数值、每张图、每个 ID 都来自原始三角网格。新增只读工具 `query_region` / `query_surface` / `query_topology` / `measure_relief` / `query_visibility` / `compare_regions` / `propose_hypothesis` / `verify_hypothesis` / `execute_plan`，并配套持久 Scene Memory、可解释的信息增益排序、`LOOP_DETECTED` 与宿主升级护栏。
+
+```bash
+python -m stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
+  --endpoint http://127.0.0.1:8000/v1 --model qwen4-35b-a3b \
+  --agent active --arm B6 --max-calls 20 \
+  --active-goal "先量测原生几何，再判断哪些字位真实存在刻字" --out runs/active-demo
+python scripts/build_active_demo.py --runs runs/active-demo --out demo/active-agent.html
+```
+
+服务器实测：Qwen4-35B-A3B（UD-IQ4_XS + DFlash2）在 20 步内自主完成六面调查并登记 16 个字位（`resolved`，92 s，1.44 M 视觉像素）；但它不擅长多工具几何规划，反复调用同一查询会被 `LOOP_DETECTED` 打断。完整数据、局限与复现命令见 [Active Mesh Evidence Agent](docs/agent/ACTIVE_MESH_AGENT.md)。演示页 `demo/active-agent.html` 为单文件离线页，可切换三条轨迹逐步回放。
+
+## 9. 交互式 Web Demo 与单文件离线 HTML 部署
 
 仓库已内置独立打包的单文件交互演示页（包含全部 **36 方历代馆藏碑刻 S01–S36**、WebGL 三维查验、**Loop v4 半字闭环与整段来源重归因**、**Stele3D-Bench v4** 实时评测及内置离线文献语料库，无需后端即可运行）：
 

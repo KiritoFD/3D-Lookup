@@ -310,7 +310,8 @@ class Survey:
             if g.get("glyph_id"):
                 gid=g["glyph_id"]; old=s["glyphs"].get(gid)
                 if not old or old["panel"]!=reg["panel"] or rect_iou(rect,old["canonical_rect"])<.25:
-                    raise ValueError("Unknown or spatially mismatched glyph update")
+                    raise ValueError("Unknown or spatially mismatched glyph update; glyph_id is host-assigned — "
+                                     "omit glyph_id when registering a new glyph")
             else:
                 dup=[k for k,v in s["glyphs"].items() if v["panel"]==reg["panel"] and rect_iou(rect,v["canonical_rect"])>.65]
                 if dup: raise ValueError("Overlapping glyph; update existing glyph_id "+dup[0])

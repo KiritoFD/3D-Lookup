@@ -48,6 +48,17 @@ class SceneMemory:
                 "evidence": len(memory["evidence"]),
             },
             "unresolved_regions": [rid for rid, row in memory["regions"].items() if row["status"] in {"unseen", "unresolved"}],
+            "glyphs": [
+                {"glyph_id": gid, "region_id": row["region_id"], "panel": row["panel"],
+                 "observed_text": row["observed_text"], "bbox_1000": row["bbox_1000"],
+                 "confidence_class": row["confidence_class"]}
+                for gid, row in list(memory["glyphs"].items())[-24:]
+            ],
+            "damage": [
+                {"damage_id": did, "damage_status": row["damage_status"], "panel": row["panel"],
+                 "polygon_1000": row["polygon_1000"]}
+                for did, row in list(memory["damage"].items())[-8:]
+            ],
             "open_hypotheses": [row for row in memory["hypotheses"].values() if row["status"] == "open"],
             "recent_evidence": list(memory["evidence"].items())[-8:],
         }
