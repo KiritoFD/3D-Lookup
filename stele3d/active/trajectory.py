@@ -1,0 +1,43 @@
+"""Compact, replayable active-agent trajectory export."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ..report import atomic_text, dump
+
+
+def export_trajectory(out, mesh, state, trace):
+    out = Path(out)
+    steps = []
+    for event in trace:
+        action = event.get("action") or {}
+        result = event.get("result") or {}
+        steps.append({
+            "step": event["step"], "actor": event.get("actor", "model"),
+            "tool": action.get("tool") if isinstance(action, dict) else None,
+            "args": action.get("args") if isinstance(action, dict) else None,
+            "purpose": action.get("purpose") if isinstance(action, dict) else None,
+            "result": result, "observations": event.get("observations", []),
+            "latency_seconds": event.get("latency_seconds"),
+            "usage": event.get("usage", {}), "reasoning_effort": event.get("reasoning_effort"),
+            "recommended_actions": event.get("recommended_actions", []),
+        })
+    doc = {
+        "schema": "active-mesh-trajectory-v1",
+        "asset": {"mesh_sha256": mesh.hash, "unit": mesh.unit, "vertices": len(mesh.vertices), "faces": len(mesh.faces)},
+        "agent_version": state.get("agent_version"),
+        "status": state["status"], "summary": state.get("summary", ""),
+        "stats": {
+            "steps": state["steps"], "images_sent": state["images_sent"],
+            "pixels_sent": state["pixels_sent"], "usage": state["usage"],
+            "elapsed_seconds": state["elapsed"],
+            "invalid_or_repeated": sum("error" in event.get("result", {}) for event in trace),
+        },
+        "scene_memory": state.get("scene_memory", {}),
+        "hypotheses": list(state.get("hypotheses", {}).values()),
+        "verifications": list(state.get("verifications", {}).values()),
+        "steps": steps,
+    }
+    dump(out / "active_trajectory.json", doc)
+    return doc

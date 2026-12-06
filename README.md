@@ -37,21 +37,24 @@ stele3d run --mesh data/raw/aux01/ChineseWoodPiece.glb \
 
 这是汉堡大学 CC0 中文木刻，不是石碑。已校验并跑通 45,000 面 GLB，也在 CPU 上从未简化的 12,102,722 面 PLY 渲染了六向观测。材质能看出文字痕迹，公开低模的无纹理观测未确认有足以读字的几何；不要把纹理线索当深度。详见 [下载、授权与验收](docs/DATA.md)。
 
-## 3. 接入本地 Qwen3.8-27B
+## 3. Qwen4-35B-A3B Agent（3090 服务器）
+
+按 `docs/qwen/README.md` 的方案从 ModelScope 官方 BF16 快照直接下载，只对路由 MoE 专家做无校准 RTN W4A16（INT4 对称、group 128、compressed-tensors pack-quantized），其余包括 attention、共享专家、视觉塔、router 和 PLE 保持 BF16。vLLM 将专家留在 RTX 3090、把 PLE 固定驻留 Host RAM；不把任何 MoE 专家 CPU offload。远端模型、Agent 数据与运行记录都存服务器，本机用 SSH 隧道访问远端 API。
+
 
 请先启动运行视觉权重的 OpenAI-compatible 服务，然后用同一客户端跑。默认 JSON action，若服务器支持原生函数调用再启用 `--native-tools`。模型接到的是实际多图 PNG，不是文件路径。原生函数结果用文本 tool message 回填同一 ID，图片作为下一条多模态消息传入。
 
 ```bash
 curl -fsS http://127.0.0.1:8000/v1/models
 stele3d run --mesh data/synthetic/demo01/input.ply --unit mm \
-  --endpoint http://127.0.0.1:8000/v1 --model stele-qwen \
+  --endpoint http://127.0.0.1:8000/v1 --model qwen4-35b-a3b \
   --model-revision <固定权重revision> --max-calls 80 --max-images-turn 6 \
   --out runs/qwen-demo01
 ```
 
 [部署配置、工具与消融协议](docs/SYSTEM.md)有同卡显存、上下文、调用限制和评测边界。本地 CPU 回归不代表模型识读能力；模型实验与局限见 [有界取证循环](docs/BOUNDED_DIRECTOR.md)。外部端点默认拒绝，必须由操作者显式允许 HTTPS 图片上传；仅本地运行时不要设置该选项。
 
-标准 B6 Qwen 运行默认先由宿主取得几何证据、锁定任务阶段，再让模型登记或复核；旧的自由工具循环用 `--director legacy`。现有手工回放 / `--interactive` 默认仍走旧循环。
+标准 B6 Qwen 运行默认先由宿主取得几何证据、锁定任务阶段，再让模型登记或复核；旧的自由工具循环用 `--director legacy`。现有手工回放 / `--interactive` 默认仍走旧循环。3090 远程开发/测试环境以及本机 SSH 隧道步骤见 [docs/env/README.md](docs/env/README.md)；模型选型、权重校验和运行记录见 [docs/qwen/README.md](docs/qwen/README.md)。
 
 ## 4. 稳定接口
 

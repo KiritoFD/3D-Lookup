@@ -552,6 +552,26 @@ async function startServer() {
     res.json({ ok: true, service: 'stele3d', port: PORT });
   });
 
+  app.get('/api/model/status', async (_req, res) => {
+    const endpoint = (process.env.QWEN_API_BASE_URL ?? 'http://127.0.0.1:8000/v1').replace(/\/$/, '');
+    try {
+      const response = await fetch(`${endpoint}/models`, {
+        headers: process.env.STELE_API_KEY
+          ? { Authorization: `Bearer ${process.env.STELE_API_KEY}` }
+          : undefined,
+        signal: AbortSignal.timeout(2500),
+      });
+      if (!response.ok) {
+        res.json({ connected: false });
+        return;
+      }
+      const payload = (await response.json()) as { data?: { id: string }[] };
+      res.json({ connected: true, model: payload.data?.[0]?.id ?? 'unknown' });
+    } catch {
+      res.json({ connected: false });
+    }
+  });
+
   app.post('/api/epigraphy/corpus', (req, res) => {
     const contextTemplate = String(req.body?.contextTemplate ?? '').trim();
     if (!contextTemplate || contextTemplate.length > 80) {

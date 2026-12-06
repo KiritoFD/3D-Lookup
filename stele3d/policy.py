@@ -19,9 +19,19 @@ ALLOWED={
     "read_slot":({"glyph_id","view_id","observed_text","reason"},{"glyph_id","view_id","observed_text","reason"}),
     "skip_damage":({"reason"},{"reason"}),
     "verify_hypothesis":({"glyph_id","view_id","candidate_text","source_ids","residue_recall","intact_stone_conflict","abraded_fraction","verdict","note"},{"glyph_id","view_id","candidate_text"}),
-    "finish":({"summary"},set()),
+    "query_region":({"region_id"},{"region_id"}),
+    "query_surface":({"region_id"},{"region_id"}),
+    "query_topology":({"region_id"},{"region_id"}),
+    "measure_relief":({"region_id","view_id"},{"region_id"}),
+    "query_visibility":({"region_id","top_k"},{"region_id"}),
+    "compare_regions":({"region_id_a","region_id_b"},{"region_id_a","region_id_b"}),
+    "propose_hypothesis":({"region_id","candidate_texts","question"},{"region_id","candidate_texts"}),
+    "trace_stroke":({"view_id","polyline","half_width_1000"},{"view_id","polyline"}),
+    "execute_plan":({"items"},{"items"}),
+    "finish":({"summary","status"},set()),
 }
 STATES={"text","non_text","unresolved"}
+TERMINAL={"resolved","falsified","ambiguous","insufficient_mesh","unobserved","budget_exhausted"}
 CONF={"observed_clear","observed_partial","inferred_from_source","inferred_from_context","unknown"}
 DIRECTIONS={"vertical_right_to_left","vertical_left_to_right","horizontal_left_to_right",
             "horizontal_right_to_left","mixed","unknown"}
@@ -54,8 +64,26 @@ def validate(result):
     permitted, needed=ALLOWED[t]
     if set(a)-permitted or needed-set(a): raise ValueError("Unexpected or missing arguments")
     string(result.get("purpose",""),240,True)
-    for key in ("region_id","view_id","view_id_a","view_id_b"):
+    for key in ("region_id","view_id","view_id_a","view_id_b","region_id_a","region_id_b"):
         if key in a: string(a[key],60)
+    if t=="finish" and "status" in a and a["status"] not in TERMINAL:
+        raise ValueError("Invalid terminal status")
+    if t=="query_visibility": integer(a.get("top_k",3),1,7)
+    if t=="propose_hypothesis":
+        string(a["question"],240)
+        candidates=a["candidate_texts"]
+        if not isinstance(candidates,list) or not 2<=len(candidates)<=5:
+            raise ValueError("A hypothesis needs 2–5 candidate texts")
+        for candidate in candidates: string(candidate,1)
+    if t=="execute_plan":
+        items=a["items"]
+        if not isinstance(items,list) or not 1<=len(items)<=8:
+            raise ValueError("A plan needs 1–8 read-only queries")
+        for item in items:
+            if not isinstance(item,dict) or set(item)!={"tool","args"} or not isinstance(item["args"],dict):
+                raise ValueError("Invalid plan item")
+            if item["tool"] not in {"query_region","query_surface","query_topology","measure_relief","query_visibility","compare_regions","profile","compare","suggest_views"}:
+                raise ValueError("Plan permits read-only geometry queries only")
     if t=="director_host":
         string(a["kind"],32); string(a["key"],60)
     if t=="assess_gap":
@@ -96,7 +124,7 @@ def validate(result):
         for key,lo,hi,default in (("yaw_deg",-60,60,0),("pitch_deg",-60,60,0),
                  ("azimuth_deg",-360,360,40),("elevation_deg",0,90,22),("padding",0,.2,0)):
             number(a.get(key,default),lo,hi)
-    if t in {"profile","trace_groove"}:
+    if t in {"profile","trace_groove","trace_stroke"}:
         if t=="profile": integer(a.get("samples",128),8,384)
         else: integer(a.get("half_width_1000",14),5,55)
         line=a["polyline"]
@@ -196,6 +224,13 @@ close_review args: review_id,view_id (a delivered, different local observation),
 If the site remains unreadable, register a null glyph at its location; do not silently skip it or present a guessed character as observed.
 recall args: view_id, optional mode; sends the exact saved image again. Queries consume budget.
 search_text args: query (already observed characters), top_k.
+Active Mesh V2 geometry tools (read-only, return unit + native face binding + validity):
+query_region args: region_id. query_surface args: region_id. query_topology args: region_id.
+measure_relief args: region_id, optional view_id. query_visibility args: region_id, optional top_k.
+compare_regions args: region_id_a,region_id_b. propose_hypothesis args: region_id,candidate_texts (2–5 single characters),question.
+trace_stroke args: view_id,polyline,half_width_1000 (same measured groove contract as trace_groove).
+execute_plan args: items [{tool,args}] (1–8 read-only geometry queries; no mutations or arbitrary code).
+finish args: optional summary,status (resolved/falsified/ambiguous/insufficient_mesh/unobserved/budget_exhausted).
 verify_hypothesis (legacy loop only): glyph_id, view_id (delivered frontal relief_local containing the slot), candidate_text, optional returned source_ids.
 The model proposes only. The host may run a diagnostic when a bound template exists; no candidate changes observed text or authorizes repair.
 finish args: optional summary."""

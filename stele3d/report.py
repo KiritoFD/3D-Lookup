@@ -30,6 +30,11 @@ def public_report(mesh,s,trace):
     if "director" in s:
         report["director"]=s["director"]
         report["layout_spans"]=[g for g in s["glyphs"].values() if g.get("layout_span")]
+    if "scene_memory" in s:
+        report["agent_version"]=s.get("agent_version")
+        report["scene_memory"]=s["scene_memory"]
+        report["hypotheses"]=list(s.get("hypotheses",{}).values())
+        report["verifications"]=list(s.get("verifications",{}).values())
     required=[r for r in report["regions"] if r["required"]]
     report["coverage"]={"required":len(required),"classified":sum(r["status"]!="unseen" for r in required),
           "unseen":[r["id"] for r in required if r["status"]=="unseen"],

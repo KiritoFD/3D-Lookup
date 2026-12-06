@@ -2,6 +2,7 @@ import argparse,json,os,hashlib
 from pathlib import Path
 from .adapter import Mock,Qwen,ActionScript,Interactive
 from .agent import Survey,ARMS
+from .active import ActiveMeshAgent,export_trajectory
 from .assets import fetch,REGISTRY
 from .engine import Engine
 from .geometry import Mesh,sha_file
@@ -59,6 +60,10 @@ def main(argv=None):
     p.add_argument("--corpus-asset-id",help="Canonical corpus alias for this physical object; required for R2")
     p.add_argument("--oracle-gt",type=Path)
     p.add_argument("--stop-after",type=int,help="Testing: checkpoint after this many completed actions (same output resumes)")
+    p.add_argument("--agent",choices=["classic","active"],default="classic",
+                   help="classic bounded/legacy loop, or the Active Mesh Evidence Agent V2")
+    p.add_argument("--reasoning-effort",choices=["off","low","high","xhigh"],default="off")
+    p.add_argument("--active-font",type=Path,default=None,help="CJK font for host-rendered hypothesis masks")
     p=sub.add_parser("replay");p.add_argument("--run",required=True,type=Path);outarg(p)
     p=sub.add_parser("evaluate");p.add_argument("--run",required=True,type=Path);p.add_argument("--gt",required=True,type=Path);p.add_argument("--damage-gt",type=Path);p.add_argument("--out",type=Path)
     p=sub.add_parser("handoff");mesh_args(p);p.add_argument("--run",required=True,type=Path);outarg(p)
@@ -133,7 +138,12 @@ def main(argv=None):
     if a.texture_slot_zoom!="off" and not a.with_texture: ap.error("Texture slot zoom requires --with-texture")
     if a.mock and a.interactive: ap.error("--mock and --interactive are mutually exclusive")
     if a.actions and not a.mock: ap.error("--actions requires --mock")
-    adapter=(Interactive() if a.interactive else (ActionScript(a.actions) if a.actions else Mock()) if a.mock else Qwen(a.endpoint,a.model,a.native_tools,a.allow_remote,a.timeout,a.output_tokens))
+    active_system=None
+    if a.agent=="active":
+        from .active.runtime import SYSTEM as active_system
+    adapter=(Interactive() if a.interactive else (ActionScript(a.actions) if a.actions else Mock()) if a.mock else
+             Qwen(a.endpoint,a.model,a.native_tools,a.allow_remote,a.timeout,a.output_tokens,
+                  reasoning_effort=a.reasoning_effort,system_prompt=active_system))
     source_digest=hashlib.sha256()
     for f in sorted(Path(__file__).parent.glob("*.py")):
         source_digest.update(f.name.encode()+bytes.fromhex(sha_file(f)))
@@ -145,13 +155,21 @@ def main(argv=None):
         "min_resolution":a.min_res,"fixed_resolution":a.fixed_res,"atlas_resolution":a.atlas_res,
         "retrieval":a.retrieval,"corpus_sha256":sha_file(a.corpus) if corpus else None,
         "corpus_asset_id":a.corpus_asset_id,"oracle_sha256":sha_file(a.oracle_gt) if oracle else None,
-        "delivery":a.delivery,"parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens}
+        "delivery":a.delivery,"parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens,
+        "agent":a.agent,"reasoning_effort":a.reasoning_effort}
     if directed: settings.update(director="bounded",slot_limit=a.slot_limit,with_texture=a.with_texture,
                                  surface_dedup=not a.no_surface_dedup,texture_slot_zoom=a.texture_slot_zoom)
     survey=Survey(m,a.out,adapter,settings,corpus,oracle)
     if survey.state["status"]=="paused_transport":survey.state["status"]="running"
-    s=survey.run(a.stop_after)
-    rep=export(a.out,m,s,survey.ledger.trace())
+    if a.agent=="active":
+        agent=ActiveMeshAgent(survey,font_path=a.active_font or font_default())
+        s=agent.run(a.stop_after)
+        trace=survey.ledger.trace()
+        export_trajectory(a.out,m,s,trace)
+    else:
+        s=survey.run(a.stop_after)
+        trace=survey.ledger.trace()
+    rep=export(a.out,m,s,trace)
     print(json.dumps({"report":str(a.out/"report.html"),"status":rep["completion_status"],"coverage":rep["coverage"],"stats":rep["stats"]},
                      ensure_ascii=False))
     if s["status"]=="paused_transport":raise SystemExit(2)

@@ -4,6 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Cpu,
+  Landmark,
   PanelRightClose,
   PanelRightOpen,
   Play,
@@ -110,6 +112,7 @@ export default function App() {
   const [activeTrajectoryId, setActiveTrajectoryId] = useState<string | null>(null);
   const [directorStepIdx, setDirectorStepIdx] = useState<number>(0);
   const [isPlayingDirector, setIsPlayingDirector] = useState<boolean>(false);
+  const [modelStatus, setModelStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
   const filteredSpecimens = useMemo(() => {
     if (specimenGroupFilter === 'all') return CALIBRATED_SPECIMENS_36;
@@ -218,6 +221,26 @@ export default function App() {
       1.32,
     );
   };
+
+  useEffect(() => {
+    let active = true;
+    const checkModel = () => {
+      fetch('/api/model/status')
+        .then((response) => (response.ok ? response.json() : null))
+        .then((status) => {
+          if (active) setModelStatus(status?.connected ? 'online' : 'offline');
+        })
+        .catch(() => {
+          if (active) setModelStatus('offline');
+        });
+    };
+    checkModel();
+    const timer = window.setInterval(checkModel, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isPlayingDirector) return;
@@ -406,22 +429,29 @@ export default function App() {
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#11100f] text-[#ece7de]">
       {/* 3-Zone Archival Studio Top Bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-8 border-b border-[#ece7de]/10 bg-[#161412] px-6">
+      <header className="relative z-20 flex h-[68px] shrink-0 items-center justify-between gap-5 border-b border-[#c8924a]/15 bg-gradient-to-r from-[#201b14] via-[#171513] to-[#11100f] px-5 shadow-[0_8px_28px_rgba(0,0,0,0.22)] md:px-6">
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
             setActiveTab('inspect');
           }}
-          className="flex items-baseline gap-2.5 whitespace-nowrap shrink-0"
+          className="flex items-center gap-3 whitespace-nowrap shrink-0"
         >
-          <span className="font-display text-lg font-bold tracking-tight text-[#f4efe6]">
-            Stele3D
+          <span className="grid h-9 w-9 place-items-center rounded-xl border border-[#c8924a]/25 bg-[#c8924a]/10 text-[#e9c080] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <Landmark className="h-[18px] w-[18px]" strokeWidth={1.8} />
           </span>
-          <span className="hidden text-xs text-[#8f877b] md:inline">石刻三维取证工作台</span>
+          <span className="flex flex-col gap-0.5">
+            <span className="font-display text-[15px] font-bold leading-none tracking-tight text-[#f4efe6]">
+              Stele3D
+            </span>
+            <span className="hidden text-[10px] tracking-[0.08em] text-[#8f877b] md:inline">
+              石刻三维取证工作台
+            </span>
+          </span>
         </a>
 
-        <nav className="flex items-center gap-6 overflow-x-auto text-sm font-medium">
+        <nav className="flex items-center gap-1 overflow-x-auto text-[13px] font-medium">
           {(
             [
               { id: 'inspect', label: '三维查验' },
@@ -446,24 +476,34 @@ export default function App() {
                     triggerCamera(22, -4, 3.2, 1.32);
                   }
                 }}
-                className={`relative py-4 transition-colors whitespace-nowrap shrink-0 ${
-                  active ? 'text-[#f4efe6]' : 'text-[#9b9387] hover:text-[#ece7de]'
+                className={`rounded-xl px-3 py-2 transition-all duration-200 whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-[#c8924a]/12 text-[#f4efe6] shadow-[inset_0_0_0_1px_rgba(200,146,74,0.18)]'
+                    : 'text-[#9b9387] hover:bg-white/[0.035] hover:text-[#ece7de]'
                 }`}
               >
                 {item.label}
-                {active && (
-                  <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#c8924a]" />
-                )}
               </button>
             );
           })}
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
+          <div
+            title={modelStatus === 'online' ? '本地 OpenAI-compatible 模型 API 已连接' : '通过 deploy/3090/connect-tunnel.sh 建立 SSH 隧道'}
+            className="hidden items-center gap-2 rounded-full border border-[#ece7de]/10 bg-black/20 px-3 py-2 text-[11px] xl:flex"
+          >
+            <span className={`relative flex h-2 w-2 rounded-full ${modelStatus === 'online' ? 'bg-[#75c99a] shadow-[0_0_10px_rgba(117,201,154,0.6)]' : modelStatus === 'checking' ? 'bg-[#c8924a]' : 'bg-[#766f65]'}`} />
+            <Cpu className="h-3.5 w-3.5 text-[#c8924a]" />
+            <span className="text-[#b8afa2]">Qwen API</span>
+            <span className={modelStatus === 'online' ? 'font-medium text-[#9adab4]' : 'text-[#81796e]'}>
+              {modelStatus === 'online' ? '已连接' : modelStatus === 'checking' ? '检测中' : '未连接'}
+            </span>
+          </div>
           <button
             type="button"
             onClick={handleStartLiveDemo}
-            className="inline-flex items-center gap-1.5 bg-[#c8924a] px-4 py-2 text-xs font-semibold text-[#141210] transition-colors hover:bg-[#d6a25c] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e9c080]/30 bg-gradient-to-b from-[#d9aa66] to-[#bd8640] px-4 py-2.5 text-xs font-semibold text-[#191510] shadow-[0_5px_18px_rgba(200,146,74,0.16)] transition-all hover:-translate-y-px hover:from-[#e5b977] hover:to-[#cb9550] hover:shadow-[0_7px_22px_rgba(200,146,74,0.24)] whitespace-nowrap shrink-0"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>回放取证轨迹</span>
