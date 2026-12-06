@@ -6,7 +6,18 @@ import { GoogleGenAI } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+function parseCliArg(flag: string): string | undefined {
+  const idx = process.argv.indexOf(flag);
+  if (idx !== -1 && idx + 1 < process.argv.length) {
+    return process.argv[idx + 1];
+  }
+  const prefix = `${flag}=`;
+  const match = process.argv.find((arg) => arg.startsWith(prefix));
+  return match ? match.slice(prefix.length) : undefined;
+}
+
+const PORT = Number(parseCliArg('--port') ?? process.env.PORT ?? 3000) || 3000;
+const HOST = parseCliArg('--host') ?? process.env.HOST ?? '0.0.0.0';
 const isProd = process.env.NODE_ENV === 'production';
 
 // Approved local classical epigraphy corpus (multi-edition & cross-stele attribution bank)
@@ -537,6 +548,10 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'stele3d', port: PORT });
+  });
+
   app.post('/api/epigraphy/corpus', (req, res) => {
     const contextTemplate = String(req.body?.contextTemplate ?? '').trim();
     if (!contextTemplate || contextTemplate.length > 80) {
@@ -814,10 +829,11 @@ async function startServer() {
     }
   });
 
+  let vite: Awaited<ReturnType<(typeof import('vite'))['createServer']>> | null = null;
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+    vite = await createViteServer({
+      server: { middlewareMode: true, hmr: false, ws: false, allowedHosts: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -829,9 +845,22 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Stele3D server listening on http://0.0.0.0:${PORT}`);
+  const httpServer = app.listen(PORT, HOST, () => {
+    console.log(`Stele3D server listening on http://${HOST}:${PORT}`);
   });
+
+  const shutdown = () => {
+    httpServer.close(() => {
+      if (vite) {
+        void vite.close().finally(() => process.exit(0));
+      } else {
+        process.exit(0);
+      }
+    });
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

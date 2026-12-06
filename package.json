@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "start": "tsx server.ts",
+    "start": "node server.ts",
     "build": "vite build",
     "build:standalone": "vite build --config vite.standalone.config.ts && cp demo/index.html demo/stele3d-demo.html",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
