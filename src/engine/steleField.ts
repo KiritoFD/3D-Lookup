@@ -13,11 +13,27 @@ import type {
 } from './types';
 
 export const STELE_SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
+  severe_compound_damage: {
+    id: 'severe_compound_damage',
+    name: '重度复合残损残碑（崩角 · 裂网 · 起皮 · 淋蚀）',
+    shortName: '重度复合残碑',
+    subtitle: '左上斜向崩角 · 右下大块缺石 · 主支贯通裂纹网 · 多区阶梯剥落与雨水淋蚀',
+    seedLabel: 'Stele3D Severe Compound Suite (Lanting-16)',
+    curved: true,
+    abradedZone: false,
+    openSingleSurface: false,
+    severeCompound: true,
+    meshFaces: 524288,
+    meshVertices: 263169,
+    unitLabel: 'mm',
+    description:
+      '模拟长期露天风化的重度减材残损碑面：左上与右下两处边角崩断缺石，一条斜贯碑身的主裂隙衍生两条支裂纹，伴随三处阶梯状片状剥落盆地、大范围雨水淋蚀带与蜂窝麻点；全碑 16 字位中仅部分完整存留，其余分属崩缺、半残磨蚀与极浅风化状态。',
+  },
   half_abraded_loop: {
     id: 'half_abraded_loop',
     name: '半字磨蚀闭环（千字文残碑 · 检索回碑反证）',
     shortName: '半字磨蚀闭环',
-    subtitle: '「張」右半磨平留左「弓」·「荒」下半磨平留上「艹」· 文献/联网检索回碑 3D 物理反证',
+    subtitle: '「張」右半磨平留左「弓」·「荒」下半磨平留上「艹」· 文献检索回碑三维反证',
     seedLabel: 'Stele3D Half-Abraded Loop (QZW)',
     curved: true,
     abradedZone: false,
@@ -27,13 +43,13 @@ export const STELE_SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     meshVertices: 231361,
     unitLabel: 'mm',
     description:
-      '真实减材半残碑面：「辰宿列張」中「張」字右半「長」被风化磨平（残深 0.00mm），仅左半「弓」存 0.34mm 残笔；「宇宙洪荒」中「荒」字下半磨平、仅留上「艹」。LLM 读出上下文并检索候补字后，必须回到原 3D 网格检验留存区吻合度与完好光滑石面冲突率。',
+      '真实减材半残碑面：「辰宿列張」中「張」字右半「長」经风化磨平（残深 0.00mm），左半「弓」存留 0.34mm 凿痕；「宇宙洪荒」中「荒」字下半剥蚀磨平、仅留上半「艹」。候选字检索后须投影回原始三维网格，同时检验留存刻痕吻合度与完好石面冲突率。',
   },
   weathered_damaged: {
     id: 'weathered_damaged',
     name: '残损风化曲碑（缺损 · 裂纹 · 剥落 · 浅刻）',
-    shortName: '残损风化碑',
-    subtitle: '弧面碑身 · 边角残缺掉块 · 亚毫米风化浅刻 · 细裂纹 + 表层浅剥落',
+    shortName: '残损风化曲碑',
+    subtitle: '弧面碑身 · 右下角崩落缺面 · 0.18mm 亚毫米浅刻 · 纵斜裂纹与表层剥落',
     seedLabel: 'Stele3D Subtractive Suite (curved + loss)',
     curved: true,
     abradedZone: false,
@@ -42,13 +58,13 @@ export const STELE_SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     meshVertices: 231361,
     unitLabel: 'mm',
     description:
-      '真实碑刻采集只会出现「少了东西」的减材残损：碑身弧面风化导致中段「收」「讓」二字磨蚀至 0.18mm 亚毫米浅槽，右下边角石块崩落形成真实缺面空洞，伴随纵斜细裂纹与表层剥落盆地。',
+      '碑身弧面与边缘长期风化：中段「收」「讓」二字磨蚀至 0.18mm 亚毫米浅槽，右下边角石块崩落形成缺面空洞，伴随列间纵斜主裂纹、支裂纹与底部片状剥落盆地。',
   },
   abraded_loss_control: {
     id: 'abraded_loss_control',
-    name: '重度磨蚀无字盲验（物理磨平对照）',
+    name: '重度磨蚀无字对照（物理磨平盲验）',
     shortName: '磨蚀无字对照',
-    subtitle: '中段刻痕完全风化磨平 · 原面截面反证无字 · 零幻觉弃答验证',
+    subtitle: '中段刻痕完全磨平（0.00mm）· 原面截面反证无字 · 弃答边界验证',
     seedLabel: 'Stele3D Abraded Control (zero-relief)',
     curved: true,
     abradedZone: true,
@@ -57,13 +73,13 @@ export const STELE_SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     meshVertices: 231361,
     unitLabel: 'mm',
     description:
-      '与正例拥有完全一致的碑体弧度、裂纹与残缺空洞，但中段两个字位经长期磨蚀已完全丧失刻痕（深度 0.00mm）。用于验证 Agent 在高密局部重采样与 1D 截面测深后诚实弃答 null，杜绝上下文脑补填字。',
+      '与风化曲碑保持相同弧度、裂纹与缺石空洞，但中段两个字位已彻底磨平（残深 0.00mm）。用于检验系统在高密局部重采样与一维截面测深后是否按约定返回空值，避免依据上下文强行补字。',
   },
   yuanmi_open_mesh: {
     id: 'yuanmi_open_mesh',
     name: '元谧墓志开放网格（单面扫描去重）',
     shortName: '元谧开放网格',
-    subtitle: '999,999 面开放扫描 · 98.49% 正反共面 · 绕向判别与蓝灰叠影遮罩',
+    subtitle: '999,999 面单层扫描 · 98.49% 正反共面 · 绕向判别与背面叠影屏蔽',
     seedLabel: 'Yuanmi Epitaph (mesh_3d3bae774a16)',
     curved: false,
     abradedZone: false,
@@ -72,7 +88,7 @@ export const STELE_SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     meshVertices: 624241,
     unitLabel: 'model_unit',
     description:
-      '真实文物扫描常见的单层开放网格：仅采集刻字正面且边缘存在自然残缺，从背面观察会穿透看到镜像正面三角面。宿主通过绕向一致性（99.78%）锁定主面并屏蔽背面 102,388 叠影像素。',
+      '文物实扫中常见的单层开放网格：仅采集刻字正面且边缘存在自然缺口，从背面观察会透视正面镜像三角面。宿主依据绕向一致性（99.78%）锁定主面并屏蔽背面 102,388 叠影像素。',
   },
 };
 
@@ -92,6 +108,14 @@ const QZW_LOOP_CHARS = [
   '辰', '宿', '列', '張',
 ];
 
+// Lanting epigraphy 16 characters for severe compound damage scenario (vertical right-to-left)
+const SEVERE_COMPOUND_CHARS = [
+  '永', '和', '九', '年',
+  '歲', '在', '癸', '丑',
+  '暮', '春', '之', '初',
+  '會', '于', '山', '陰',
+];
+
 export interface SteleField {
   scenario: ScenarioConfig;
   width: number;
@@ -101,9 +125,9 @@ export interface SteleField {
   baseZ: Float32Array; // Underlying smooth curved/flat stone surface z(x,y)
   surfaceZ: Float32Array; // Actual stone surface after subtractive carving, weathering, crack, spall; NaN in chipped/missing void
   localRelief: Float32Array; // Positive values = subtractive depressions (carved grooves, cracks, spall)
-  voidMask: Uint8Array; // 1 where stone is physically missing (broken corner + interior cavity)
-  crackMask: Uint8Array; // 1 along narrow diagonal fracture
-  spallMask: Uint8Array; // 1 inside shallow delaminated spall basin
+  voidMask: Uint8Array; // 1 where stone is physically missing (broken corners + interior cavity + edge breaks)
+  crackMask: Uint8Array; // 1 along narrow diagonal fracture network
+  spallMask: Uint8Array; // 1 inside shallow delaminated spall basins
   weatheredMask: Uint8Array; // 1 in the worn/abraded zone where surface stone is eroded down
   glyphMask: Uint8Array; // 1..16 glyph slot index where carved strokes exist
   glyphs: GlyphSlot[];
@@ -161,6 +185,15 @@ function distToSegment(
   return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
 }
 
+function distToPolyline(px: number, py: number, pts: [number, number][]): number {
+  let minD = 1e9;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = distToSegment(px, py, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    if (d < minD) minD = d;
+  }
+  return minD;
+}
+
 function isInHalfAbradedZone(x1000: number, y1000: number): number {
   // Zone A: Right half of 「張」 (g_00016, bbox [100, 740, 248, 882]) is physically worn smooth
   const waveA = 6.5 * Math.sin(y1000 * 0.045) + 3.5 * Math.cos(y1000 * 0.11);
@@ -187,6 +220,32 @@ function isInHalfAbradedZone(x1000: number, y1000: number): number {
   return 0;
 }
 
+function isInSevereHalfAbradedZone(x1000: number, y1000: number): number {
+  // Zone S1: Right half of 「初」 (g_00012, bbox [315, 740, 463, 882]) eroded smooth by laminar spall
+  const wave1 = 5.5 * Math.sin(y1000 * 0.05 + 0.4) + 2.8 * Math.cos(y1000 * 0.13);
+  const splitX = 382 + wave1;
+  if (x1000 > splitX && x1000 < 485 && y1000 > 720 && y1000 < 905) {
+    const dx = Math.min(1, (x1000 - splitX) / 14);
+    const dyT = Math.min(1, (y1000 - 720) / 18);
+    const dyB = Math.min(1, (905 - y1000) / 18);
+    const dxR = Math.min(1, (485 - x1000) / 20);
+    return Math.min(dx, dyT, dyB, dxR);
+  }
+
+  // Zone S2: Bottom half of 「陰」 (g_00016, bbox [100, 740, 248, 882]) abraded by rainwater runoff
+  const wave2 = 6.0 * Math.sin(x1000 * 0.048 - 0.7) + 3.0 * Math.cos(x1000 * 0.11);
+  const splitY = 804 + wave2;
+  if (y1000 > splitY && y1000 < 915 && x1000 > 82 && x1000 < 268) {
+    const dy = Math.min(1, (y1000 - splitY) / 15);
+    const dxL = Math.min(1, (x1000 - 82) / 18);
+    const dxR = Math.min(1, (268 - x1000) / 18);
+    const dyB = Math.min(1, (915 - y1000) / 18);
+    return Math.min(dy, dxL, dxR, dyB);
+  }
+
+  return 0;
+}
+
 export function buildSteleField(scenarioId: ScenarioId): SteleField {
   const scenario = STELE_SCENARIOS[scenarioId];
   const width = 256;
@@ -200,7 +259,11 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
   const boxW = 148;
   const boxH = 142;
 
-  const charSource = scenario.halfAbradedLoop ? QZW_LOOP_CHARS : INSCRIPTION_CHARS;
+  const charSource = scenario.severeCompound
+    ? SEVERE_COMPOUND_CHARS
+    : scenario.halfAbradedLoop
+      ? QZW_LOOP_CHARS
+      : INSCRIPTION_CHARS;
 
   const glyphs: GlyphSlot[] = charSource.map((ch, idx) => {
     const col = Math.floor(idx / 4);
@@ -216,7 +279,41 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
     let visibleHint: string | undefined;
     let contextTemplate: string | undefined;
 
-    if (scenario.halfAbradedLoop) {
+    if (scenario.severeCompound) {
+      if (idx === 3 || idx === 12) {
+        // 「年」(bottom-right) and 「會」(top-left) physically broken away by corner fractures
+        condition = 'chipped_loss';
+        trueChar = null;
+        carveDepthMm = 0.0;
+        initiallyMissed = true;
+      } else if (idx === 11) {
+        // 「初」: Right half 「刀」 spalled away; left 「衤」 retains 0.34mm carved residue
+        condition = 'half_abraded';
+        halfAbrasion = 'right_half';
+        trueChar = ch;
+        carveDepthMm = 0.36;
+        initiallyMissed = true;
+        visibleHint = '左半衣字旁留存 0.34mm 刻痕，右半受片状起皮剥落磨平';
+        contextTemplate = '歲在癸丑暮春之□';
+      } else if (idx === 15) {
+        // 「陰」: Lower half worn away by water wash; upper section retains partial strokes
+        condition = 'half_abraded';
+        halfAbrasion = 'bottom_half';
+        trueChar = ch;
+        carveDepthMm = 0.34;
+        initiallyMissed = true;
+        visibleHint = '上半留存浅刻残笔，下半受斜向淋蚀带磨平不可观测';
+        contextTemplate = '暮春之初□于山□';
+      } else if (idx === 5 || idx === 6 || idx === 7 || idx === 10 || idx === 13) {
+        // Broad weathering wash & laminar spall border leave 0.16–0.24mm shallow grooves
+        condition = 'weathered_shallow';
+        trueChar = ch;
+        carveDepthMm = idx === 6 || idx === 10 ? 0.16 : 0.22;
+        initiallyMissed = idx === 6 || idx === 10;
+      } else if (idx === 2) {
+        carveDepthMm = 0.44;
+      }
+    } else if (scenario.halfAbradedLoop) {
       if (idx === 15) {
         // 「張」: Right half「長」abraded flat; left half「弓」retains 0.34mm carved residue
         condition = 'half_abraded';
@@ -224,7 +321,7 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
         trueChar = ch;
         carveDepthMm = 0.38;
         initiallyMissed = true;
-        visibleHint = '左半留存清晰「弓」形折笔残痕（0.34mm），右半石面物理磨蚀光滑无刻痕';
+        visibleHint = '左半留存「弓」形折笔残痕（0.34mm），右半石面风化磨平无刻痕';
         contextTemplate = '日月盈昃辰宿列□';
       } else if (idx === 7) {
         // 「荒」: Bottom half「巟」abraded flat; top half「艹」retains 0.36mm carved residue
@@ -233,7 +330,7 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
         trueChar = ch;
         carveDepthMm = 0.38;
         initiallyMissed = true;
-        visibleHint = '上半留存清晰「艹」字头横竖残笔（0.34mm），下半石面剥蚀磨平不可观测';
+        visibleHint = '上半留存「艹」字头横竖残笔（0.34mm），下半石面剥蚀磨平不可观测';
         contextTemplate = '天地玄黃宇宙洪□';
       }
     } else if (!scenario.openSingleSurface) {
@@ -284,66 +381,89 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
     };
   });
 
-  // Rasterize carved strokes onto offscreen canvas, scaled by each glyph's real remaining depth
-  const glyphCanvas = document.createElement('canvas');
-  glyphCanvas.width = width;
-  glyphCanvas.height = height;
-  const gctx = glyphCanvas.getContext('2d');
+  // Rasterize carved strokes onto offscreen canvas (browser), or deterministic fallback (Node unit tests)
   const strokeDepth = new Float32Array(width * height);
   const glyphMask = new Uint8Array(width * height);
 
-  if (gctx) {
-    gctx.fillStyle = '#000000';
-    gctx.fillRect(0, 0, width, height);
-    gctx.textAlign = 'center';
-    gctx.textBaseline = 'middle';
-    const fontSize = Math.round((boxH / 1000) * height * 0.8);
-    gctx.font = `700 ${fontSize}px "Noto Serif SC", "Songti SC", "STSong", serif`;
+  if (typeof document !== 'undefined') {
+    const glyphCanvas = document.createElement('canvas');
+    glyphCanvas.width = width;
+    glyphCanvas.height = height;
+    const gctx = glyphCanvas.getContext('2d');
 
-    glyphs.forEach((g) => {
-      if (!g.trueChar || g.carveDepthMm <= 0) return;
-      const lum = Math.round(Math.min(1, g.carveDepthMm / 0.65) * 255);
-      gctx.fillStyle = `rgb(${lum},${lum},${lum})`;
-      const cx = ((g.bbox1000[0] + g.bbox1000[2]) * 0.5 * width) / 1000;
-      const cy = ((g.bbox1000[1] + g.bbox1000[3]) * 0.5 * height) / 1000;
-      gctx.fillText(g.trueChar, cx, cy + 1);
-    });
+    if (gctx) {
+      gctx.fillStyle = '#000000';
+      gctx.fillRect(0, 0, width, height);
+      gctx.textAlign = 'center';
+      gctx.textBaseline = 'middle';
+      const fontSize = Math.round((boxH / 1000) * height * 0.8);
+      gctx.font = `700 ${fontSize}px "Noto Serif SC", "Songti SC", "STSong", serif`;
 
-    const img = gctx.getImageData(0, 0, width, height).data;
-    // Soft V-carve bevel pass
-    for (let y = 1; y < height - 1; y++) {
-      const y1000 = ((y + 0.5) / height) * 1000;
-      for (let x = 1; x < width - 1; x++) {
-        const x1000 = ((x + 0.5) / width) * 1000;
-        let acc = 0;
-        let wsum = 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const w = dx === 0 && dy === 0 ? 4 : dx === 0 || dy === 0 ? 2 : 1;
-            acc += (img[((y + dy) * width + (x + dx)) * 4] / 255) * w;
-            wsum += w;
+      glyphs.forEach((g) => {
+        if (!g.trueChar || g.carveDepthMm <= 0) return;
+        const lum = Math.round(Math.min(1, g.carveDepthMm / 0.65) * 255);
+        gctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+        const cx = ((g.bbox1000[0] + g.bbox1000[2]) * 0.5 * width) / 1000;
+        const cy = ((g.bbox1000[1] + g.bbox1000[3]) * 0.5 * height) / 1000;
+        gctx.fillText(g.trueChar, cx, cy + 1);
+      });
+
+      const img = gctx.getImageData(0, 0, width, height).data;
+      // Soft V-carve bevel pass
+      for (let y = 1; y < height - 1; y++) {
+        const y1000 = ((y + 0.5) / height) * 1000;
+        for (let x = 1; x < width - 1; x++) {
+          const x1000 = ((x + 0.5) / width) * 1000;
+          let acc = 0;
+          let wsum = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const w = dx === 0 && dy === 0 ? 4 : dx === 0 || dy === 0 ? 2 : 1;
+              acc += (img[((y + dy) * width + (x + dx)) * 4] / 255) * w;
+              wsum += w;
+            }
           }
-        }
-        let depth = acc / wsum;
-        // Physically wipe strokes to 0.00mm inside the abraded half-glyph zones!
-        if (scenario.halfAbradedLoop) {
-          const abrade = isInHalfAbradedZone(x1000, y1000);
-          if (abrade > 0) {
-            depth *= Math.max(0, 1 - abrade * 1.45);
+          let depth = acc / wsum;
+          if (scenario.halfAbradedLoop) {
+            const abrade = isInHalfAbradedZone(x1000, y1000);
+            if (abrade > 0) depth *= Math.max(0, 1 - abrade * 1.45);
+          } else if (scenario.severeCompound) {
+            const abrade = isInSevereHalfAbradedZone(x1000, y1000);
+            if (abrade > 0) depth *= Math.max(0, 1 - abrade * 1.45);
           }
+          strokeDepth[y * width + x] = depth;
         }
-        strokeDepth[y * width + x] = depth;
       }
-    }
 
+      glyphs.forEach((g, idx) => {
+        const x0 = Math.floor((g.bbox1000[0] / 1000) * width);
+        const x1 = Math.ceil((g.bbox1000[2] / 1000) * width);
+        const y0 = Math.floor((g.bbox1000[1] / 1000) * height);
+        const y1 = Math.ceil((g.bbox1000[3] / 1000) * height);
+        for (let y = Math.max(0, y0); y < Math.min(height, y1); y++) {
+          for (let x = Math.max(0, x0); x < Math.min(width, x1); x++) {
+            if (strokeDepth[y * width + x] > 0.06) {
+              glyphMask[y * width + x] = idx + 1;
+            }
+          }
+        }
+      });
+    }
+  } else {
+    // Deterministic headless fallback for Node unit tests
     glyphs.forEach((g, idx) => {
-      const x0 = Math.floor((g.bbox1000[0] / 1000) * width);
-      const x1 = Math.ceil((g.bbox1000[2] / 1000) * width);
-      const y0 = Math.floor((g.bbox1000[1] / 1000) * height);
-      const y1 = Math.ceil((g.bbox1000[3] / 1000) * height);
+      if (!g.trueChar || g.carveDepthMm <= 0) return;
+      const x0 = Math.floor(((g.bbox1000[0] + 24) / 1000) * width);
+      const x1 = Math.ceil(((g.bbox1000[2] - 24) / 1000) * width);
+      const y0 = Math.floor(((g.bbox1000[1] + 24) / 1000) * height);
+      const y1 = Math.ceil(((g.bbox1000[3] - 24) / 1000) * height);
+      const midX = Math.floor((x0 + x1) * 0.5);
+      const midY = Math.floor((y0 + y1) * 0.5);
+      const dVal = Math.min(1, g.carveDepthMm / 0.65);
       for (let y = Math.max(0, y0); y < Math.min(height, y1); y++) {
         for (let x = Math.max(0, x0); x < Math.min(width, x1); x++) {
-          if (strokeDepth[y * width + x] > 0.06) {
+          if (Math.abs(x - midX) <= 2 || Math.abs(y - midY) <= 2) {
+            strokeDepth[y * width + x] = dVal;
             glyphMask[y * width + x] = idx + 1;
           }
         }
@@ -359,32 +479,75 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
   const spallMask = new Uint8Array(width * height);
   const weatheredMask = new Uint8Array(width * height);
 
-  // Subtractive fracture crack between col 2 & col 3
-  const crackPts: [number, number][] = [
+  // Fracture crack networks (strictly subtractive V-fissures)
+  const standardCrackPts: [number, number][] = [
     [258, 165],
     [270, 325],
     [282, 495],
     [292, 650],
     [300, 820],
   ];
+  const standardBranchPts: [number, number][] = [
+    [282, 495],
+    [240, 560],
+    [195, 622],
+    [142, 668],
+  ];
 
-  // Subtractive missing-surface chipped cavity at bottom-right (breaks into 「露」 slot & margin)
+  // Severe compound scenario: long diagonal primary fault + 2 jagged splinter branches
+  const severeMainCrack: [number, number][] = [
+    [825, 42],
+    [762, 168],
+    [704, 295],
+    [622, 430],
+    [538, 548],
+    [452, 672],
+    [348, 792],
+    [264, 922],
+    [212, 995],
+  ];
+  const severeBranchA: [number, number][] = [
+    [622, 430],
+    [520, 448],
+    [422, 476],
+    [318, 498],
+    [215, 515],
+  ];
+  const severeBranchB: [number, number][] = [
+    [452, 672],
+    [535, 725],
+    [622, 772],
+    [706, 822],
+  ];
+
+  // Standard missing-surface chipped cavity at bottom-right (breaks into 「露」 slot & margin)
   const voidCx = 835;
   const voidCy = 825;
   const voidRx = 92;
   const voidRy = 86;
 
-  // Subtractive shallow spall basin (flaked stone layer outside glyph cells)
+  // Standard shallow spall basin
   const spallCx = 468;
   const spallCy = 905;
   const spallRx = 82;
   const spallRy = 42;
 
-  // Weathered erosion trough covering middle column slots 「收」 & 「讓」 (subtractive wear, NOT added cover!)
+  // Standard weathered erosion trough covering middle column slots 「收」 & 「讓」
   const wearCx = 604;
   const wearCy = 502;
   const wearRx = 98;
   const wearRy = 205;
+
+  // Severe compound multi-zone spall basins: [cx, cy, rx, ry, rotRad, depth]
+  const severeSpalls: [number, number, number, number, number, number][] = [
+    [572, 342, 108, 78, 0.25, 0.023],
+    [472, 816, 90, 70, -0.15, 0.024],
+    [682, 622, 86, 62, 0.42, 0.019],
+    [235, 456, 76, 56, -0.35, 0.018],
+  ];
+
+  const isSevere = Boolean(scenario.severeCompound);
+  const hasChippedVoid = !scenario.openSingleSurface && !scenario.halfAbradedLoop;
 
   for (let y = 0; y < height; y++) {
     const yn = (y + 0.5) / height;
@@ -397,40 +560,114 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
       const wx = (xn - 0.5) * physW;
       const idx = y * width + x;
 
-      // Cylindrical arch curvature for curved stele (realistic bowed stone face)
+      // Cylindrical arch curvature + subtle geological bedding strata
       const curve = scenario.curved
         ? -0.105 * (wx * wx) - 0.02 * (wy * wy) + 0.048
         : 0.0;
-      const stoneWave = (fbm(xn * 5.2 + 1.3, yn * 6.4 + 0.7) - 0.5) * 0.011;
-      const microGrain = (fbm(xn * 26.0, yn * 32.0) - 0.5) * 0.004;
-      const bz = curve + stoneWave;
+      const strataWave = Math.sin((yn * 18.0 + xn * 2.2) + fbm(xn * 4.0, yn * 4.0) * 2.4) * 0.0022;
+      const stoneWave = (fbm(xn * 5.2 + 1.3, yn * 6.4 + 0.7) - 0.5) * (isSevere ? 0.016 : 0.011);
+      const microGrain = (fbm(xn * 28.0, yn * 34.0) - 0.5) * (isSevere ? 0.0056 : 0.0042);
+      const bz = curve + stoneWave + strataWave;
       baseZ[idx] = bz;
 
-      // 1. Subtractive missing-surface chipped cavity (no stone triangles present!)
-      const hasChippedVoid = !scenario.openSingleSurface && !scenario.halfAbradedLoop;
-      const vAng = Math.atan2(y1000 - voidCy, x1000 - voidCx);
-      const vWobble = 1 + 0.16 * Math.sin(vAng * 3 + 0.6) + 0.09 * Math.cos(vAng * 5 - 0.3);
-      const vDist = Math.hypot(
-        (x1000 - voidCx) / (voidRx * vWobble),
-        (y1000 - voidCy) / (voidRy * vWobble),
-      );
-      if (hasChippedVoid && vDist < 1.0) {
+      // 1. Subtractive missing-surface chipped cavities & broken corners (no stone triangles present)
+      let isMissingStone = false;
+      let chipRimDepth = 0;
+
+      if (isSevere) {
+        // (a) Upper-left diagonal fractured corner break (destroys corner + top-left glyph 「會」)
+        const ulNoise = (fbm(xn * 11.0 + 3.2, yn * 11.0 + 1.4) - 0.5) * 68;
+        const ulMetric = x1000 * 0.92 + y1000 * 0.88 + ulNoise;
+        if (ulMetric < 342) {
+          isMissingStone = true;
+        } else if (ulMetric < 392) {
+          const t = 1 - (ulMetric - 342) / 50;
+          chipRimDepth = Math.max(chipRimDepth, 0.032 * t * t);
+        }
+
+        // (b) Bottom-right large ragged stone loss (breaks corner + 「年」 + lower margin)
+        const brAng = Math.atan2(y1000 - 855, x1000 - 865);
+        const brWob = 1 + 0.19 * Math.sin(brAng * 4 + 0.8) + 0.11 * Math.cos(brAng * 7 - 0.4);
+        const brDist = Math.hypot((x1000 - 865) / (155 * brWob), (y1000 - 855) / (165 * brWob));
+        if (brDist < 1.0) {
+          isMissingStone = true;
+        } else if (brDist < 1.28) {
+          const t = 1 - (brDist - 1.0) / 0.28;
+          chipRimDepth = Math.max(chipRimDepth, 0.03 * t * t);
+        }
+
+        // (c) Left-edge & bottom-left ragged weathered chipping notches
+        const leftEdgeNoise = (fbm(xn * 14 + 5.1, yn * 16 + 2.3) - 0.5) * 42;
+        if (x1000 < 26 + Math.max(0, leftEdgeNoise) && y1000 > 460 && y1000 < 710) {
+          isMissingStone = true;
+        } else if (x1000 < 48 + Math.max(0, leftEdgeNoise) && y1000 > 445 && y1000 < 725) {
+          const t = Math.max(0, 1 - (x1000 - (26 + Math.max(0, leftEdgeNoise))) / 22);
+          chipRimDepth = Math.max(chipRimDepth, 0.022 * t * t);
+        }
+
+        const rightTopChip = Math.hypot((x1000 - 982) / 58, (y1000 - 270) / 86);
+        const rtWob = 1 + 0.16 * Math.sin(y1000 * 0.08);
+        if (rightTopChip < 0.92 * rtWob) {
+          isMissingStone = true;
+        } else if (rightTopChip < 1.2 * rtWob) {
+          const t = 1 - (rightTopChip - 0.92 * rtWob) / (0.28 * rtWob);
+          chipRimDepth = Math.max(chipRimDepth, 0.02 * t * t);
+        }
+      } else if (hasChippedVoid) {
+        const vAng = Math.atan2(y1000 - voidCy, x1000 - voidCx);
+        const vWobble = 1 + 0.16 * Math.sin(vAng * 3 + 0.6) + 0.09 * Math.cos(vAng * 5 - 0.3);
+        const vDist = Math.hypot(
+          (x1000 - voidCx) / (voidRx * vWobble),
+          (y1000 - voidCy) / (voidRy * vWobble),
+        );
+        if (vDist < 1.0) {
+          isMissingStone = true;
+        } else if (vDist < 1.24) {
+          const rimT = 1 - (vDist - 1.0) / 0.24;
+          chipRimDepth = 0.024 * rimT * rimT;
+        }
+
+        // Subtle realistic perimeter edge chips along upper-left & bottom-left slab edge
+        const ulEdge = x1000 + y1000 + (fbm(xn * 14, yn * 14) - 0.5) * 32;
+        if (ulEdge < 88) {
+          isMissingStone = true;
+        } else if (ulEdge < 118) {
+          const t = 1 - (ulEdge - 88) / 30;
+          chipRimDepth = Math.max(chipRimDepth, 0.018 * t * t);
+        }
+      }
+
+      if (isMissingStone) {
         voidMask[idx] = 1;
         surfaceZ[idx] = Number.NaN;
         localRelief[idx] = Number.NaN;
         continue;
       }
 
-      // Stepped fracture bevel immediately bordering the missing-surface cavity (subtractive chipping rim)
-      let chipRimDepth = 0;
-      if (hasChippedVoid && vDist < 1.24) {
-        const rimT = 1 - (vDist - 1.0) / 0.24;
-        chipRimDepth = 0.022 * rimT * rimT;
-      }
-
-      // 2. Subtractive surface weathering depression (worn DOWN into the stone, never protruding!)
+      // 2. Subtractive surface weathering depression (always worn DOWN into stone)
       let wearDip = 0;
-      if (scenario.halfAbradedLoop) {
+      if (isSevere) {
+        // Broad oblique rainwater weathering wash across center-lower stele
+        const washCoord = (x1000 - 480) * 0.48 + (y1000 - 610) * 0.88;
+        const washNoise = (fbm(xn * 6.5 + 1.8, yn * 7.5 + 0.4) - 0.5) * 140;
+        const washDist = Math.abs(washCoord + washNoise) / 230;
+        if (washDist < 1.0 && y1000 > 310 && x1000 > 120 && x1000 < 780) {
+          const wSmooth = Math.cos(washDist * Math.PI * 0.5);
+          wearDip = Math.max(wearDip, 0.019 * wSmooth * wSmooth);
+        }
+        // Specific half-abraded masks on 「初」 & 「陰」
+        const halfAbr = isInSevereHalfAbradedZone(x1000, y1000);
+        if (halfAbr > 0) {
+          if (halfAbr > 0.26) weatheredMask[idx] = 1;
+          wearDip = Math.max(wearDip, 0.021 * halfAbr);
+        }
+        // Vertical rainwater runoff channels down upper face
+        const streak = Math.sin(x1000 * 0.042 + fbm(xn * 7, yn * 3) * 3.0);
+        if (streak > 0.62 && y1000 < 540) {
+          const st = ((streak - 0.62) / 0.38) * Math.max(0, 1 - y1000 / 560);
+          wearDip += 0.0055 * st;
+        }
+      } else if (scenario.halfAbradedLoop) {
         const halfAbrade = isInHalfAbradedZone(x1000, y1000);
         if (halfAbrade > 0) {
           if (halfAbrade > 0.28) weatheredMask[idx] = 1;
@@ -446,194 +683,360 @@ export function buildSteleField(scenarioId: ScenarioId): SteleField {
         if (wDist < 1.0) {
           weatheredMask[idx] = 1;
           const smoothWear = Math.cos(wDist * Math.PI * 0.5);
-          // Stone is worn DOWN by ~0.016 units (subtractive concavity, never protruding)
           wearDip = 0.016 * smoothWear * smoothWear;
         }
       }
 
-      // 3. Carved intaglio depth (always recessed below stone surface)
+      // 3. Carved intaglio depth (recessed below local stone surface)
       const carve = strokeDepth[idx] * 0.028;
 
-      // 4. Slender diagonal crack groove (subtractive V-fissure)
-      let minCrackD = 1e9;
-      for (let i = 0; i < crackPts.length - 1; i++) {
-        const d = distToSegment(
-          x1000,
-          y1000,
-          crackPts[i][0],
-          crackPts[i][1],
-          crackPts[i + 1][0],
-          crackPts[i + 1][1],
-        );
-        if (d < minCrackD) minCrackD = d;
-      }
-      const crackJitter = (valueNoise(xn * 18, yn * 24) - 0.5) * 2.1;
-      const crackD = Math.max(0, minCrackD + crackJitter);
+      // 4. Fracture crack networks (subtractive V-fissures with jagged mineral jitter)
       let crackDepth = 0;
-      if (!scenario.openSingleSurface && crackD < 9.5) {
-        crackDepth = 0.036 * Math.exp(-0.5 * Math.pow(crackD / 3.2, 2));
-        if (crackD < 5.5) crackMask[idx] = 1;
+      if (!scenario.openSingleSurface) {
+        const jitter = (fbm(xn * 22 + 0.7, yn * 26 + 1.9) - 0.5) * 4.8;
+        if (isSevere) {
+          const dMain = Math.max(0, distToPolyline(x1000, y1000, severeMainCrack) + jitter);
+          const dBrA = Math.max(0, distToPolyline(x1000, y1000, severeBranchA) + jitter * 0.8);
+          const dBrB = Math.max(0, distToPolyline(x1000, y1000, severeBranchB) + jitter * 0.8);
+          if (dMain < 14.0) {
+            // Wide, deep stepped main fracture
+            const core = 0.048 * Math.exp(-0.5 * Math.pow(dMain / 4.2, 2));
+            const shoulder = 0.014 * Math.exp(-0.5 * Math.pow(dMain / 9.5, 2));
+            crackDepth = Math.max(crackDepth, core + shoulder);
+            if (dMain < 7.2) crackMask[idx] = 1;
+          }
+          const dBranch = Math.min(dBrA, dBrB);
+          if (dBranch < 8.5) {
+            crackDepth = Math.max(crackDepth, 0.03 * Math.exp(-0.5 * Math.pow(dBranch / 2.6, 2)));
+            if (dBranch < 4.8) crackMask[idx] = 1;
+          }
+        } else {
+          const dMain = Math.max(0, distToPolyline(x1000, y1000, standardCrackPts) + jitter * 0.55);
+          if (dMain < 9.5) {
+            crackDepth = Math.max(crackDepth, 0.036 * Math.exp(-0.5 * Math.pow(dMain / 3.2, 2)));
+            if (dMain < 5.5) crackMask[idx] = 1;
+          }
+          if (!scenario.halfAbradedLoop) {
+            const dBr = Math.max(0, distToPolyline(x1000, y1000, standardBranchPts) + jitter * 0.55);
+            if (dBr < 6.5) {
+              crackDepth = Math.max(crackDepth, 0.022 * Math.exp(-0.5 * Math.pow(dBr / 2.1, 2)));
+              if (dBr < 3.8) crackMask[idx] = 1;
+            }
+          }
+        }
       }
 
-      // 5. Compact shallow spall basin (flaked-off stone layer, flat-bottomed depression)
-      const sAng = Math.atan2(y1000 - spallCy, x1000 - spallCx);
-      const sWobble = 1 + 0.13 * Math.cos(sAng * 4 - 0.5);
-      const sDist = Math.hypot(
-        (x1000 - spallCx) / (spallRx * sWobble),
-        (y1000 - spallCy) / (spallRy * sWobble),
-      );
+      // 5. Stepped laminar spall basins (flaked-off stone layers)
       let spallDepth = 0;
-      if (hasChippedVoid && sDist < 1.0) {
-        const edge = Math.min(1, (1 - sDist) * 3.8);
-        spallDepth = (0.017 + 0.004 * valueNoise(xn * 30, yn * 30)) * edge;
-        if (sDist < 0.88) spallMask[idx] = 1;
+      if (isSevere) {
+        for (const [scx, scy, srx, sry, rot, sDep] of severeSpalls) {
+          const dx = x1000 - scx;
+          const dy = y1000 - scy;
+          const cr = Math.cos(rot);
+          const sr = Math.sin(rot);
+          const rx = dx * cr - dy * sr;
+          const ry = dx * sr + dy * cr;
+          const ang = Math.atan2(ry, rx);
+          const wob =
+            1 +
+            0.16 * Math.sin(ang * 3 + scx * 0.01) +
+            0.1 * Math.cos(ang * 5 - scy * 0.01);
+          const sd = Math.hypot(rx / (srx * wob), ry / (sry * wob));
+          if (sd < 1.0) {
+            // Two-tier flaky limestone ledge
+            const outerStep = Math.min(1, (1 - sd) * 4.5);
+            const innerStep = sd < 0.62 ? Math.min(1, (0.62 - sd) * 5.0) * 0.45 : 0;
+            const dHere = (sDep * (0.72 * outerStep + innerStep)) * (0.85 + 0.3 * valueNoise(xn * 26, yn * 26));
+            if (dHere > spallDepth) spallDepth = dHere;
+            if (sd < 0.88) spallMask[idx] = 1;
+          }
+        }
+      } else if (hasChippedVoid) {
+        const sAng = Math.atan2(y1000 - spallCy, x1000 - spallCx);
+        const sWobble = 1 + 0.13 * Math.cos(sAng * 4 - 0.5);
+        const sDist = Math.hypot(
+          (x1000 - spallCx) / (spallRx * sWobble),
+          (y1000 - spallCy) / (spallRy * sWobble),
+        );
+        if (sDist < 1.0) {
+          const edge = Math.min(1, (1 - sDist) * 3.8);
+          spallDepth = (0.018 + 0.004 * valueNoise(xn * 30, yn * 30)) * edge;
+          if (sDist < 0.88) spallMask[idx] = 1;
+        }
       }
 
-      // Every single anomaly is strictly SUBTRACTIVE (z <= bz)
-      const totalLoss = wearDip + Math.max(carve, crackDepth, chipRimDepth) + spallDepth;
-      localRelief[idx] = Math.max(carve, crackDepth) + spallDepth + chipRimDepth + Math.max(0, -microGrain);
+      // 6. Subtractive acid-rain & salt-crystallization pitting (concentrated in severe & weathered zones)
+      let pitDepth = 0;
+      if (isSevere) {
+        const pNoise = valueNoise(xn * 42 + 4.3, yn * 52 + 8.1);
+        if (pNoise > 0.78) {
+          const pt = (pNoise - 0.78) / 0.22;
+          pitDepth = 0.011 * pt * pt;
+        }
+      } else if (hasChippedVoid && y1000 > 620 && x1000 < 450) {
+        const pNoise = valueNoise(xn * 46 + 1.9, yn * 54 + 3.7);
+        if (pNoise > 0.84) {
+          const pt = (pNoise - 0.84) / 0.16;
+          pitDepth = 0.007 * pt * pt;
+        }
+      }
+
+      // Every single anomaly is strictly SUBTRACTIVE (z <= bz + microGrain)
+      const totalLoss = wearDip + Math.max(carve, crackDepth, chipRimDepth, pitDepth) + spallDepth;
+      localRelief[idx] =
+        Math.max(carve, crackDepth, pitDepth) + spallDepth + chipRimDepth + Math.max(0, -microGrain);
       surfaceZ[idx] = bz - totalLoss + microGrain;
     }
   }
 
   const damages: DamageFeature[] = scenario.openSingleSurface
     ? []
-    : scenario.halfAbradedLoop
+    : isSevere
       ? [
           {
             id: 'd_0001',
-            kind: 'shallow_spall',
-            label: '「張」字右半风化磨蚀区',
-            channel: 'shallow_spall_candidates',
-            bbox1000: [165, 728, 258, 895],
+            kind: 'missing_surface',
+            label: '左上边角斜向崩断缺石',
+            channel: 'validity_hole',
+            bbox1000: [0, 0, 310, 345],
             polygon1000: [
-              [170, 736],
-              [248, 732],
-              [256, 815],
-              [248, 892],
-              [168, 888],
-              [162, 810],
+              [8, 8],
+              [302, 8],
+              [224, 152],
+              [125, 255],
+              [8, 338],
             ],
-            detectedBaseline: false,
+            detectedBaseline: true,
             detectedOptimized: true,
-            iouBaseline: 0.0,
-            iouOptimized: 0.782,
-            meanDepressionSigma: 4.1,
-            note: '右半石皮剥蚀下凹约 0.34mm，「長」部刻痕归零（物理不可观测），左半「弓」留存完整残笔供 3D 反证。',
+            iouBaseline: 0.834,
+            iouOptimized: 0.912,
+            note: '左上碑角斜向崩落波及「會」字位，verify_gap 在原网格中确认缺石边界无遗漏三角面。',
           },
           {
             id: 'd_0002',
-            kind: 'shallow_spall',
-            label: '「荒」字下半剥蚀磨平区',
-            channel: 'shallow_spall_candidates',
-            bbox1000: [522, 792, 686, 896],
+            kind: 'missing_surface',
+            label: '右下大块崩缺掉块空洞',
+            channel: 'validity_hole',
+            bbox1000: [705, 685, 995, 995],
             polygon1000: [
-              [528, 798],
-              [680, 795],
-              [684, 886],
-              [526, 890],
+              [740, 720],
+              [875, 690],
+              [990, 735],
+              [992, 990],
+              [760, 990],
+              [710, 860],
             ],
-            detectedBaseline: false,
+            detectedBaseline: true,
             detectedOptimized: true,
-            iouBaseline: 0.0,
-            iouOptimized: 0.746,
-            meanDepressionSigma: 3.9,
-            note: '下半石面表层剥落磨平，仅上半「艹」字头保留 0.34mm 凿痕。',
+            iouBaseline: 0.858,
+            iouOptimized: 0.904,
+            note: '右下角大面积缺石摧毁「年」字位及边沿，周边形成阶梯状崩裂斜壁。',
           },
           {
             id: 'd_0003',
             kind: 'suspected_crack',
-            label: '列间纵斜细裂纹槽',
+            label: '贯穿斜裂主缝与分叉支裂网',
             channel: 'narrow_grooves',
-            bbox1000: [248, 155, 312, 830],
+            bbox1000: [208, 42, 835, 995],
             polygon1000: [
-              [252, 162],
-              [266, 162],
-              [288, 495],
-              [308, 822],
-              [294, 822],
-              [274, 495],
+              [816, 44],
+              [836, 52],
+              [632, 434],
+              [464, 678],
+              [274, 926],
+              [224, 992],
+              [206, 984],
+              [336, 788],
+              [526, 542],
+              [696, 288],
             ],
             detectedBaseline: true,
             detectedOptimized: true,
-            iouBaseline: 0.347,
-            iouOptimized: 0.642,
-            strongSectionFraction: 0.94,
-            medianWidthPx: 4.2,
-            note: 'narrow_grooves 抑制字框并提取连续 V 型裂纹槽，与半残磨蚀区独立登记。',
+            iouBaseline: 0.362,
+            iouOptimized: 0.695,
+            strongSectionFraction: 0.96,
+            medianWidthPx: 6.4,
+            note: 'narrow_grooves 采用双向折线 NMS 分离主斜裂与两条支裂，防止交叉裂隙相互抑制或误入字划。',
+          },
+          {
+            id: 'd_0004',
+            kind: 'shallow_spall',
+            label: '中上阶梯状片状剥落盆地',
+            channel: 'shallow_spall_candidates',
+            bbox1000: [460, 260, 686, 426],
+            polygon1000: [
+              [472, 315],
+              [572, 264],
+              [678, 310],
+              [668, 392],
+              [558, 422],
+              [466, 378],
+            ],
+            detectedBaseline: false,
+            detectedOptimized: true,
+            iouBaseline: 0.0,
+            iouOptimized: 0.768,
+            meanDepressionSigma: 4.8,
+            note: '石灰岩层理受冻融剥离形成双阶浅盆，波及「在」「癸」周边石面。',
+          },
+          {
+            id: 'd_0005',
+            kind: 'shallow_spall',
+            label: '下中大片起皮剥蚀区（侵及「初」右半）',
+            channel: 'shallow_spall_candidates',
+            bbox1000: [308, 702, 548, 892],
+            polygon1000: [
+              [318, 755],
+              [426, 706],
+              [538, 745],
+              [542, 848],
+              [430, 888],
+              [314, 842],
+            ],
+            detectedBaseline: false,
+            detectedOptimized: true,
+            iouBaseline: 0.0,
+            iouOptimized: 0.794,
+            meanDepressionSigma: 5.1,
+            note: '大片表层剥落抹平「初」字右半「刀」部，左半衣字旁仍保留 0.34mm 刻痕可供三维反证。',
           },
         ]
-      : [
-        {
-          id: 'd_0001',
-          kind: 'missing_surface',
-          label: '右下残缺掉块空洞',
-          channel: 'validity_hole',
-          bbox1000: [730, 725, 938, 920],
-          polygon1000: [
-            [752, 748],
-            [835, 730],
-            [918, 760],
-            [935, 835],
-            [892, 912],
-            [795, 915],
-            [738, 845],
-          ],
-          detectedBaseline: true,
-          detectedOptimized: true,
-          iouBaseline: 0.876,
-          iouOptimized: 0.889,
-          note: '物理掉块造成的封闭无命中区（波及「露」字位）；verify_gap 确认原网格无细长三角面残留',
-        },
-        {
-          id: 'd_0002',
-          kind: 'suspected_crack',
-          label: '纵斜细裂纹槽',
-          channel: 'narrow_grooves',
-          bbox1000: [248, 162, 312, 825],
-          polygon1000: [
-            [251, 165],
-            [266, 165],
-            [278, 325],
-            [290, 495],
-            [300, 650],
-            [308, 820],
-            [292, 820],
-            [284, 650],
-            [274, 495],
-            [262, 325],
-          ],
-          detectedBaseline: true,
-          detectedOptimized: true,
-          iouBaseline: 0.347,
-          iouOptimized: 0.642,
-          strongSectionFraction: 0.94,
-          medianWidthPx: 4.1,
-          note: 'narrow_grooves 排除字框 + 折线重合度 NMS 去重 + 94% 横截面连续凹槽验证',
-        },
-        {
-          id: 'd_0003',
-          kind: 'shallow_spall',
-          label: '底部表层浅剥落区',
-          channel: 'shallow_spall_candidates',
-          bbox1000: [380, 858, 558, 952],
-          polygon1000: [
-            [398, 874],
-            [468, 860],
-            [542, 878],
-            [554, 914],
-            [514, 946],
-            [424, 948],
-            [384, 912],
-          ],
-          detectedBaseline: false,
-          detectedOptimized: true,
-          iouBaseline: 0.0,
-          iouOptimized: 0.724,
-          meanDepressionSigma: 4.4,
-          note: '新增 shallow_spall_candidates 独立减材通道召回（检测石面片状起皮剥落凹坑）',
-        },
-      ];
+      : scenario.halfAbradedLoop
+        ? [
+            {
+              id: 'd_0001',
+              kind: 'shallow_spall',
+              label: '「張」字右半风化磨蚀区',
+              channel: 'shallow_spall_candidates',
+              bbox1000: [165, 728, 258, 895],
+              polygon1000: [
+                [170, 736],
+                [248, 732],
+                [256, 815],
+                [248, 892],
+                [168, 888],
+                [162, 810],
+              ],
+              detectedBaseline: false,
+              detectedOptimized: true,
+              iouBaseline: 0.0,
+              iouOptimized: 0.782,
+              meanDepressionSigma: 4.1,
+              note: '右半石皮剥蚀下凹约 0.34mm，「長」部刻痕归零，左半「弓」留存残笔供三维反证。',
+            },
+            {
+              id: 'd_0002',
+              kind: 'shallow_spall',
+              label: '「荒」字下半剥蚀磨平区',
+              channel: 'shallow_spall_candidates',
+              bbox1000: [522, 792, 686, 896],
+              polygon1000: [
+                [528, 798],
+                [680, 795],
+                [684, 886],
+                [526, 890],
+              ],
+              detectedBaseline: false,
+              detectedOptimized: true,
+              iouBaseline: 0.0,
+              iouOptimized: 0.746,
+              meanDepressionSigma: 3.9,
+              note: '下半石面表层剥落磨平，仅上半「艹」字头保留 0.34mm 凿痕。',
+            },
+            {
+              id: 'd_0003',
+              kind: 'suspected_crack',
+              label: '列间纵斜细裂纹槽',
+              channel: 'narrow_grooves',
+              bbox1000: [248, 155, 312, 830],
+              polygon1000: [
+                [252, 162],
+                [266, 162],
+                [288, 495],
+                [308, 822],
+                [294, 822],
+                [274, 495],
+              ],
+              detectedBaseline: true,
+              detectedOptimized: true,
+              iouBaseline: 0.347,
+              iouOptimized: 0.642,
+              strongSectionFraction: 0.94,
+              medianWidthPx: 4.2,
+              note: 'narrow_grooves 抑制字框并提取连续 V 型裂纹槽，与半残磨蚀区独立登记。',
+            },
+          ]
+        : [
+            {
+              id: 'd_0001',
+              kind: 'missing_surface',
+              label: '右下残缺掉块空洞',
+              channel: 'validity_hole',
+              bbox1000: [730, 725, 938, 920],
+              polygon1000: [
+                [752, 748],
+                [835, 730],
+                [918, 760],
+                [935, 835],
+                [892, 912],
+                [795, 915],
+                [738, 845],
+              ],
+              detectedBaseline: true,
+              detectedOptimized: true,
+              iouBaseline: 0.876,
+              iouOptimized: 0.889,
+              note: '物理掉块造成的封闭无命中区（波及「露」字位）；verify_gap 确认原网格无细长三角面残留。',
+            },
+            {
+              id: 'd_0002',
+              kind: 'suspected_crack',
+              label: '纵斜细裂纹与侧向支裂',
+              channel: 'narrow_grooves',
+              bbox1000: [142, 162, 312, 825],
+              polygon1000: [
+                [251, 165],
+                [266, 165],
+                [278, 325],
+                [290, 495],
+                [300, 650],
+                [308, 820],
+                [292, 820],
+                [284, 650],
+                [274, 495],
+                [262, 325],
+              ],
+              detectedBaseline: true,
+              detectedOptimized: true,
+              iouBaseline: 0.347,
+              iouOptimized: 0.642,
+              strongSectionFraction: 0.94,
+              medianWidthPx: 4.1,
+              note: 'narrow_grooves 排除字框并采用折线重合度 NMS 去重，94% 横截面支持连续 V 型凹槽。',
+            },
+            {
+              id: 'd_0003',
+              kind: 'shallow_spall',
+              label: '底部表层浅剥落区',
+              channel: 'shallow_spall_candidates',
+              bbox1000: [380, 858, 558, 952],
+              polygon1000: [
+                [398, 874],
+                [468, 860],
+                [542, 878],
+                [554, 914],
+                [514, 946],
+                [424, 948],
+                [384, 912],
+              ],
+              detectedBaseline: false,
+              detectedOptimized: true,
+              iouBaseline: 0.0,
+              iouOptimized: 0.724,
+              meanDepressionSigma: 4.4,
+              note: 'shallow_spall_candidates 独立减材通道检出石面片状起皮剥落凹坑。',
+            },
+          ];
 
   return {
     scenario,
@@ -1059,6 +1462,7 @@ export function sampleSteleRay(
   isAliasScreened: boolean;
   isWeathered: boolean;
   isSpall: boolean;
+  isCrack: boolean;
   z: number;
   baseZ: number;
   relief: number;
@@ -1068,7 +1472,8 @@ export function sampleSteleRay(
   viewDotN: number;
   faceId: number;
 } {
-  const { width, height, physW, physH, surfaceZ, baseZ, localRelief, weatheredMask, spallMask } = field;
+  const { width, height, physW, physH, surfaceZ, baseZ, localRelief, weatheredMask, spallMask, crackMask } =
+    field;
   const uEff = useBackPanel ? 1 - u01 : u01;
   const px = Math.min(width - 1, Math.max(0, Math.floor(uEff * width)));
   const py = Math.min(height - 1, Math.max(0, Math.floor(v01 * height)));
@@ -1083,6 +1488,7 @@ export function sampleSteleRay(
         isAliasScreened: true,
         isWeathered: false,
         isSpall: false,
+        isCrack: false,
         z: -surfaceZ[idx],
         baseZ: -baseZ[idx],
         relief: localRelief[idx],
@@ -1102,6 +1508,7 @@ export function sampleSteleRay(
       isAliasScreened: false,
       isWeathered: false,
       isSpall: false,
+      isCrack: false,
       z: Number.NaN,
       baseZ: Number.NaN,
       relief: Number.NaN,
@@ -1136,6 +1543,7 @@ export function sampleSteleRay(
     isAliasScreened: false,
     isWeathered: weatheredMask[idx] === 1,
     isSpall: spallMask[idx] === 1,
+    isCrack: crackMask[idx] === 1,
     z,
     baseZ: baseZ[idx],
     relief: localRelief[idx],
@@ -1185,8 +1593,9 @@ export function renderSensorCanvas(
   const ly = Math.sin(az) * Math.cos(el);
   const lz = Math.sin(el);
 
-  // Local relief dynamic range tightens on zoomed shallow slots (just like stele3d local_relief p05..p95!)
+  // Local relief dynamic range tightens on zoomed shallow slots (just like stele3d local_relief p05..p95)
   const reliefScale = opts.localContrastBoost ? 0.0095 : 0.026;
+  const isSevere = Boolean(field.scenario.severeCompound);
 
   for (let y = 0; y < H; y++) {
     const v = v0 + ((y + 0.5) / H) * dv;
@@ -1203,9 +1612,9 @@ export function renderSensorCanvas(
           data[p + 2] = 150;
           data[p + 3] = 255;
         } else {
-          data[p] = 22;
-          data[p + 1] = 25;
-          data[p + 2] = 30;
+          data[p] = 20;
+          data[p + 1] = 19;
+          data[p + 2] = 18;
           data[p + 3] = 255;
         }
         continue;
@@ -1228,14 +1637,12 @@ export function renderSensorCanvas(
         g = 226;
         b = 226;
       } else if (opts.mode === 'height_layered') {
-        // Height relative to local stone datum: deeper eroded/spall/carved zones drop into cool dark tones
-        const dz = s.z - s.baseZ; // <= 0 everywhere (subtractive!)
-        const norm = Math.max(0, Math.min(1, (dz + 0.036) / 0.04));
-        if (dz < -0.022) {
-          // Deep subtractive loss (crack / chipped rim / deep erosion) subtly tinted cool blue-slate
-          r = Math.round(58 + norm * 80);
-          g = Math.round(92 + norm * 90);
-          b = Math.round(135 + norm * 75);
+        const dz = s.z - s.baseZ; // <= 0 everywhere (subtractive)
+        const norm = Math.max(0, Math.min(1, (dz + 0.042) / 0.046));
+        if (dz < -0.024) {
+          r = Math.round(62 + norm * 78);
+          g = Math.round(92 + norm * 86);
+          b = Math.round(132 + norm * 72);
         } else {
           const v8 = Math.round((0.18 + 0.74 * norm) * 255);
           r = v8;
@@ -1254,23 +1661,59 @@ export function renderSensorCanvas(
         g = Math.round(Math.max(0, Math.min(1, s.ny * 0.5 + 0.5)) * 255);
         b = Math.round(Math.max(0, Math.min(1, s.nz * 0.5 + 0.5)) * 255);
       } else {
-        // neutral or raking_light Lambertian reflectance on weathered limestone
+        // Weathered Qing-stone / limestone PBR-like reflectance with mineral patina & crevice AO
         const ndotl = Math.max(0, s.nx * lx + s.ny * ly + s.nz * lz);
-        const shade = Math.round((0.22 + 0.74 * ndotl) * 255);
-        // Subtle natural mineral patina shift on weathered/spalled depressions (fresh exposed stone vs aged crust)
-        if (s.isSpall) {
-          r = Math.round(shade * 0.88);
-          g = Math.round(shade * 0.87);
-          b = Math.round(shade * 0.84);
+        const wrapLight = Math.max(0, (s.nx * lx + s.ny * ly + s.nz * lz + 0.35) / 1.35);
+        const lightTerm = opts.mode === 'raking_light' ? 0.14 + 0.86 * ndotl : 0.24 + 0.72 * wrapLight;
+
+        // Multi-scale stone mineral variation: sedimentary strata, patina mottling, micro speckle
+        const mottle = fbm(u * 6.5 + 1.4, v * 8.2 + 2.1);
+        const strata = 0.5 + 0.5 * Math.sin(v * 26.0 + u * 3.8 + mottle * 3.5);
+        const grain = valueNoise(u * 58.0, v * 72.0);
+        const ironPatch = Math.max(0, fbm(u * 4.2 + 7.1, v * 5.4 + 3.2) - 0.54) * 2.1;
+
+        // Subtle dark rainwater runoff stains descending from the weathered top edge
+        const streakMask = Math.max(
+          0,
+          Math.sin(u * 24.0 + mottle * 3.2) * Math.max(0, 1 - v * (isSevere ? 1.35 : 2.1)),
+        );
+        const rainDarken = streakMask * (isSevere ? 0.18 : 0.08);
+
+        // Crevice ambient occlusion darkens inside carved strokes and deep cracks
+        const reliefAO = Math.min(0.46, Math.max(0, s.relief * 14.0));
+        const crackAO = s.isCrack ? 0.36 : 0;
+        const ao = Math.max(0.32, 1.0 - reliefAO - crackAO - rainDarken);
+
+        // Base aged limestone albedo (warm blue-grey Qing-stone with subtle ochre patina)
+        let baseR = 148 + (mottle - 0.5) * 32 + (strata - 0.5) * 14 + (grain - 0.5) * 18 + ironPatch * 22;
+        let baseG = 144 + (mottle - 0.5) * 28 + (strata - 0.5) * 12 + (grain - 0.5) * 16 + ironPatch * 11;
+        let baseB = 136 + (mottle - 0.5) * 24 + (strata - 0.5) * 10 + (grain - 0.5) * 15 - ironPatch * 6;
+
+        if (s.isCrack) {
+          // Deep fissure interior: dark mineral silt + damp shadow
+          baseR *= 0.62;
+          baseG *= 0.6;
+          baseB *= 0.58;
+        } else if (s.isSpall) {
+          // Freshly delaminated laminar stone interior: paler, slightly warmer chalky limestone
+          baseR = baseR * 0.96 + 18;
+          baseG = baseG * 0.94 + 14;
+          baseB = baseB * 0.9 + 8;
         } else if (s.isWeathered) {
-          r = Math.round(shade * 0.94);
-          g = Math.round(shade * 0.93);
-          b = Math.round(shade * 0.9);
-        } else {
-          r = shade;
-          g = shade;
-          b = shade;
+          // Broad water-worn patina: slightly cooler muted grey-brown
+          baseR *= 0.91;
+          baseG *= 0.9;
+          baseB *= 0.88;
         }
+
+        // Subtle dark perimeter weathering vignette along slab borders
+        const edgeDist = Math.min(u, 1 - u, v, 1 - v);
+        const edgeDark = edgeDist < 0.06 ? 0.86 + (edgeDist / 0.06) * 0.14 : 1.0;
+
+        const factor = lightTerm * ao * edgeDark;
+        r = Math.max(12, Math.min(242, Math.round(baseR * factor)));
+        g = Math.max(12, Math.min(240, Math.round(baseG * factor)));
+        b = Math.max(12, Math.min(236, Math.round(baseB * factor)));
       }
 
       data[p] = r;

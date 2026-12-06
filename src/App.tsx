@@ -38,51 +38,69 @@ import type {
   WorkspaceTab,
 } from './engine/types';
 
-const RENDER_MODES: { id: RenderMode; label: string }[] = [
-  { id: 'raking_light', label: '侧光 raking' },
-  { id: 'relief_local', label: '凹凸 relief' },
-  { id: 'height_layered', label: '深度 height' },
-  { id: 'validity', label: '空洞 validity' },
-  { id: 'rubbing', label: '拓片 rubbing' },
-  { id: 'normal_rgb', label: '法线 normal' },
-  { id: 'neutral', label: '中性 neutral' },
+const SCENARIO_ORDER: ScenarioId[] = [
+  'severe_compound_damage',
+  'half_abraded_loop',
+  'weathered_damaged',
+  'abraded_loss_control',
+  'yuanmi_open_mesh',
 ];
 
+const RENDER_MODES: { id: RenderMode; label: string }[] = [
+  { id: 'raking_light', label: '低角度侧光' },
+  { id: 'relief_local', label: '局部浮雕' },
+  { id: 'height_layered', label: '深度分层' },
+  { id: 'validity', label: '有效面域' },
+  { id: 'rubbing', label: '虚拟拓片' },
+  { id: 'normal_rgb', label: '表面法线' },
+  { id: 'neutral', label: '石面原色' },
+];
+
+const RENDER_MODE_LABEL: Record<RenderMode, string> = {
+  raking_light: '低角度侧光',
+  relief_local: '局部浮雕',
+  height_layered: '深度分层',
+  validity: '有效面域',
+  rubbing: '虚拟拓片',
+  normal_rgb: '表面法线',
+  neutral: '石面原色',
+};
+
 const CAMERA_PRESETS: { id: string; label: string; yaw: number; pitch: number; dist: number; y: number }[] = [
-  { id: 'front', label: '正面 0°', yaw: 0, pitch: -4, dist: 3.65, y: 1.32 },
-  { id: 'flank_pos', label: '右侧弧 +28°', yaw: 28, pitch: -4, dist: 3.25, y: 1.32 },
-  { id: 'flank_neg', label: '左侧弧 −28°', yaw: -28, pitch: -4, dist: 3.25, y: 1.32 },
-  { id: 'back', label: '背面 180°', yaw: 180, pitch: -4, dist: 3.65, y: 1.32 },
-  { id: 'overview', label: '三轴概览', yaw: 22, pitch: 12, dist: 4.1, y: 1.28 },
+  { id: 'front', label: '正面 0°', yaw: 0, pitch: -2, dist: 4.85, y: 1.24 },
+  { id: 'flank_pos', label: '右侧弧 +28°', yaw: 28, pitch: -2, dist: 4.2, y: 1.24 },
+  { id: 'flank_neg', label: '左侧弧 −28°', yaw: -28, pitch: -2, dist: 4.2, y: 1.24 },
+  { id: 'back', label: '背面 180°', yaw: 180, pitch: -2, dist: 4.85, y: 1.24 },
+  { id: 'overview', label: '斜轴全貌', yaw: 18, pitch: 8, dist: 5.05, y: 1.24 },
 ];
 
 const PROFILE_PRESETS: { id: string; label: string; line: [[number, number], [number, number]] }[] = [
-  { id: 'half_abraded', label: '横跨半字磨蚀', line: [[88, 812], [262, 812]] },
-  { id: 'crack', label: '横跨裂纹槽', line: [[195, 510], [360, 510]] },
-  { id: 'weathered', label: '横跨风化浅刻', line: [[500, 405], [705, 405]] },
-  { id: 'spall', label: '横跨浅剥落', line: [[355, 905], [585, 905]] },
-  { id: 'void', label: '横跨掉块空洞', line: [[705, 825], [965, 825]] },
+  { id: 'crack', label: '斜穿主裂纹', line: [[180, 480], [450, 480]] },
+  { id: 'spall', label: '阶梯起皮剥落', line: [[305, 595], [640, 595]] },
+  { id: 'void', label: '崩角缺面崖壁', line: [[660, 825], [965, 825]] },
+  { id: 'half_abraded', label: '半字磨蚀槽位', line: [[88, 812], [262, 812]] },
+  { id: 'weathered', label: '风化浅刻区', line: [[500, 405], [705, 405]] },
 ];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('inspect');
-  const [scenarioId, setScenarioId] = useState<ScenarioId>('half_abraded_loop');
+  const [scenarioId, setScenarioId] = useState<ScenarioId>('severe_compound_damage');
   const [engineVersion, setEngineVersion] = useState<AgentEngineVersion>('optimized');
 
   const [renderMode, setRenderMode] = useState<RenderMode>('raking_light');
-  const [azimuthDeg, setAzimuthDeg] = useState<number>(38);
-  const [elevationDeg, setElevationDeg] = useState<number>(20);
+  const [azimuthDeg, setAzimuthDeg] = useState<number>(36);
+  const [elevationDeg, setElevationDeg] = useState<number>(18);
   const [sensorYawDeg, setSensorYawDeg] = useState<number>(0);
   const [sensorPitchDeg, setSensorPitchDeg] = useState<number>(0);
   const [useBackPanel, setUseBackPanel] = useState<boolean>(false);
 
-  const [showFrustum, setShowFrustum] = useState<boolean>(true);
+  const [showFrustum, setShowFrustum] = useState<boolean>(false);
   const [dockOpen, setDockOpen] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
 
-  const [selectedGlyphId, setSelectedGlyphId] = useState<string | null>('g_00016');
+  const [selectedGlyphId, setSelectedGlyphId] = useState<string | null>(null);
   const [selectedDamageId, setSelectedDamageId] = useState<string | null>(null);
-  const [profilePresetId, setProfilePresetId] = useState<string>('half_abraded');
+  const [profilePresetId, setProfilePresetId] = useState<string>('crack');
   const [cameraPreset, setCameraPreset] = useState<CameraPresetTarget | null>(null);
 
   const [activeBenchmarkSpec, setActiveBenchmarkSpec] = useState<CalibratedSpecimenSpec | null>(null);
@@ -158,7 +176,7 @@ export default function App() {
     [field, activeProfileLine, sensorYawDeg],
   );
 
-  const triggerCamera = (yawDeg: number, pitchDeg: number, distance = 3.5, targetY = 1.32) => {
+  const triggerCamera = (yawDeg: number, pitchDeg: number, distance = 3.55, targetY = 1.32) => {
     setCameraPreset({
       id: `cam_${yawDeg}_${pitchDeg}`,
       yawDeg,
@@ -189,14 +207,14 @@ export default function App() {
       if (azMatch) setAzimuthDeg(Number(azMatch[1]));
       if (elMatch) setElevationDeg(Number(elMatch[1]));
     } else {
-      setAzimuthDeg(38);
-      setElevationDeg(20);
+      setAzimuthDeg(36);
+      setElevationDeg(18);
     }
 
     triggerCamera(
       step.cameraYaw,
       step.cameraPitch === 0 ? -4 : step.cameraPitch,
-      step.focusRect ? 3.05 : 3.65,
+      step.focusRect ? 3.1 : 3.65,
       1.32,
     );
   };
@@ -263,9 +281,15 @@ export default function App() {
     setUseBackPanel(false);
     setSensorYawDeg(0);
     setSensorPitchDeg(0);
-    setAzimuthDeg(38);
-    setElevationDeg(20);
-    if (nextId === 'yuanmi_open_mesh') {
+    setAzimuthDeg(36);
+    setElevationDeg(18);
+    if (nextId === 'severe_compound_damage') {
+      setSelectedGlyphId(null);
+      setSelectedDamageId(null);
+      setRenderMode('raking_light');
+      setProfilePresetId('crack');
+      triggerCamera(14, -2, 4.88, 1.24);
+    } else if (nextId === 'yuanmi_open_mesh') {
       setSelectedGlyphId('g_00001');
       setSelectedDamageId(null);
       setRenderMode('raking_light');
@@ -293,7 +317,7 @@ export default function App() {
     setActiveTrajectoryId(null);
     setActiveBenchmarkSpec(spec);
     if (!spec) {
-      setSelectedGlyphId(scenarioId === 'half_abraded_loop' ? 'g_00016' : 'g_00006');
+      setSelectedGlyphId(scenarioId === 'half_abraded_loop' ? 'g_00016' : null);
       setSelectedDamageId(null);
       return;
     }
@@ -302,7 +326,7 @@ export default function App() {
     setUseBackPanel(false);
     setSensorYawDeg(0);
     setSensorPitchDeg(0);
-    setAzimuthDeg(38);
+    setAzimuthDeg(36);
     setElevationDeg(18);
     setRenderMode(
       spec.abrasionMode === 'chipped_void' || spec.abrasionMode === 'corner_chip_partial'
@@ -355,10 +379,8 @@ export default function App() {
   };
 
   const handleStartLiveDemo = () => {
-    setActiveTab('director');
-    setDrawerOpen(true);
-    applyDirectorStep(0);
-    setIsPlayingDirector(true);
+    const flagship = EXEMPLAR_TRAJECTORIES.find((t) => t.id === 'traj_t7_severe_compound') ?? EXEMPLAR_TRAJECTORIES[0];
+    handleLaunchTrajectory(flagship, true);
   };
 
   const focusRect: [number, number, number, number] | undefined =
@@ -370,29 +392,33 @@ export default function App() {
 
   const glyphConditionLabel = (g: GlyphSlot): string => {
     if (g.condition === 'half_abraded') {
-      return g.halfAbrasion === 'right_half'
-        ? `半字磨蚀 · 左留「弓」右磨平`
-        : `半字磨蚀 · 上留「艹」下磨平`;
+      return g.visibleHint ?? (g.halfAbrasion === 'right_half' ? '半字磨蚀 · 右半磨平' : '半字磨蚀 · 下半剥落');
     }
     if (g.condition === 'weathered_shallow') return `风化浅刻 · 残深 ${g.carveDepthMm.toFixed(2)}mm`;
-    if (g.condition === 'abraded_blank') return '重度磨平 · 凹深 0.00mm · 弃答 null';
-    if (g.condition === 'chipped_loss') return '石块崩落缺面 · 弃答 null';
+    if (g.condition === 'abraded_blank') return '重度磨平 · 凹深 0.00mm · 保持弃答';
+    if (g.condition === 'chipped_loss') return '石块崩落缺面 · 保持弃答';
     return `清晰刻痕 · 凹深 ${g.carveDepthMm.toFixed(2)}mm`;
   };
 
+  const defaultDetailRect: [number, number, number, number] =
+    scenarioId === 'severe_compound_damage' ? [185, 165, 575, 645] : [505, 305, 705, 695];
+
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0e1115] text-[#e6eaf0]">
-      {/* Strictly 3-Zone Top Bar Contract */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-8 border-b border-white/8 bg-[#12161c] px-6">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#11100f] text-[#ece7de]">
+      {/* 3-Zone Archival Studio Top Bar */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-8 border-b border-[#ece7de]/10 bg-[#161412] px-6">
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
             setActiveTab('inspect');
           }}
-          className="font-display text-lg font-bold tracking-tight text-[#f8fafc] whitespace-nowrap shrink-0"
+          className="flex items-baseline gap-2.5 whitespace-nowrap shrink-0"
         >
-          Stele3D
+          <span className="font-display text-lg font-bold tracking-tight text-[#f4efe6]">
+            Stele3D
+          </span>
+          <span className="hidden text-xs text-[#8f877b] md:inline">石刻三维取证工作台</span>
         </a>
 
         <nav className="flex items-center gap-6 overflow-x-auto text-sm font-medium">
@@ -421,12 +447,12 @@ export default function App() {
                   }
                 }}
                 className={`relative py-4 transition-colors whitespace-nowrap shrink-0 ${
-                  active ? 'text-[#f8fafc]' : 'text-[#8b96a6] hover:text-[#e6eaf0]'
+                  active ? 'text-[#f4efe6]' : 'text-[#9b9387] hover:text-[#ece7de]'
                 }`}
               >
                 {item.label}
                 {active && (
-                  <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#d99b43]" />
+                  <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#c8924a]" />
                 )}
               </button>
             );
@@ -437,10 +463,10 @@ export default function App() {
           <button
             type="button"
             onClick={handleStartLiveDemo}
-            className="inline-flex items-center gap-1.5 bg-[#d99b43] px-4 py-2 text-xs font-semibold text-[#0e1115] transition-colors hover:bg-[#e5aa52] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 bg-[#c8924a] px-4 py-2 text-xs font-semibold text-[#141210] transition-colors hover:bg-[#d6a25c] whitespace-nowrap shrink-0"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
-            <span>运行取证演示</span>
+            <span>回放取证轨迹</span>
           </button>
         </div>
       </header>
@@ -484,7 +510,7 @@ export default function App() {
         ) : (
           <>
             {/* Center / Left: Unobstructed 3D WebGL Viewport */}
-            <div className="relative flex-1 min-w-0 bg-[#0e1115]">
+            <div className="relative flex-1 min-w-0 bg-[#11100f]">
               <SteleViewport3D
                 field={field}
                 renderMode={renderMode}
@@ -503,19 +529,19 @@ export default function App() {
 
               {/* Minimal Top-Left Specimen Title */}
               <div className="pointer-events-none absolute top-4 left-5 z-10 max-w-md">
-                <div className="text-sm font-semibold text-[#f1f5f9]">{field.scenario.name}</div>
-                <div className="mt-0.5 font-mono-tabular text-xs text-[#94a3b8]">
+                <div className="text-sm font-semibold text-[#f4efe6]">{field.scenario.name}</div>
+                <div className="mt-0.5 font-mono-tabular text-xs text-[#a59d90]">
                   {field.scenario.meshFaces.toLocaleString()} 三角面 · 单位 {field.scenario.unitLabel} ·{' '}
                   {sensorYawDeg === 0 ? '正射 0°' : `法向角 ${sensorYawDeg > 0 ? `+${sensorYawDeg}` : sensorYawDeg}°`}
                 </div>
               </div>
 
-              {/* Top-Right Compact Drawer Toggle Only */}
+              {/* Top-Right Compact Drawer Toggle */}
               <div className="absolute top-4 right-4 z-10">
                 <button
                   type="button"
                   onClick={() => setDrawerOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 border border-white/12 bg-[#141921]/95 px-3 py-1.5 text-xs font-medium text-[#cbd5e1] transition-colors hover:text-[#f8fafc] whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 border border-[#ece7de]/14 bg-[#181614]/95 px-3 py-1.5 text-xs font-medium text-[#d5cec2] transition-colors hover:text-[#f4efe6] whitespace-nowrap"
                 >
                   {drawerOpen ? (
                     <>
@@ -536,14 +562,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setDockOpen((v) => !v)}
-                  className="pointer-events-auto inline-flex items-center gap-1.5 border border-b-0 border-white/12 bg-[#141921]/95 px-3 py-1 text-[11px] font-medium text-[#94a3b8] transition-colors hover:text-[#f1f5f9] whitespace-nowrap"
+                  className="pointer-events-auto inline-flex items-center gap-1.5 border border-b-0 border-[#ece7de]/14 bg-[#181614]/95 px-3 py-1 text-[11px] font-medium text-[#a59d90] transition-colors hover:text-[#f0ebe2] whitespace-nowrap"
                 >
                   {dockOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
                   <span>{dockOpen ? '收起控制栏 (H)' : '展开控制栏 (H)'}</span>
                 </button>
 
                 {dockOpen && (
-                  <div className="pointer-events-auto w-full max-w-[900px] border border-white/12 bg-[#141921]/95 px-4 py-3">
+                  <div className="pointer-events-auto w-full max-w-[900px] border border-[#ece7de]/14 bg-[#181614]/95 px-4 py-3">
                     {/* Row 1: Render Modes */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-1">
@@ -554,8 +580,8 @@ export default function App() {
                             onClick={() => setRenderMode(m.id)}
                             className={`px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                               renderMode === m.id
-                                ? 'bg-[#d99b43] text-[#0e1115]'
-                                : 'bg-[#1c222c] text-[#cbd5e1] hover:bg-[#252d3a]'
+                                ? 'bg-[#c8924a] text-[#141210]'
+                                : 'bg-[#211e1b] text-[#d5cec2] hover:bg-[#2c2824]'
                             }`}
                           >
                             {m.label}
@@ -569,8 +595,8 @@ export default function App() {
                           onClick={() => setShowFrustum((v) => !v)}
                           className={`border px-2.5 py-1 transition-colors whitespace-nowrap ${
                             showFrustum
-                              ? 'border-[#3fb97f]/40 bg-[#3fb97f]/12 text-[#d1fae5]'
-                              : 'border-white/8 bg-transparent text-[#7b8796]'
+                              ? 'border-[#5ea680]/45 bg-[#5ea680]/14 text-[#b7e2ca]'
+                              : 'border-[#ece7de]/12 bg-transparent text-[#8f877b] hover:text-[#ece7de]'
                           }`}
                         >
                           采样视锥
@@ -579,7 +605,7 @@ export default function App() {
                     </div>
 
                     {/* Row 2: Camera Presets + Raking Light Sliders */}
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-4 border-t border-white/8 pt-2.5">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-4 border-t border-[#ece7de]/10 pt-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {CAMERA_PRESETS.map((cp) => (
                           <button
@@ -592,16 +618,16 @@ export default function App() {
                               setSensorPitchDeg(0);
                               triggerCamera(cp.yaw, cp.pitch, cp.dist, cp.y);
                             }}
-                            className="border border-white/10 bg-[#1a2029] px-2.5 py-1 text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-white/20 hover:text-[#f8fafc] whitespace-nowrap"
+                            className="border border-[#ece7de]/12 bg-[#201d1a] px-2.5 py-1 text-[11px] font-medium text-[#d5cec2] transition-colors hover:border-[#ece7de]/24 hover:text-[#f4efe6] whitespace-nowrap"
                           >
                             {cp.label}
                           </button>
                         ))}
                       </div>
 
-                      <div className="flex items-center gap-4 text-[11px] text-[#94a3b8]">
+                      <div className="flex items-center gap-4 text-[11px] text-[#a59d90]">
                         <label className="flex items-center gap-2 whitespace-nowrap">
-                          <Sun className="h-3.5 w-3.5 text-[#d99b43]" />
+                          <Sun className="h-3.5 w-3.5 text-[#c8924a]" />
                           <span>侧光方位</span>
                           <input
                             type="range"
@@ -609,9 +635,9 @@ export default function App() {
                             max={90}
                             value={azimuthDeg}
                             onChange={(e) => setAzimuthDeg(Number(e.target.value))}
-                            className="w-20 accent-[#d99b43]"
+                            className="w-20 accent-[#c8924a]"
                           />
-                          <span className="font-mono-tabular w-8 text-right text-[#e6eaf0]">
+                          <span className="font-mono-tabular w-8 text-right text-[#ece7de]">
                             {azimuthDeg}°
                           </span>
                         </label>
@@ -623,9 +649,9 @@ export default function App() {
                             max={75}
                             value={elevationDeg}
                             onChange={(e) => setElevationDeg(Number(e.target.value))}
-                            className="w-20 accent-[#d99b43]"
+                            className="w-20 accent-[#c8924a]"
                           />
-                          <span className="font-mono-tabular w-8 text-right text-[#e6eaf0]">
+                          <span className="font-mono-tabular w-8 text-right text-[#ece7de]">
                             {elevationDeg}°
                           </span>
                         </label>
@@ -638,23 +664,23 @@ export default function App() {
 
             {/* Docked Right-Hand Evidence & Agent Inspector */}
             {drawerOpen && (
-              <aside className="flex w-[390px] shrink-0 flex-col border-l border-white/8 bg-[#13171d] xl:w-[420px]">
+              <aside className="flex w-[390px] shrink-0 flex-col border-l border-[#ece7de]/10 bg-[#171513] xl:w-[420px]">
                 {/* Scenario & 36-Stele Museum Library Selector Strip */}
-                <div className="border-b border-white/8 p-3.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#8b96a6]">
-                    <span>基础取证场景（4 例）</span>
+                <div className="border-b border-[#ece7de]/10 p-3.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#9b9387]">
+                    <span>碑刻查验样本（{SCENARIO_ORDER.length} 通）</span>
                     {activeBenchmarkSpec && (
                       <button
                         type="button"
                         onClick={() => handleSelectBenchmarkSpecimen(null, false)}
-                        className="font-mono-tabular text-[#f2c376] hover:underline"
+                        className="font-mono-tabular text-[#e9c080] hover:underline"
                       >
-                        返回基础场景
+                        返回主样本
                       </button>
                     )}
                   </div>
-                  <div className="mt-1.5 grid grid-cols-2 gap-1 border border-white/8 bg-[#0e1115] p-1">
-                    {(Object.keys(STELE_SCENARIOS) as ScenarioId[]).map((id) => {
+                  <div className="mt-1.5 grid grid-cols-2 gap-1 border border-[#ece7de]/10 bg-[#11100f] p-1">
+                    {SCENARIO_ORDER.map((id, idx) => {
                       const sc = STELE_SCENARIOS[id];
                       const active = !activeBenchmarkSpec && scenarioId === id;
                       return (
@@ -663,23 +689,30 @@ export default function App() {
                           type="button"
                           onClick={() => handleChangeScenario(id)}
                           className={`px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap truncate ${
+                            idx === 0 ? 'col-span-2 text-left flex items-center justify-between px-2.5' : ''
+                          } ${
                             active
-                              ? 'bg-[#222833] text-[#f8fafc]'
-                              : 'text-[#8b96a6] hover:text-[#e6eaf0]'
+                              ? 'bg-[#28241f] text-[#f4efe6]'
+                              : 'text-[#9b9387] hover:text-[#ece7de]'
                           }`}
                         >
-                          {sc.shortName}
+                          <span className="truncate">{sc.shortName}</span>
+                          {idx === 0 && (
+                            <span className="font-mono-tabular text-[10px] text-[#c8924a] shrink-0">
+                              崩角 · 裂网 · 起皮 · 淋蚀
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
 
-                  {/* 36 Authentic Historical Steles Picker (S01-S36) */}
-                  <div className="mt-3 border-t border-white/8 pt-3">
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#d99b43]">
-                      <span>历代馆藏碑刻标本库（36 碑 · S01–S36）</span>
-                      <span className="font-mono-tabular text-[10px] text-[#8b96a6]">
-                        {activeBenchmarkSpec ? `${activeBenchmarkSpec.id} 已载入` : '点击切换'}
+                  {/* 36 Historical Steles Picker (S01-S36) */}
+                  <div className="mt-3 border-t border-[#ece7de]/10 pt-3">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#d8a762]">
+                      <span>历代馆藏碑刻标本库（36 通）</span>
+                      <span className="font-mono-tabular text-[10px] text-[#9b9387]">
+                        {activeBenchmarkSpec ? `${activeBenchmarkSpec.id} 已载入` : '按朝代筛选'}
                       </span>
                     </div>
 
@@ -687,11 +720,11 @@ export default function App() {
                       {(
                         [
                           { id: 'all', label: '全部 36' },
-                          { id: 'tier1', label: '实扫 T1' },
+                          { id: 'tier1', label: '实扫网格' },
                           { id: 'qin_han', label: '秦汉' },
                           { id: 'wei_jin', label: '魏晋南朝' },
                           { id: 'tang', label: '隋唐' },
-                          { id: 'track6', label: '重归因' },
+                          { id: 'track6', label: '跨碑重归因' },
                         ] as const
                       ).map((tab) => (
                         <button
@@ -700,8 +733,8 @@ export default function App() {
                           onClick={() => setSpecimenGroupFilter(tab.id)}
                           className={`border px-1.5 py-0.5 text-[10px] font-medium transition-colors whitespace-nowrap ${
                             specimenGroupFilter === tab.id
-                              ? 'border-[#d99b43]/60 bg-[#d99b43]/15 text-[#f2c376]'
-                              : 'border-white/8 bg-[#0e1115] text-[#8b96a6] hover:text-[#e6eaf0]'
+                              ? 'border-[#c8924a]/60 bg-[#c8924a]/16 text-[#f0cb90]'
+                              : 'border-[#ece7de]/10 bg-[#11100f] text-[#9b9387] hover:text-[#ece7de]'
                           }`}
                         >
                           {tab.label}
@@ -714,7 +747,7 @@ export default function App() {
                         type="button"
                         onClick={() => handleStepSpecimen(-1)}
                         title="上一通碑刻"
-                        className="flex h-8 w-7 shrink-0 items-center justify-center border border-white/12 bg-[#0e1115] text-[#cbd5e1] transition-colors hover:border-[#d99b43]/60 hover:text-[#f2c376]"
+                        className="flex h-8 w-7 shrink-0 items-center justify-center border border-[#ece7de]/14 bg-[#11100f] text-[#d5cec2] transition-colors hover:border-[#c8924a]/60 hover:text-[#f0cb90]"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
@@ -724,10 +757,10 @@ export default function App() {
                           const found = CALIBRATED_SPECIMENS_36.find((s) => s.id === e.target.value);
                           if (found) handleSelectBenchmarkSpecimen(found, false);
                         }}
-                        className="h-8 min-w-0 flex-1 border border-white/12 bg-[#0e1115] px-2 text-xs text-[#f1f5f9] focus:border-[#d99b43] focus:outline-none"
+                        className="h-8 min-w-0 flex-1 border border-[#ece7de]/14 bg-[#11100f] px-2 text-xs text-[#f0ebe2] focus:border-[#c8924a] focus:outline-none"
                       >
                         <option value="" disabled>
-                          选择 36 份馆藏历史碑刻（当前：基础场景）
+                          选择 36 通馆藏标定碑刻（当前为主样本）
                         </option>
                         {filteredSpecimens.map((sp) => (
                           <option key={sp.id} value={sp.id}>
@@ -739,39 +772,39 @@ export default function App() {
                         type="button"
                         onClick={() => handleStepSpecimen(1)}
                         title="下一通碑刻"
-                        className="flex h-8 w-7 shrink-0 items-center justify-center border border-white/12 bg-[#0e1115] text-[#cbd5e1] transition-colors hover:border-[#d99b43]/60 hover:text-[#f2c376]"
+                        className="flex h-8 w-7 shrink-0 items-center justify-center border border-[#ece7de]/14 bg-[#11100f] text-[#d5cec2] transition-colors hover:border-[#c8924a]/60 hover:text-[#f0cb90]"
                       >
                         <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
                     {activeBenchmarkSpec && (
-                      <div className="mt-2 border border-[#d99b43]/30 bg-[#0e1115] p-2 text-[10px]">
+                      <div className="mt-2 border border-[#c8924a]/30 bg-[#141210] p-2.5 text-[11px]">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#f2c376] truncate">
+                          <span className="font-medium text-[#e9c080] truncate">
                             {activeBenchmarkSpec.provenance.museumOrSite}
                           </span>
-                          <span className="shrink-0 font-mono-tabular text-[#3fb97f]">
+                          <span className="shrink-0 font-mono-tabular text-[10px] text-[#7ec7a0]">
                             {activeBenchmarkSpec.provenance.gtTier === 'tier1_real_3d_scan_locked'
-                              ? 'TIER-1 实扫'
-                              : 'TIER-2 拓本GT'}
+                              ? '实扫网格锁定'
+                              : '善本拓本标定'}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[#8b96a6]">
+                        <div className="mt-0.5 text-[10px] text-[#9b9387]">
                           {activeBenchmarkSpec.provenance.carvingYear} · {activeBenchmarkSpec.dynastyStyle}
                         </div>
                         <button
                           type="button"
                           onClick={() => setActiveTab('loop')}
-                          className="mt-2 w-full border border-[#d99b43]/50 bg-[#d99b43]/14 py-1 text-center text-[11px] font-medium text-[#f2c376] transition-colors hover:bg-[#d99b43]/24"
+                          className="mt-2 w-full border border-[#c8924a]/45 bg-[#c8924a]/14 py-1 text-center text-[11px] font-medium text-[#f0cb90] transition-colors hover:bg-[#c8924a]/24"
                         >
-                          在「半字闭环」用 Loop v4 实测此碑 →
+                          在半字闭环中核验此碑 →
                         </button>
                       </div>
                     )}
                   </div>
 
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#94a3b8]">
+                  <p className="mt-2 text-[11px] leading-relaxed text-[#a59d90]">
                     {field.scenario.description}
                   </p>
                 </div>
@@ -843,8 +876,8 @@ export default function App() {
                           selectedDamage={selectedDamage}
                           profileLine={activeProfileLine}
                           onClickPoint={handleSelectSurfacePoint}
-                          title={useBackPanel ? '背面重采样 (back)' : '原网格重采样视图'}
-                          subtitle={`${renderMode}`}
+                          title={useBackPanel ? '背面重采样视图' : '原网格重采样视图'}
+                          subtitle={RENDER_MODE_LABEL[renderMode]}
                         />
 
                         {/* Zoomed High-Sensitivity Local Resampling Crop */}
@@ -862,25 +895,27 @@ export default function App() {
                           elevationDeg={elevationDeg}
                           rect1000={
                             selectedGlyph?.bbox1000 ??
-                            selectedDamage?.bbox1000 ?? [505, 305, 705, 695]
+                            selectedDamage?.bbox1000 ??
+                            defaultDetailRect
                           }
                           localContrastBoost={
                             selectedGlyph?.condition === 'weathered_shallow' ||
-                            selectedGlyph?.condition === 'abraded_blank'
+                            selectedGlyph?.condition === 'abraded_blank' ||
+                            scenarioId === 'severe_compound_damage'
                           }
                           useBackPanel={useBackPanel}
                           title={
                             selectedGlyph
-                              ? `局部去趋势 · ${selectedGlyph.id}`
+                              ? `局部浮雕 · ${selectedGlyph.id}`
                               : selectedDamage
-                                ? `残损特写 · ${selectedDamage.id}`
-                                : '风化区局部凹凸'
+                                ? `残损局部 · ${selectedDamage.id}`
+                                : '复合残损局部浮雕'
                           }
                           subtitle={
                             selectedGlyph?.condition === 'weathered_shallow'
-                              ? '亚毫米浅刻增强'
+                              ? '浅刻增强'
                               : selectedGlyph?.condition === 'chipped_loss'
-                                ? 'validity 缺面验证'
+                                ? '缺面验证'
                                 : '原面高密采样'
                           }
                         />
@@ -888,26 +923,26 @@ export default function App() {
 
                       {/* Selected Glyph or Damage Provenance Metadata */}
                       {selectedGlyph && (
-                        <div className="border border-white/10 bg-[#181d25] p-3 text-xs">
+                        <div className="border border-[#ece7de]/12 bg-[#1c1a17] p-3 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-baseline gap-2">
-                              <span className="font-glyph text-xl font-bold text-[#f8fafc]">
+                              <span className="font-glyph text-xl font-bold text-[#f4efe6]">
                                 {selectedGlyph.trueChar ?? '□'}
                               </span>
-                              <span className="font-mono-tabular text-[#d99b43]">
+                              <span className="font-mono-tabular text-[#c8924a]">
                                 {selectedGlyph.id}
                               </span>
                             </div>
-                            <span className="text-[11px] text-[#94a3b8]">
+                            <span className="text-[11px] text-[#a59d90]">
                               {glyphConditionLabel(selectedGlyph)}
                             </span>
                           </div>
-                          <div className="mt-2 grid grid-cols-2 gap-y-1 font-mono-tabular text-[11px] text-[#94a3b8]">
-                            <span>bbox_1000: [{selectedGlyph.bbox1000.join(', ')}]</span>
+                          <div className="mt-2 grid grid-cols-2 gap-y-1 font-mono-tabular text-[11px] text-[#9b9387]">
+                            <span>框选坐标: [{selectedGlyph.bbox1000.join(', ')}]</span>
                             <span className="text-right">
                               面片数: {selectedGlyph.faceCount.toLocaleString()}
                             </span>
-                            <span>示例三角面: #{selectedGlyph.sampleFaceId}</span>
+                            <span>示例面片: #{selectedGlyph.sampleFaceId}</span>
                             <span className="text-right">
                               重心: ({selectedGlyph.barycentric[0]}, {selectedGlyph.barycentric[1]})
                             </span>
@@ -916,25 +951,25 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setActiveTab('loop')}
-                              className="mt-2.5 w-full border border-[#d99b43]/50 bg-[#d99b43]/15 py-1.5 text-center text-[11px] font-medium text-[#f2c376] transition-colors hover:bg-[#d99b43]/25"
+                              className="mt-2.5 w-full border border-[#c8924a]/45 bg-[#c8924a]/14 py-1.5 text-center text-[11px] font-medium text-[#f0cb90] transition-colors hover:bg-[#c8924a]/24"
                             >
-                              打开「检索 → 回碑 3D 物理反证」闭环验证此半残字位
+                              在「半字闭环」回碑核验此半残字位
                             </button>
                           )}
                         </div>
                       )}
 
                       {selectedDamage && (
-                        <div className="border border-white/10 bg-[#181d25] p-3 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-[#f1f5f9]">
+                        <div className="border border-[#ece7de]/12 bg-[#1c1a17] p-3 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-[#f0ebe2]">
                               {selectedDamage.label} ({selectedDamage.id})
                             </span>
-                            <span className="font-mono-tabular text-[11px] text-[#3fb97f]">
-                              IoU {selectedDamage.iouBaseline.toFixed(3)} → {selectedDamage.iouOptimized.toFixed(3)}
+                            <span className="font-mono-tabular text-[11px] text-[#7ec7a0] shrink-0">
+                              IoU {selectedDamage.iouBaseline.toFixed(2)} → {selectedDamage.iouOptimized.toFixed(2)}
                             </span>
                           </div>
-                          <p className="mt-1.5 text-[11px] leading-relaxed text-[#94a3b8]">
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-[#a59d90]">
                             {selectedDamage.note}
                           </p>
                         </div>
@@ -943,10 +978,10 @@ export default function App() {
                       {/* 4x4 Inscription Grid Ledger (Vertical Right-to-Left) */}
                       <div>
                         <div className="flex items-baseline justify-between text-xs">
-                          <span className="font-semibold text-[#e6eaf0]">
-                            碑文字位账本（竖排右起 · 点击聚焦）
+                          <span className="font-medium text-[#ece7de]">
+                            碑文字位账本（竖排右起）
                           </span>
-                          <span className="font-mono-tabular text-[11px] text-[#8b96a6]">
+                          <span className="font-mono-tabular text-[11px] text-[#9b9387]">
                             {field.glyphs.filter((g) => g.trueChar).length}/16 存刻痕
                           </span>
                         </div>
@@ -963,7 +998,7 @@ export default function App() {
                                     : g.condition === 'abraded_blank'
                                       ? '磨平'
                                       : g.condition === 'chipped_loss'
-                                        ? '掉块'
+                                        ? '崩缺'
                                         : g.id.slice(-2);
                               return (
                                 <button
@@ -994,18 +1029,18 @@ export default function App() {
                                   }}
                                   className={`flex flex-col items-center justify-center border py-2 transition-colors ${
                                     isSel
-                                      ? 'border-[#d99b43] bg-[#d99b43]/15 text-[#f8fafc]'
+                                      ? 'border-[#c8924a] bg-[#c8924a]/16 text-[#f4efe6]'
                                       : g.condition === 'chipped_loss'
-                                        ? 'border-[#e62c96]/40 bg-[#1a1f28] text-[#f1f5f9] hover:border-[#e62c96]'
+                                        ? 'border-[#c96256]/40 bg-[#1d1816] text-[#ece7de] hover:border-[#c96256]'
                                         : g.condition !== 'clear'
-                                          ? 'border-[#5aa7e8]/35 bg-[#1a1f28] text-[#f1f5f9] hover:border-[#5aa7e8]'
-                                          : 'border-white/8 bg-[#181d25] text-[#cbd5e1] hover:border-white/20'
+                                          ? 'border-[#6b9ac0]/35 bg-[#1c1a17] text-[#ece7de] hover:border-[#6b9ac0]'
+                                          : 'border-[#ece7de]/10 bg-[#1b1916] text-[#d5cec2] hover:border-[#ece7de]/22'
                                   }`}
                                 >
                                   <span className="font-glyph text-lg leading-none">
                                     {g.trueChar ?? '□'}
                                   </span>
-                                  <span className="mt-1 font-mono-tabular text-[10px] text-[#8b96a6]">
+                                  <span className="mt-1 font-mono-tabular text-[10px] text-[#9b9387]">
                                     {subTag}
                                   </span>
                                 </button>
@@ -1017,10 +1052,12 @@ export default function App() {
 
                       {/* Independent Geometric Subtractive Damage Channels */}
                       {field.damages.length > 0 && (
-                        <div className="border-t border-white/8 pt-3">
+                        <div className="border-t border-[#ece7de]/10 pt-3">
                           <div className="flex items-baseline justify-between text-xs">
-                            <span className="font-semibold text-[#e6eaf0]">独立减材残损几何通道</span>
-                            <span className="text-[11px] text-[#8b96a6]">缺面 · 裂纹 · 剥落分离</span>
+                            <span className="font-medium text-[#ece7de]">减材残损几何通道</span>
+                            <span className="text-[11px] text-[#9b9387]">
+                              共 {field.damages.length} 处独立实例
+                            </span>
                           </div>
                           <div className="mt-2 flex flex-col gap-1.5">
                             {field.damages.map((d) => {
@@ -1045,22 +1082,22 @@ export default function App() {
                                   }}
                                   className={`flex items-center justify-between border px-3 py-2 text-left text-xs transition-colors ${
                                     isSel
-                                      ? 'border-[#d99b43] bg-[#d99b43]/12 text-[#f8fafc]'
-                                      : 'border-white/8 bg-[#181d25] text-[#cbd5e1] hover:border-white/20'
+                                      ? 'border-[#c8924a] bg-[#c8924a]/14 text-[#f4efe6]'
+                                      : 'border-[#ece7de]/10 bg-[#1b1916] text-[#d5cec2] hover:border-[#ece7de]/22'
                                   }`}
                                 >
-                                  <div>
-                                    <div className="font-medium">{d.label}</div>
-                                    <div className="font-mono-tabular text-[10px] text-[#8b96a6]">
+                                  <div className="min-w-0 pr-2">
+                                    <div className="font-medium truncate">{d.label}</div>
+                                    <div className="font-mono-tabular text-[10px] text-[#8f877b] truncate">
                                       {d.channel}
                                     </div>
                                   </div>
-                                  <div className="text-right font-mono-tabular text-[11px]">
-                                    <div className="text-[#3fb97f]">
+                                  <div className="text-right font-mono-tabular text-[11px] shrink-0">
+                                    <div className="text-[#7ec7a0]">
                                       IoU {d.iouOptimized.toFixed(2)}
                                     </div>
-                                    <div className="text-[10px] text-[#7b8796]">
-                                      {d.detectedBaseline ? '基线已检' : '优化新增'}
+                                    <div className="text-[10px] text-[#847c70]">
+                                      {d.detectedBaseline ? '基线已检' : '独立通道检出'}
                                     </div>
                                   </div>
                                 </button>
@@ -1080,8 +1117,8 @@ export default function App() {
                               onClick={() => setProfilePresetId(p.id)}
                               className={`px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
                                 profilePresetId === p.id
-                                  ? 'bg-[#222833] text-[#60a5fa]'
-                                  : 'bg-[#181d25] text-[#8b96a6] hover:text-[#e6eaf0]'
+                                  ? 'bg-[#28241f] text-[#9fc2df]'
+                                  : 'bg-[#1b1916] text-[#9b9387] hover:text-[#ece7de]'
                               }`}
                             >
                               {p.label}

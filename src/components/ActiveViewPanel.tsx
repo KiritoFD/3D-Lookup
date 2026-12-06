@@ -14,7 +14,6 @@ interface ActiveViewPanelProps {
   onSelectPose: (yawDeg: number, pitchDeg: number) => void;
 }
 
-// Curved weathered zone & chipped flank ROI where local surface normal tilts away from global front
 const CURVED_WEATHERED_ROI: [number, number, number, number] = [505, 305, 705, 695];
 
 export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
@@ -40,56 +39,56 @@ export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
   return (
     <div className="flex flex-col gap-5 p-4">
       <div>
-        <h2 className="text-sm font-semibold text-[#f1f5f9]">曲面法向校准与主动视角 (nominate)</h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#94a3b8]">
-          针对曲碑侧弧、风化浅槽与崩裂陡壁，优化版通过 64px→112px 两阶段粗到细评估局部法向对齐度 cos(θ) 与刻壁采光增益，减少掠射畸变并节省内部预览像素算力。
+        <h2 className="text-sm font-semibold text-[#f0ebe2]">曲面法向校准与主动视角</h2>
+        <p className="mt-1 text-xs leading-relaxed text-[#a59d90]">
+          针对曲碑侧弧、风化浅槽与崩裂陡壁，两阶段策略先以 64px 粗筛再对高分候选用 112px 精算局部法向对齐度 cos(θ) 与刻壁采光增益，减少掠射畸变并降低预览像素开销。
         </p>
       </div>
 
       {/* Strategy Switcher */}
-      <div className="grid grid-cols-2 gap-1 border border-white/8 bg-[#0e1115] p-1">
+      <div className="grid grid-cols-2 gap-1 border border-[#ece7de]/10 bg-[#11100f] p-1">
         <button
           type="button"
           onClick={() => onChangeEngineVersion('optimized')}
           className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
             engineVersion === 'optimized'
-              ? 'bg-[#222833] text-[#f8fafc]'
-              : 'text-[#8b96a6] hover:text-[#e6eaf0]'
+              ? 'bg-[#26231f] text-[#f0ebe2]'
+              : 'text-[#9b9387] hover:text-[#ece7de]'
           }`}
         >
-          优化版 · 粗到细两阶段
+          两阶段粗到细
         </button>
         <button
           type="button"
           onClick={() => onChangeEngineVersion('baseline')}
           className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
             engineVersion === 'baseline'
-              ? 'bg-[#222833] text-[#f8fafc]'
-              : 'text-[#8b96a6] hover:text-[#e6eaf0]'
+              ? 'bg-[#26231f] text-[#f0ebe2]'
+              : 'text-[#9b9387] hover:text-[#ece7de]'
           }`}
         >
-          基线版 · 全量 112px
+          基线全量 112px
         </button>
       </div>
 
       {/* Key metrics row */}
-      <div className="grid grid-cols-3 gap-3 border-y border-white/8 py-3">
+      <div className="grid grid-cols-3 gap-3 border-y border-[#ece7de]/10 py-3">
         <div>
-          <div className="text-[11px] text-[#8b96a6]">最优推荐角</div>
-          <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#3fb97f]">
+          <div className="text-[11px] text-[#9b9387]">推荐采样角</div>
+          <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#7ec7a0]">
             {result.bestYawDeg >= 0 ? `+${result.bestYawDeg}°` : `${result.bestYawDeg}°`} /{' '}
             {result.bestPitchDeg}°
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-[#8b96a6]">预览处理像素</div>
-          <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#f1f5f9]">
+          <div className="text-[11px] text-[#9b9387]">预览像素量</div>
+          <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#f0ebe2]">
             {result.previewPixelsProcessed.toLocaleString()}
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-[#8b96a6]">较基线节省</div>
-          <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#d99b43]">
+          <div className="text-[11px] text-[#9b9387]">算力变化</div>
+          <div className="font-mono-tabular mt-0.5 text-sm font-semibold text-[#e9c080]">
             {engineVersion === 'optimized'
               ? `−${result.computeSavingPct}%`
               : `0% (${baselineResult.totalInternalRasters} 次)`}
@@ -97,7 +96,7 @@ export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
         </div>
       </div>
 
-      {/* Side-by-side live resampled sensor comparison: Flat Neutral vs Detrended Local Relief */}
+      {/* Side-by-side live resampled sensor comparison */}
       <div className="grid grid-cols-2 gap-3">
         <SensorPreview2D
           field={field}
@@ -107,8 +106,8 @@ export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
           azimuthDeg={azimuthDeg}
           elevationDeg={elevationDeg}
           rect1000={CURVED_WEATHERED_ROI}
-          title="常规正面中性光"
-          subtitle="浅刻痕难以分辨"
+          title="正面石面原色"
+          subtitle="0° 浅刻弱可见"
         />
         <SensorPreview2D
           field={field}
@@ -119,31 +118,31 @@ export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
           elevationDeg={elevationDeg}
           rect1000={CURVED_WEATHERED_ROI}
           localContrastBoost
-          title={`局部去趋势重采样`}
-          subtitle={`(${sensorYawDeg >= 0 ? `+${sensorYawDeg}` : sensorYawDeg}°, ${sensorPitchDeg}°)`}
+          title="局部去趋势浮雕"
+          subtitle={`${sensorYawDeg >= 0 ? `+${sensorYawDeg}` : sensorYawDeg}° / ${sensorPitchDeg}°`}
         />
       </div>
 
       {/* Candidate Ranking Table */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between text-xs">
-          <span className="font-semibold text-[#e6eaf0]">候选视角法向与掠射评分表</span>
-          <span className="font-mono-tabular text-[11px] text-[#8b96a6]">
+          <span className="font-medium text-[#ece7de]">候选视角评分表</span>
+          <span className="font-mono-tabular text-[11px] text-[#9b9387]">
             {result.strategy === 'coarse_to_fine_2stage' ? '64px 粗筛 → 112px 精算' : '7 × 112px 均匀评估'}
           </span>
         </div>
 
-        <div className="overflow-hidden border border-white/8">
+        <div className="overflow-hidden border border-[#ece7de]/10">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/8 bg-[#181d25] text-[11px] text-[#8b96a6]">
-                <th className="px-2.5 py-2 font-medium">视角 (Yaw/Pitch)</th>
+              <tr className="border-b border-[#ece7de]/10 bg-[#1e1c19] text-[11px] text-[#9b9387]">
+                <th className="px-2.5 py-2 font-medium">偏航 / 俯仰</th>
                 <th className="px-2 py-2 text-right font-medium">法向对齐</th>
                 <th className="px-2 py-2 text-right font-medium">刻壁增益</th>
-                <th className="px-2.5 py-2 text-right font-medium">总分</th>
+                <th className="px-2.5 py-2 text-right font-medium">综合分</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/6">
+            <tbody className="divide-y divide-[#ece7de]/6">
               {result.candidates.map((c, idx) => {
                 const isSelected = c.yawDeg === sensorYawDeg && c.pitchDeg === sensorPitchDeg;
                 return (
@@ -152,16 +151,16 @@ export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
                     onClick={() => onSelectPose(c.yawDeg, c.pitchDeg)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#d99b43]/14 text-[#f8fafc]'
-                        : 'text-[#cbd5e1] hover:bg-white/[0.03]'
+                        ? 'bg-[#c8924a]/16 text-[#f0ebe2]'
+                        : 'text-[#d5cec2] hover:bg-[#ece7de]/[0.03]'
                     }`}
                   >
                     <td className="px-2.5 py-2 font-mono-tabular">
-                      <span className="mr-1.5 text-[#8b96a6]">{idx + 1}.</span>
+                      <span className="mr-1.5 text-[#8f877b]">{idx + 1}.</span>
                       <span>
                         {c.yawDeg >= 0 ? `+${c.yawDeg}°` : `${c.yawDeg}°`} / {c.pitchDeg}°
                       </span>
-                      <span className="ml-1.5 text-[10px] text-[#7b8796]">
+                      <span className="ml-1.5 text-[10px] text-[#847c70]">
                         {c.stage === 'refined_112'
                           ? '精算'
                           : c.stage === 'coarse_only'
@@ -172,12 +171,12 @@ export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
                     <td className="px-2 py-2 text-right font-mono-tabular">
                       {c.normalAlignmentCos.toFixed(3)}
                     </td>
-                    <td className="px-2 py-2 text-right font-mono-tabular text-[#94a3b8]">
+                    <td className="px-2 py-2 text-right font-mono-tabular text-[#a59d90]">
                       +{(c.grazingGainFraction * 100).toFixed(1)}%
                     </td>
                     <td
                       className={`px-2.5 py-2 text-right font-mono-tabular font-semibold ${
-                        idx === 0 ? 'text-[#3fb97f]' : 'text-[#cbd5e1]'
+                        idx === 0 ? 'text-[#7ec7a0]' : 'text-[#d5cec2]'
                       }`}
                     >
                       {c.score.toFixed(4)}
@@ -188,8 +187,8 @@ export const ActiveViewPanel: React.FC<ActiveViewPanelProps> = ({
             </tbody>
           </table>
         </div>
-        <p className="text-[11px] leading-relaxed text-[#7b8796]">
-          注：仅作几何采样规划，不替模型识字。对于完全磨平的石面，高密去趋势重采样会给出零凹深反证并保持弃答 null。
+        <p className="text-[11px] leading-relaxed text-[#847c70]">
+          说明：主动选角仅负责几何重采样规划，不替代模型识字。完全磨平石面经去趋势采样后仍维持零凹深并保持弃答。
         </p>
       </div>
     </div>

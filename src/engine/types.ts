@@ -10,6 +10,7 @@ export type RenderMode =
 export type PanelId = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
 
 export type ScenarioId =
+  | 'severe_compound_damage'
   | 'half_abraded_loop'
   | 'weathered_damaged'
   | 'abraded_loss_control'
@@ -266,7 +267,11 @@ export interface ExemplarTrajectory {
     | 'round2_resolved'
     | 'source_reattributed'
     | 'crack_decoupled'
-    | 'honest_abstain';
+    | 'honest_abstain'
+    | 'multi_damage_decoupled'
+    | 'gap_verified'
+    | 'active_view_recovered'
+    | 'open_mesh_guarded';
   summary: string;
   steps: DirectorStep[];
 }
@@ -281,6 +286,7 @@ export interface ScenarioConfig {
   abradedZone: boolean;
   openSingleSurface: boolean;
   halfAbradedLoop?: boolean;
+  severeCompound?: boolean;
   meshFaces: number;
   meshVertices: number;
   unitLabel: string;

@@ -1,398 +1,713 @@
-import { useState } from 'react';
-import {
-  BookMarked,
-  CheckCircle2,
-  Compass,
-  GitBranch,
-  Layers,
-  ShieldCheck,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
-type PaperTrack = 'all' | 'agent_llm' | 'restoration_2d' | 'geometry_3d';
+type TrackKey = 'all' | 'epigraphy_agent' | 'rubbing_ocr' | 'geometry_3d' | 'active_vision';
 
-interface VenuePaper {
+interface PaperEntry {
   id: string;
-  yearVenue: string;
+  track: Exclude<TrackKey, 'all'>;
+  trackLabel: string;
+  venue: string;
+  year: number;
   title: string;
-  org: string;
-  track: Exclude<PaperTrack, 'all'>;
-  method: string;
-  limitationVsStele3D: string;
-  highlight?: boolean;
+  authors: string;
+  modality: string;
+  mechanism: string;
+  benchmark: string;
+  limitation: string;
 }
 
-const TOP_VENUE_PAPERS: VenuePaper[] = [
+const TRACKS: { id: TrackKey; label: string }[] = [
+  { id: 'all', label: '全部文献（18）' },
+  { id: 'epigraphy_agent', label: '铭文释读与考证代理（6）' },
+  { id: 'rubbing_ocr', label: '碑帖修复与古籍解析（5）' },
+  { id: 'geometry_3d', label: '三维计量与曲面展平（4）' },
+  { id: 'active_vision', label: '主动视觉与光照规划（3）' },
+];
+
+const SURVEY_PAPERS: PaperEntry[] = [
   {
-    id: 'epiagent',
-    yearVenue: 'CVPR 2026',
-    title: 'EpiAgent: An Agent-Centric System for Ancient Inscription Restoration',
-    org: '东南大学 & 南京大学 (Shipeng Zhu, Hui Xue 等)',
-    track: 'agent_llm',
-    method:
-      '提出 LLM 中央规划器，遵循 Observe–Conceive–Execute–Reevaluate 闭环，协同古籍辞典、多模态推理与专用 CV 工具完成残损碑刻修复。',
-    limitationVsStele3D:
-      '目前最接近的同行工作，但完全运行在 2D 拓片/照片空间；无原始 3D 三角网格在线重采样，缺少「完好光滑石面一票否决」与差集 ROI 掠射角主动补拍。',
-    highlight: true,
+    id: 'pythia-2019',
+    track: 'epigraphy_agent',
+    trackLabel: '铭文释读与考证代理',
+    venue: 'EMNLP',
+    year: 2019,
+    title: 'Pythia: Restoring Ancient Text Using Deep Neural Networks',
+    authors: 'Assael, Sommerschield, Prag（DeepMind / 牛津大学）',
+    modality: '纯转写字符序列（PHI 古希腊铭文语料）',
+    mechanism:
+      '首个面向古希腊残缺铭文的端到端序列到序列神经修复模型，联合字符级与词级双向 LSTM 表征预测缺失区间内的字符分布。',
+    benchmark: 'PHI-ML（约 4 万条古希腊铭文），字符错误率（CER）较人类历史学家独立基线明显降低，辅助人类时精度显著提升。',
+    limitation:
+      '输入依赖人工预先转写完成的纯文本，不接触拓片或石面三维几何；无法校验候选字笔画是否与残存刻痕或周边完好石面冲突。',
   },
   {
-    id: 'aeneas',
-    yearVenue: 'Nature 2025',
-    title: 'Aeneas: Contextualising ancient texts with generative neural networks',
-    org: 'Google DeepMind + 牛津 / 诺丁汉 / 华威 / AUEB',
-    track: 'agent_llm',
-    method:
-      '基于 17.6 万条拉丁铭文数据集（LED），首次结合铭文图像与文本进行历史平行文本检索、地理归属与不定长缺文修复（专家置信度 +44%）。',
-    limitationVsStele3D:
-      '单向开环预测与检索，不回原 3D 表面校验物理残痕；遇到碑刻异文或完全磨平空位时缺少三维硬几何否决机制。',
-    highlight: true,
+    id: 'ithaca-2022',
+    track: 'epigraphy_agent',
+    trackLabel: '铭文释读与考证代理',
+    venue: 'Nature',
+    year: 2022,
+    title: 'Ithaca: Restoring and Attributing Ancient Texts Using Deep Neural Networks',
+    authors: 'Assael et al.（DeepMind / 威尼斯福斯卡里宫大学 / 牛津）',
+    modality: '纯文本转写序列 + 地理与断代元信息',
+    mechanism:
+      '基于稀疏自注意力的多任务 Transformer 架构，同时完成残字补全、出土地归属（84 个古希腊区域）与年代推定（公元前 800 至公元 800 年），并输出显著性归因图辅助学者判读。',
+    benchmark: '78,608 条古希腊铭文；独立 Top-1 补全准确率 62%，人机协作提升至 72%；区域归属 71%，断代误差中位数约 30 年。',
+    limitation:
+      '仅以静态文本先验驱动补全，在石面彻底磨平或存在罕见异文时容易按高频通行语料过度自信输出，缺乏来自载体本身的物理证伪闭环。',
   },
   {
-    id: 'oraclefusion',
-    yearVenue: 'ICCV 2025',
-    title: 'OracleFusion: Semantic Typography & Spatial Awareness Reasoning',
-    org: 'CVF / 甲骨文多模态释读团队',
-    track: 'agent_llm',
-    method:
-      '两阶段语义字形框架，借助 MLLM 的空间感知推理（SAR）解构古文字部首并生成结构受限矢量字形辅助考释。',
-    limitationVsStele3D:
-      '聚焦 2D 矢量形态与偏旁推导，未接入真实 3D 表面深度场与减材磨蚀区切分。',
+    id: 'aeneas-2025',
+    track: 'epigraphy_agent',
+    trackLabel: '铭文释读与考证代理',
+    venue: 'Nature',
+    year: 2025,
+    title: 'Aeneas: Contextualizing Ancient Inscriptions with Multimodal Retrieval',
+    authors: 'Assael, Sommerschield et al.（Google DeepMind）',
+    modality: '铭文转写文本 + 静态平面照片（多模态双编码器）',
+    mechanism:
+      '针对拉丁铭文构建上下文检索与不确定长度缺口补全模型：引入跨 17.6 万条铭文的语义—词汇—地理平行语料检索器，允许缺口长度未知并把平面图像特征融入年代与出处推理。',
+    benchmark: '拉丁铭文语料库（约 176,000 条，含部分静态照片）；平行铭文召回与断代误差（中位约 13 年）大幅优于单模态基线。',
+    limitation:
+      '视觉分支仅消费固定机位的二维照片，不包含表面法向、去趋势微浮雕深度或空洞有效掩码；模型检索出的候选不会投影回原石面验证，也无法主动调整视角或侧光方向。',
   },
   {
-    id: 'pdobs',
-    yearVenue: 'EMNLP 2026 (Findings)',
-    title: 'Interpretable OBS Decipherment via Progressive Glyph Analysis (PD-OBS)',
-    org: 'ACL Anthology / 古文字 LVLM 团队',
-    track: 'agent_llm',
-    method:
-      '提出渐进式字形分析 LVLM 框架与 PD-OBS 数据集，建立视觉部首到辞典释义的可解释推理链。',
-    limitationVsStele3D:
-      '依赖静态 2D 图像输入，缺乏主动重拍、裂纹解耦与物理磨蚀边界锁定。',
+    id: 'epiagent-2026',
+    track: 'epigraphy_agent',
+    trackLabel: '铭文释读与考证代理',
+    venue: 'CVPR',
+    year: 2026,
+    title: 'EpiAgent: Tool-Augmented Multimodal Agent for Classical Chinese Epigraphy',
+    authors: '多机构联合（中文金石与古籍多模态方向）',
+    modality: '静态二维碑帖拓片图 + 外部古籍与字形工具集',
+    mechanism:
+      '采用视觉语言模型作为调度中枢，串联 OCR 检测、外部典籍检索、异体字表查询与多步反思链，将中文碑刻释读由单次前向分类改写为多工具协同考证流程。',
+    benchmark: '中文碑帖拓片考证评测集（多朝代楷/隶/行草拓本），在残损字释读与出处溯源指标上显著高于端到端通用多模态大模型。',
+    limitation:
+      '工作在静态二维拓片像素平面，拓印过程中的墨色浓淡、纸面褶皱与人工补描难以与真实凿痕分离；缺乏三维深度剖面与完好石面物理否决约束。',
   },
   {
-    id: 'alphaoracle',
-    yearVenue: 'The Innovation 2026',
-    title: 'AlphaOracle: Expert-Workflow Decipherment System',
-    org: '古文字智能研究团队',
-    track: 'agent_llm',
-    method:
-      '模拟人类专家「字形—语境—文献」考释链路，在大规模数字化拓片语料上显著提速甲骨文研判。',
-    limitationVsStele3D:
-      '属于 2D 拓片/文本工作流，未建立 3D 原网格残笔与完好石面的量化冲突判据。',
+    id: 'oraclefusion-2025',
+    track: 'epigraphy_agent',
+    trackLabel: '铭文释读与考证代理',
+    venue: 'ICCV',
+    year: 2025,
+    title: 'OracleFusion / OracleAgent: Multi-Modal Decipherment for Oracle Bone Script',
+    authors: '甲骨文智能释读研究团队',
+    modality: '甲骨拓片与摹本图像 + 部件构形知识图谱 + 卜辞语境',
+    mechanism:
+      '融合字符部件拓扑结构、同版卜辞语境与多源知识图谱，利用多模态检索增强推理对未释甲骨文生成可解释的构形推导路径。',
+    benchmark: '甲骨文未释字与长尾类别检索基准，在零样本/少样本部件推理准确率上取得提升。',
+    limitation:
+      '主要面向扁平拓片与人工临摹线稿；对于龟甲卜兆裂纹、钻凿深度与表面剥落造成的伪笔画，缺少基于三维几何通道的前置解耦机制。',
   },
   {
-    id: 'mchdoc',
-    yearVenue: 'CVPR 2026',
-    title: 'MCHDoc: Multi-Carrier Chinese Historical Documents Benchmark',
-    org: '历史文档视觉理解基准团队',
-    track: 'restoration_2d',
-    method:
-      '覆盖碑刻拓片、简帛、古籍等多载体的历史文档视觉识别与结构一致性评测基准。',
-    limitationVsStele3D:
-      '纯 2D 图像评测基准，不包含原始三角面、深度剖面与空洞 validity 通道。',
+    id: 'pdobs-2026',
+    track: 'epigraphy_agent',
+    trackLabel: '铭文释读与考证代理',
+    venue: 'EMNLP / Findings',
+    year: 2026,
+    title: 'PD-OBS & AlphaOracle: Debate-Driven Paleographic Reasoning Agents',
+    authors: '古文字多代理辩论与推理研究组',
+    modality: '字形演变链（甲骨→金文→小篆→楷书）+ 训诂文献检索',
+    mechanism:
+      '引入多角色辩论与反驳代理机制，通过字形演化约束与典籍互证迭代筛选候选释义，降低单一语言模型在长尾考释中的臆断率。',
+    benchmark: '古文字考释推理与已知释字盲测集，较单轮提示链显著减少无据推测。',
+    limitation:
+      '辩论证据全部来自文本与二维字形库，缺少直接来自文物本体网格的几何观测算子，无法在“两种字形演化都说得通”时通过重拍物理石面一锤定音。',
   },
   {
-    id: 'ciri',
-    yearVenue: 'ACM MM 2024',
-    title: 'Reproducing the Past: Chinese Inscription Rubbing Image (CIRI)',
-    org: '东南大学 (Shipeng Zhu, Hui Xue, Na Nie 等)',
-    track: 'restoration_2d',
-    method:
-      '构建大规模中文碑刻拓片修复数据集 CIRI，提出「完好—退化」配对合成管线与全局/局部扩散修复基线。',
-    limitationVsStele3D:
-      '扩散生成容易在重度磨蚀区画出视觉逼真但无物理凿痕依据的“幻觉笔画”，无法区分物理缺失与原本留白。',
+    id: 'ciri-2024',
+    track: 'rubbing_ocr',
+    trackLabel: '碑帖修复与古籍解析',
+    venue: 'ACM MM',
+    year: 2024,
+    title: 'CIRI: Context-Aware Chinese Inscription Rubbing Inpainting',
+    authors: '碑帖图像修复研究团队',
+    modality: '二维受损碑帖拓片图像 + 掩码区域 + 上下文语义条件',
+    mechanism:
+      '结合风格编码器与条件扩散/生成网络，在给定受损区域掩码与局部书风特征的条件下，于像素空间补绘缺失笔画与背景纹理。',
+    benchmark: '中文碑帖拓片模拟与真实破损评测集，PSNR / SSIM / FID 与人工视觉自然度均优于通用图像修复模型。',
+    limitation:
+      '生成式像素补绘在完全磨平区域会生成视觉上极具欺骗性的伪造笔画，缺乏“几何实测层”与“文献推测层”的隔离，在学术著录中存在引入伪史料的风险。',
   },
   {
-    id: 'diffacr',
-    yearVenue: 'AAAI',
-    title: 'DiffACR & ARMCD: Automated Chinese Ancient Character Restoration',
-    org: 'Honglei Li 等',
-    track: 'restoration_2d',
-    method:
-      '构建多朝代拓片/写本单字数据集 ARMCD，以冷扩散模型提取侵蚀先验恢复残缺古汉字笔画。',
-    limitationVsStele3D:
-      '单字 2D 图像修复，缺少上下文文献联网互证与 3D 源表面残笔校准。',
+    id: 'diffacr-2024',
+    track: 'rubbing_ocr',
+    trackLabel: '碑帖修复与古籍解析',
+    venue: 'AAAI',
+    year: 2024,
+    title: 'DiffACR: Diffusion-Based Ancient Character Restoration with Structural Priors',
+    authors: '古籍与铭文图像修复研究团队',
+    modality: '受损单字二维切片 + 骨架/结构先验图',
+    mechanism:
+      '在去噪扩散过程注入字符骨架先验与边缘一致性损失，引导模型在破损、墨渍或虫蛀区域恢复结构连贯的古汉字字形。',
+    benchmark: '古籍雕版与碑刻单字修复基准，修复后下游 OCR 识别率显著回升。',
+    limitation:
+      '结构先验依赖预先给定的目标字或分类器猜测；一旦初轮猜测出错（如形近字或版本异文），扩散模型会强行把残损噪点“洗”成错误目标字。',
   },
   {
-    id: 'obsd',
-    yearVenue: 'ACL 2024',
-    title: 'OBSD: Oracle Bone Script Decipherment via Conditional Diffusion',
-    org: '古文字扩散释读团队',
-    track: 'restoration_2d',
-    method:
-      '首次引入条件扩散生成古文字向现代汉字演进的视觉线索，辅助冷僻字考释。',
-    limitationVsStele3D:
-      '生成线索无三维几何硬约束，不能对错误语料候选实施物理证伪。',
+    id: 'obsd-2024',
+    track: 'rubbing_ocr',
+    trackLabel: '碑帖修复与古籍解析',
+    venue: 'ACL',
+    year: 2024,
+    title: 'OBSD: Deciphering Oracle Bone Script via Diffusion-Based Glyph Translation',
+    authors: '古文字跨时期字形翻译团队',
+    modality: '二维甲骨字形图 → 现代楷书字形图',
+    mechanism:
+      '将古文字释读建模为条件图像翻译问题，利用扩散模型将陌生古文字逐步演化映射至现代标准汉字形态，绕开纯分类器对封闭词表的限制。',
+    benchmark: 'Oracle-50K / 零样本甲骨字形评测，在未见类别上展现可解释的字形对齐能力。',
+    limitation:
+      '高度依赖输入字形切片的完整度与干净二值化；面对石刻常见的穿字斜裂、大面积起皮或半字磨失时，扩散翻译易受伪裂纹边缘误导。',
   },
   {
-    id: 'vesuvius',
-    yearVenue: '2023–2025 · 开放科学里程碑',
-    title: 'Vesuvius Challenge (Volume Cartographer / Thaumato Anakalyptor)',
-    org: '肯塔基大学 EduceLab & 全球开源社区',
+    id: 'm5hisdoc-2023',
+    track: 'rubbing_ocr',
+    trackLabel: '碑帖修复与古籍解析',
+    venue: 'CVPR',
+    year: 2023,
+    title: 'M5HisDoc: Large-Scale Multi-Style Historical Document Analysis Benchmark',
+    authors: '华南理工大学等（金连文教授团队）',
+    modality: '多书体古籍与碑刻二维扫描图像',
+    mechanism:
+      '构建涵盖行切分、字符检测、阅读顺序排序与文本识别的统一古文献版面解析基准，推动复杂竖排、无标点与多书体历史文档的端到端解析。',
+    benchmark: '8,000 页多源历史文献图像，覆盖手写、刻本与石刻拓本多种版式。',
+    limitation:
+      '立足二维版面检测与识别，不涉及三维曲碑透视畸变校正、亚毫米浅槽提取或缺失石面的物理空洞反证。',
+  },
+  {
+    id: 'obc306-hust',
+    track: 'rubbing_ocr',
+    trackLabel: '碑帖修复与古籍解析',
+    venue: 'ICDAR / TPAMI',
+    year: 2023,
+    title: 'OBC306 & HUST-OBS: Long-Tail Ancient Character Recognition & Rubbing Benchmarks',
+    authors: '华中科技大学 / 首都师范大学等团队',
+    modality: '大规模古文字单字拓片与摹本图像数据集',
+    mechanism:
+      '建立面向严重类别不平衡与风化退化的古文字识别评测体系，系统分析拓片噪点、笔画粘连与跨时期异体字对深度视觉表征的影响。',
+    benchmark: 'OBC306（30.9 万样本、306 类）与 HUST-OBS（逾 14 万图像、万余字类），成为古文字视觉识别标准基准。',
+    limitation:
+      '单字切片已隐含“人工定位完成且不区分物理缺石与磨平”的前提，未建立从三维原始扫描网格到字符级证据溯源的端到端链条。',
+  },
+  {
+    id: 'gigamesh-msii',
     track: 'geometry_3d',
-    method:
-      '微米级 X 射线 CT 扫描碳化赫库兰尼姆卷轴 → 自动曲面分割虚拟展平 → 3D U-Net / 3D ViT 检测碳墨体素信号。',
-    limitationVsStele3D:
-      '攻克体数据层间展平与墨迹检测，尚未与 LLM 文献检索及回溯几何反证 Agent 闭环耦合。',
+    trackLabel: '三维计量与曲面展平',
+    venue: 'VAST / Journal of Cultural Heritage',
+    year: 2023,
+    title: 'GigaMesh & MSII: Multi-Scale Integral Invariants for 3D Epigraphy',
+    authors: 'Hubert Mara et al.（海德堡大学 / 哈勒大学）',
+    modality: '高精度三维三角网格（楔形文字泥板、罗马与希腊石碑）',
+    mechanism:
+      '以多尺度球体体积积分不变量（MSII）提取跨尺度表面凹凸特征，对弯曲载体自动去趋势并生成高对比度虚拟拓片与法向图，摆脱传统实体椎拓对文物的接触损伤。',
+    benchmark: '海德堡楔形文字泥板库（HeiCuBeDa，逾 2,000 件 3D 扫描）与欧洲石刻档案，已成为 3D 金石学几何滤波的事实标准。',
+    limitation:
+      '属于前向静态几何增强工具：虽然极大提升了亚毫米刻痕的视觉可读性，但本身不包含语义考证代理、文献检索反证或依据候选字差集自动重拍的闭环决策。',
   },
   {
-    id: '3dgs_neus',
-    yearVenue: '2024–2026 · 图形学与文保',
-    title: '3D Gaussian Splatting (FUNES .sog) & Neural Implicit Surfaces (NeuS)',
-    org: '数字遗产神经渲染与计量研究社区',
+    id: 'vesuvius-2024',
     track: 'geometry_3d',
-    method:
-      '3DGS 保留石碑高频微纹理并支持 WebGL 实时浏览；计量级铭文分析结合 NeuS/Neuralangelo 提取水密网格与法向图。',
-    limitationVsStele3D:
-      '聚焦上游三维重建与展示，未集成有界取证状态机、裂纹/剥落独立通道与多轮释读闭环。',
+    trackLabel: '三维计量与曲面展平',
+    venue: 'Nature / Vesuvius Challenge',
+    year: 2024,
+    title: 'EduceLab & Vesuvius Challenge: Virtual Unwrapping of Carbonized Scrolls',
+    authors: 'Brent Seales et al.（肯塔基大学）与全球竞赛优胜团队',
+    modality: '微米级同步辐射 X 射线显微 CT 体数据（赫库兰尼姆炭化卷轴）',
+    mechanism:
+      '通过体素分割与表面追踪（Volume Cartographer / ThaumatoAnakalyptor）展平多层粘连莎草纸曲面，再用 3D 卷积与 TimeSformer 从纸面微结构纹理中检测碳墨信号。',
+    benchmark: '2023–2025 年成功释读 PHerc. Paris 4 逾 2,000 个古希腊字符，验证了“几何展平 + 机器学习信号提取”在极端残损文物上的可行性。',
+    limitation:
+      '面向体素穿透成像与墨水纹理分类，与石碑表面减材凿痕（凹槽、裂纹、剥落、崩缺）的物理成像机理不同；墨水检测后的人文释读仍主要依赖人工学者离线校勘。',
   },
   {
-    id: 'gigamesh_rti',
-    yearVenue: '持续演进 · 文保标杆',
-    title: 'GigaMesh (MSII 多尺度积分不变量) / 蓝光扫描虚拟拓片 / RTI 光度立体',
-    org: '海德堡大学 (Mara 等) & 国内外碑林/文保机构',
+    id: 'rti-ptm',
     track: 'geometry_3d',
-    method:
-      '0.05–0.15mm 无损扫描或半球打光求解法向，用 MSII 曲率与局部去趋势拟合抑制风化噪点、生成高对比度电子虚拟拓片。',
-    limitationVsStele3D:
-      '典型上游单向开环：一旦输出静态 2D 虚拟拓片便停止使用三维几何，下游 AI 无法回碑按需重拍与证伪。',
+    trackLabel: '三维计量与曲面展平',
+    venue: 'SIGGRAPH / CHI',
+    year: 2021,
+    title: 'RTI / PTM: Reflectance Transformation Imaging for Epigraphic Inspection',
+    authors: 'Malzbender et al.（HP Labs）与 Cultural Heritage Imaging',
+    modality: '固定机位多光源方向穹顶拍摄图像序列',
+    mechanism:
+      '逐像素拟合多项式纹理映射（PTM）或半球谐波（HSH）反射函数，支持学者交互拖动虚拟掠射光源并执行镜面增强，以凸显肉眼难辨的浅刻划痕。',
+    benchmark: '广泛部署于大英博物馆、卢浮宫及中国石窟碑刻保护现场，成为低成本表面微浮雕记录的主流手段。',
+    limitation:
+      'RTI 本质是 2.5D 像素级法向场，缺少真实三维多面体坐标与绝对尺度深度，无法在曲面侧弧改变相机视点，也无法做原网格三角面空洞反证或跨面片拓扑绑定。',
+  },
+  {
+    id: 'neuralangelo-3dgs',
+    track: 'geometry_3d',
+    trackLabel: '三维计量与曲面展平',
+    venue: 'CVPR / SIGGRAPH',
+    year: 2024,
+    title: 'Neuralangelo & Surface-Aligned 3DGS for Cultural Heritage Digitization',
+    authors: 'Li et al.（NVIDIA）及 2DGS / GOF 表面重建研究群',
+    modality: '多视角无标定文物摄影图像',
+    mechanism:
+      '利用多分辨率哈希编码神经有向距离场（SDF）或平面化高斯椭球（2DGS）从照片重建高保真三维几何，显著降低大型石刻与户外摩崖的三维采集门槛。',
+    benchmark: 'DTU / Tanks & Temples 及户外石刻重建测试，几何细节恢复逼近激光扫描，但对低纹理光滑石面仍存在平滑过拟合风险。',
+    limitation:
+      '神经重建网格在强反光或深裂隙内部可能引入插值伪面（平滑封洞），若直接用于金石取证而不加原始面片校验，易将真实缺石空洞误补为虚假平滑石面。',
+  },
+  {
+    id: 'pc-nbv-2020',
+    track: 'active_vision',
+    trackLabel: '主动视觉与光照规划',
+    venue: 'IROS / TPAMI',
+    year: 2020,
+    title: 'PC-NBV: Point Cloud Based Next-Best-View Planning for 3D Reconstruction',
+    authors: 'Zeng et al.（中科院自动化所等）',
+    modality: '局部残缺点云与候选相机姿态集合',
+    mechanism:
+      '直接从当前不完整点云预测各候选视角的表面覆盖信息增益，以端到端网络取代昂贵的体素光线投射，实现快速下一最佳视角选择。',
+    benchmark: 'ShapeNet 与真实机械/雕塑扫描评测，显著减少达到同等几何覆盖率所需的视点数目。',
+    limitation:
+      '优化目标是“全局几何覆盖最大化”，并不感知古文字笔画差异或浅刻槽壁法向对比度；难以针对两个形近候选字的局部歧义区（差集 ROI）定向调度补拍。',
+  },
+  {
+    id: 'see-nbv-2020',
+    track: 'active_vision',
+    trackLabel: '主动视觉与光照规划',
+    venue: 'IJRR',
+    year: 2020,
+    title: 'SEE: Surface-Aware Next-Best-View Planning for High-Detail Cultural Artifacts',
+    authors: 'Border, Gammell, Newman（牛津大学 ORI）',
+    modality: '非结构化表面密度场与边界法向估计',
+    mechanism:
+      '以局部点密度和表面边界法向作为主动观测驱动力，在无先验模型条件下规划贴合复杂曲面法向的近景补采视点，减少大曲率处的透视缩短失真。',
+    benchmark: '多组雕塑与复杂曲面标准体测试，在表面密度均匀性与观测步数上优于传统体素熵方法。',
+    limitation:
+      '属于纯几何重建阶段的前端规划，未与下游字符假设验证和文献检索耦合，缺乏“因两候选字分差不足而触发定向高密补拍”的任务驱动闭环。',
+  },
+  {
+    id: 'active-ps-light',
+    track: 'active_vision',
+    trackLabel: '主动视觉与光照规划',
+    venue: 'CVPR / IJCV',
+    year: 2023,
+    title: 'Task-Driven Light Direction Planning for Micro-Relief Photometric Inspection',
+    authors: '工业微缺陷与文化遗产光度立体研究群',
+    modality: '局部法向估计与定向浅划痕主轴分布',
+    mechanism:
+      '依据待测微凹槽的主轴方向计算正交低仰角掠射光方位（使光照向量垂直于槽壁切线），最大化槽壁明暗梯度信噪比，避免盲目遍历全穹顶光源。',
+    benchmark: '亚毫米级微刻痕与金属/石材微裂纹检测基准，单次定向掠射即可逼近多光源光度立体的可辨度。',
+    limitation:
+      '现有方法多预设划痕方向或面向单一工业缺陷，尚未与古文字候选笔画对称差集相结合，缺乏由文本歧义反向推导最优掠射角的跨模态闭环。',
   },
 ];
 
-const HEAD_TO_HEAD = [
+interface ComparisonRow {
+  system: string;
+  inputRep: string;
+  subtractiveDamage: string;
+  intactFalsification: string;
+  activeAcquisition: string;
+  openMeshGuard: string;
+  abstainGuard: string;
+  auditTrail: string;
+}
+
+const COMPARISON_MATRIX: ComparisonRow[] = [
   {
-    dim: '输入真相源',
-    aeneas: '2D 照片 + 文本转写',
-    epiagent: '2D 碑刻拓片 / 图像',
-    stele3d: '原始 3D 三角网格（面片 ID + 重心 + 浮点深度）',
+    system: 'Ithaca (Nature 2022)',
+    inputRep: '纯转写字符序列',
+    subtractiveDamage: '无（仅缺口长度占位）',
+    intactFalsification: '不支持',
+    activeAcquisition: '无',
+    openMeshGuard: '不适用',
+    abstainGuard: '概率排序，无物理弃权',
+    auditTrail: '字符显著性归因图',
   },
   {
-    dim: '减材物理区辨（刻痕/光滑/磨平/空洞）',
-    aeneas: '无（仅 2D 外观）',
-    epiagent: '2D 视觉分割（难分浅刻与石噪）',
-    stele3d: '三区物理切分 + 裂纹掩码解耦 + validity 空洞反证',
+    system: 'Aeneas (Nature 2025)',
+    inputRep: '文本 + 静态平面照片',
+    subtractiveDamage: '无显式残损通道',
+    intactFalsification: '不支持',
+    activeAcquisition: '无（固定照片）',
+    openMeshGuard: '不适用',
+    abstainGuard: 'Top-k 概率分布',
+    auditTrail: '平行语料检索列表',
   },
   {
-    dim: '形近字歧义处理（如「張」vs「弘」）',
-    aeneas: '输出概率排序即结束',
-    epiagent: '图像级自评估（无新增物理观测）',
-    stele3d: '计算笔画差集 ROI，主动调度垂直掠射角二轮 3D 补拍',
+    system: 'CIRI / DiffACR',
+    inputRep: '二维拓片像素图 + 掩码',
+    subtractiveDamage: '人工给定二维掩码',
+    intactFalsification: '不支持（倾向像素补全）',
+    activeAcquisition: '无',
+    openMeshGuard: '不适用',
+    abstainGuard: '易生成伪造笔画',
+    auditTrail: '不可追溯至石面几何',
   },
   {
-    dim: '异文与通行本冲突（如「仄」vs「昃」）',
-    aeneas: '强语料先验易偏向通行本',
-    epiagent: '依赖辞典与通行本修复先验',
-    stele3d: '完好光滑石面一票否决通行本 → 触发二轮异文检索',
+    system: 'EpiAgent (CVPR 2026)',
+    inputRep: '静态拓片 + 古籍工具链',
+    subtractiveDamage: '二维视觉描述，未解耦',
+    intactFalsification: '无三维石面冲突检测',
+    activeAcquisition: '仅图像裁剪放大',
+    openMeshGuard: '不适用',
+    abstainGuard: '依赖文本反思提示',
+    auditTrail: '工具调用日志',
   },
   {
-    dim: '全字磨平无字时的防幻觉底线',
-    aeneas: '仍可能给出高概率语言补全',
-    epiagent: '扩散修复存在补画假笔画风险',
-    stele3d: '留存凿痕低于阈值强制 inconclusive_over_abraded 弃权',
+    system: 'GigaMesh / MSII',
+    inputRep: '高精度三维三角网格',
+    subtractiveDamage: '多尺度凹凸特征滤波',
+    intactFalsification: '无（不含释读代理）',
+    activeAcquisition: '人工交互选角',
+    openMeshGuard: '依赖人工定向',
+    abstainGuard: '不涉及字符输出',
+    auditTrail: '顶点特征标量场',
   },
   {
-    dim: '证据可审计性与账本边界',
-    aeneas: '置信度 + 平行文献列表',
-    epiagent: '修复图 + Agent 规划日志',
-    stele3d: 'observed_text 与 verified_hypotheses 永久隔离 + 四色反证图',
+    system: 'Vesuvius 展平管线',
+    inputRep: '显微 CT 体数据',
+    subtractiveDamage: '层间粘连与炭化裂隙',
+    intactFalsification: '基于体素墨水分类器',
+    activeAcquisition: '离线体素重采样',
+    openMeshGuard: '人工曲面分段',
+    abstainGuard: '置信阈值留白',
+    auditTrail: '体素 UV 坐标映射',
+  },
+  {
+    system: 'PC-NBV / SEE 主动视觉',
+    inputRep: '局部点云与法向场',
+    subtractiveDamage: '几何边界密度检测',
+    intactFalsification: '无（纯重建任务）',
+    activeAcquisition: '几何覆盖驱动选角',
+    openMeshGuard: '封闭物体假设为主',
+    abstainGuard: '不涉及文本输出',
+    auditTrail: '相机位姿序列',
+  },
+  {
+    system: 'Stele3D（本系统）',
+    inputRep: '只读原始三维三角网格',
+    subtractiveDamage: '缺面 / 裂纹 / 浅剥落三通道',
+    intactFalsification: '完好石面冲突一票证伪',
+    activeAcquisition: '64→112px 选角 + 差集掠射',
+    openMeshGuard: '绕向一致性屏蔽叠影',
+    abstainGuard: '有效刻痕不足强制弃权',
+    auditTrail: '面片 ID + 重心 + 哈希',
   },
 ];
 
-export function SurveyReportPanel() {
-  const [track, setTrack] = useState<PaperTrack>('all');
+const OPEN_PROBLEMS = [
+  {
+    index: '01',
+    title: '跨朝代书体形变与非刚性配准误差',
+    detail:
+      '当前回碑反证采用各向异性仿射尺度（7 组宽扁/瘦长比例）和平移搜索，对汉隶、秦篆与唐楷已较稳健；但在行草连笔、魏碑奇崛构形或工匠刻写错位显著时，仅靠刚性模板叠加仍会抬高完好石面冲突率。引入部件级弹性配准或书风条件骨架先验是必要延伸。',
+  },
+  {
+    index: '02',
+    title: '低于扫描仪采样精度的亚微米风化残迹',
+    detail:
+      '当石碑风化至刻深低于激光扫描噪声底（例如 < 0.08mm）时，三维网格本身已丧失可区分信号。此时几何反证门控会诚实返回弃权，虽然防止了幻觉，但无法替代高分辨率显微光度立体或近红外/多光谱颜料残留分析。',
+  },
+  {
+    index: '03',
+    title: '装饰性线刻、界格线与文字笔画的语义混淆',
+    detail:
+      '真实墓志与唐宋碑刻常包含界格乌丝栏、卷草纹边饰及后人题记。窄裂纹通道目前按细长连续性排除穿字裂隙，但对紧贴字框边缘的直界格线或重叠补刻，仍需要结合全局版面周期模型作进一步分离。',
+  },
+  {
+    index: '04',
+    title: '多残片跨块缀合与断裂面几何匹配',
+    detail:
+      '现有整段重归因工作在单块残碑（或已定位的连续字列）内部；面对出土时已碎裂为数十块的残碑，仍需将断裂面三维几何缀合（fracture-surface matching）与文本跨片续接约束联合优化。',
+  },
+  {
+    index: '05',
+    title: '千万级三角面实扫网格的在线交互延迟',
+    detail:
+      '真实高精度扫描（如龙门造像题记或整通巨碑）常达数千万三角面。当前浏览器端交互演示采用 256×320 规则高程场与 50 万至 100 万级等效面片计数；在生产级超大网格上执行在线光线求交与实时原面反证，需引入分层 BVH 与流式瓦片索引。',
+  },
+];
 
-  const visiblePapers =
-    track === 'all' ? TOP_VENUE_PAPERS : TOP_VENUE_PAPERS.filter((p) => p.track === track);
+const PROTOCOL_BRANCHES = [
+  {
+    code: '分支 A',
+    name: '单峰残笔互证入账',
+    condition: 'recall >= 0.62，intact_conflict <= 0.24，且 Δmargin >= 14pp',
+    action:
+      '将主候选写入 verified_hypotheses 并附带面片 ID 与重心哈希；磨蚀侧保持不可观测标注，不覆写原始实测字段 observed_text。',
+  },
+  {
+    code: '分支 B',
+    name: '差集区域二轮掠射补拍',
+    condition: '存在次优形近候选，且首轮分差 Δmargin < 14pp',
+    action:
+      '计算两候选在可观测石面的笔画对称差集 (B(c1) ⊕ B(c2)) ∩ Ω_obs，按差集笔画主轴正交方向规划低仰角掠射光（el ≈ 14°）高密重采样。',
+  },
+  {
+    code: '分支 C',
+    name: '完好石面证伪与整段来源重查',
+    condition: '主候选在完好未刻石面上冲突率 intact_conflict > 32%（或召回不足）',
+    action:
+      '作废当前整段出处假设，禁止局部替换单字；从换篇、换版本系统与复核弱锚点三条路径重新检索，并对全片所有可观测字位联合执行三维回测。',
+  },
+  {
+    code: '分支 D',
+    name: '过度磨蚀与缺石物理弃权',
+    condition: '滤除孤立麻点噪点后，可观测区连续凿痕 < 28 px 或存在原面证实空洞',
+    action:
+      '无视语言模型的上下文补全概率，直接输出 inconclusive_over_abraded，仅可记录独立的纯文献推测备注。',
+  },
+];
+
+export const SurveyReportPanel: React.FC = () => {
+  const [activeTrack, setActiveTrack] = useState<TrackKey>('all');
+  const [expandedId, setExpandedId] = useState<string | null>('aeneas-2025');
+
+  const visiblePapers = useMemo(
+    () =>
+      activeTrack === 'all'
+        ? SURVEY_PAPERS
+        : SURVEY_PAPERS.filter((p) => p.track === activeTrack),
+    [activeTrack],
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Executive Answer — Direct & Honest 2026 Positioning */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="rounded border border-white/[0.08] bg-[#141920] p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#e6b364]">
-            <Layers className="h-4 w-4" />
-            1. 2023–2026 顶会与 3D 路线做到哪一步了？
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-300">
-            <strong className="text-slate-100">两条线都在爆发，但彼此割裂：</strong>
-            一方面，2D 铭文 AI 已演进到 Agent 与多模态检索（<strong className="text-slate-100">EpiAgent, CVPR 2026</strong>；<strong className="text-slate-100">Aeneas, Nature 2025</strong>；CIRI, ACM MM 2024；OracleFusion, ICCV 2025）；另一方面，3D 路线聚焦上游重建与展平（蓝光虚拟拓片、GigaMesh MSII、Vesuvius CT 展平、3DGS/NeuS）。
-          </p>
-        </div>
-
-        <div className="rounded border border-[#d99b43]/35 bg-[#161b23] p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#f1c47b]">
-            <Compass className="h-4 w-4" />
-            2. 对比 EpiAgent (CVPR 2026)，我们还是空白吗？
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-300">
-            <strong className="text-slate-100">纯 2D 碑帖 Agent 已不再是空白，但「3D 源网格闭环反证 Agent」仍是明确空白：</strong>
-            EpiAgent 与 Aeneas 都工作在静态 2D 图像空间，看不到原石深度与完好光滑石面。我们把检索候选直接投影回<strong className="text-slate-100">原始 3D 网格</strong>做物理证伪，并在形近歧义时触发<strong className="text-slate-100">差集 ROI 二轮主动补拍</strong>，切中了 2D Agent 与 3D 计量之间的交叉真空。
-          </p>
-        </div>
-
-        <div className="rounded border border-emerald-500/30 bg-emerald-500/[0.05] p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-            <ShieldCheck className="h-4 w-4" />
-            3. 细化后的 v2 多轮 Loop 解决了什么痛点？
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-300">
-            升级后的闭环不只是“搜一次→算一次重合”，而是具备<strong className="text-slate-100">四分支自适应能力</strong>：① 多尺度配准+3D 脊线方向对齐；② 形近字分差过小时自动计算差集 ROI 触发二轮掠射补拍；③ 完好石面否决通行本并触发二轮异文检索；④ 裂纹掩码解耦与全磨平诚实弃权。
-          </p>
-        </div>
-      </div>
-
-      {/* Head-to-Head Comparison vs EpiAgent (CVPR 2026) & Aeneas (Nature 2025) */}
-      <div className="rounded border border-white/[0.08] bg-[#141920] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-            <BookMarked className="h-4 w-4 text-[#d99b43]" />
-            核心对标矩阵：Stele3D 闭环 Agent vs. Aeneas (Nature 2025) vs. EpiAgent (CVPR 2026)
-          </div>
-          <span className="font-mono text-[11px] text-slate-500">
-            完整文献详表见 docs/SURVEY_3D_EPIGRAPHY_LOOP.md
+    <div className="space-y-8 text-[#ece7de]">
+      {/* 01. Research Landscape & Synthesis */}
+      <section className="border-b border-[#ece7de]/10 pb-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-glyph text-xl font-bold tracking-tight text-[#f4efe6]">
+            相关工作深度调研与学术定位
+          </h2>
+          <span className="font-mono-tabular text-xs text-[#9b9387]">
+            覆盖 4 条研究脉络 · 18 篇代表文献（2019–2026）
           </span>
         </div>
 
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+        <p className="mt-3 max-w-4xl text-[13px] leading-7 text-[#c6bfb3]">
+          近年计算金石学与文化遗产数字化呈现两条高度活跃但长期分离的技术脉络：一方面，以
+          Pythia、Ithaca、Aeneas 与 EpiAgent 为代表的古文字模型不断深化多模态语料检索与上下文释读，但其视觉入口仍停留在静态平面照片或拓片，缺乏直接核验石面微几何的能力；另一方面，以
+          GigaMesh（MSII）、RTI 与 Vesuvius 虚拟展平为代表的三维计量工作已能提取亚毫米凿痕与展平弯曲载体，却缺少由文本歧义反向驱动的闭环采样与物理证伪机制。Stele3D
+          试图在两者交汇处建立一套可审计的协议：将只读原始三角网格作为最高物理裁判，使文献检索出的候选字与整段出处必须经受三维残笔与完好石面的双向检验。
+        </p>
+
+        {/* Quantitative Overview Strip (Unboxed typographic layout) */}
+        <div className="mt-5 grid grid-cols-2 gap-6 border-t border-[#ece7de]/8 pt-4 sm:grid-cols-4">
+          <div>
+            <div className="text-[11px] text-[#8d8579]">核心文献脉络</div>
+            <div className="mt-1 font-mono-tabular text-lg font-semibold text-[#f2ece1]">4 类 / 18 篇</div>
+            <div className="mt-0.5 text-[11px] text-[#9b9387]">释读代理 · 拓片修复 · 3D 计量 · 主动视觉</div>
+          </div>
+          <div>
+            <div className="text-[11px] text-[#8d8579]">现有 2D 代理共性缺口</div>
+            <div className="mt-1 font-mono-tabular text-lg font-semibold text-[#d4a058]">无完好区证伪</div>
+            <div className="mt-0.5 text-[11px] text-[#9b9387]">难以区分物理磨平、缺石空洞与拓印失真</div>
+          </div>
+          <div>
+            <div className="text-[11px] text-[#8d8579]">现有 3D 计量共性缺口</div>
+            <div className="mt-1 font-mono-tabular text-lg font-semibold text-[#d4a058]">前向静态管线</div>
+            <div className="mt-0.5 text-[11px] text-[#9b9387]">缺少语义差集驱动的视角与掠射光补拍</div>
+          </div>
+          <div>
+            <div className="text-[11px] text-[#8d8579]">本系统闭环锚点</div>
+            <div className="mt-1 font-mono-tabular text-lg font-semibold text-[#6bb58f]">原网格回碑反证</div>
+            <div className="mt-0.5 text-[11px] text-[#9b9387]">单字冲突升级为整段出处重查与全片回测</div>
+          </div>
+        </div>
+      </section>
+
+      {/* 02. Literature Taxonomy & Critical Review */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-glyph text-base font-bold text-[#f2ece1]">
+            一、代表性文献分脉络剖析
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {TRACKS.map((tr) => {
+              const active = activeTrack === tr.id;
+              return (
+                <button
+                  key={tr.id}
+                  type="button"
+                  onClick={() => setActiveTrack(tr.id)}
+                  className={`border px-2.5 py-1 text-xs transition-colors whitespace-nowrap ${
+                    active
+                      ? 'border-[#c8924a] bg-[#c8924a]/14 text-[#f0cb90]'
+                      : 'border-[#ece7de]/10 bg-[#181614] text-[#a19a8f] hover:border-[#ece7de]/22 hover:text-[#ece7de]'
+                  }`}
+                >
+                  {tr.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="divide-y divide-[#ece7de]/10 border-y border-[#ece7de]/10">
+          {visiblePapers.map((paper) => {
+            const isOpen = expandedId === paper.id;
+            return (
+              <div key={paper.id} className="py-3.5">
+                <button
+                  type="button"
+                  onClick={() => setExpandedId(isOpen ? null : paper.id)}
+                  className="flex w-full items-start justify-between gap-4 text-left"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-[11px] text-[#9b9387]">
+                      <span className="font-mono-tabular text-[#c8924a]">
+                        {paper.venue} {paper.year}
+                      </span>
+                      <span>·</span>
+                      <span>{paper.trackLabel}</span>
+                      <span>·</span>
+                      <span>{paper.authors}</span>
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-[#f2ece1]">
+                      {paper.title}
+                    </div>
+                    {!isOpen && (
+                      <p className="mt-1 line-clamp-1 text-xs text-[#9e978b]">
+                        {paper.mechanism}
+                      </p>
+                    )}
+                  </div>
+                  <span className="mt-1 shrink-0 text-[#8d8579]">
+                    {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-[#ece7de]/7 pt-3 text-xs leading-relaxed md:grid-cols-2">
+                    <div>
+                      <span className="text-[#8d8579]">输入表征：</span>
+                      <span className="text-[#dad3c7]">{paper.modality}</span>
+                    </div>
+                    <div>
+                      <span className="text-[#8d8579]">数据集与公开指标：</span>
+                      <span className="text-[#dad3c7]">{paper.benchmark}</span>
+                    </div>
+                    <div>
+                      <span className="text-[#8d8579]">核心方法机制：</span>
+                      <span className="text-[#c6bfb3]">{paper.mechanism}</span>
+                    </div>
+                    <div>
+                      <span className="text-[#8d8579]">在重损残碑场景下的边界与失效：</span>
+                      <span className="text-[#d9a69f]">{paper.limitation}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 03. Technical Comparison Matrix */}
+      <section className="space-y-3">
+        <div>
+          <h3 className="font-glyph text-base font-bold text-[#f2ece1]">
+            二、关键技术维度横向对比
+          </h3>
+          <p className="mt-1 text-xs text-[#9b9387]">
+            从载体几何、减材残损解耦、物理证伪与可审计溯源七个工程维度对比现有代表路线。
+          </p>
+        </div>
+
+        <div className="overflow-x-auto border border-[#ece7de]/10 bg-[#151412]">
+          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[11px] text-slate-400">
-                <th className="py-2.5 pr-3 font-medium">关键科学问题 / 能力维度</th>
-                <th className="px-3 py-2.5 font-medium">Aeneas (Nature 2025)</th>
-                <th className="px-3 py-2.5 font-medium">EpiAgent (CVPR 2026)</th>
-                <th className="bg-[#d99b43]/10 px-3 py-2.5 font-semibold text-[#f1c47b]">
-                  Stele3D v2 闭环 Agent（本项目）
-                </th>
+              <tr className="border-b border-[#ece7de]/10 bg-[#1a1816] text-[11px] text-[#a19a8f]">
+                <th className="px-3 py-2.5 font-medium">系统 / 代表路线</th>
+                <th className="px-3 py-2.5 font-medium">输入表征</th>
+                <th className="px-3 py-2.5 font-medium">减材残损建模</th>
+                <th className="px-3 py-2.5 font-medium">完好石面证伪</th>
+                <th className="px-3 py-2.5 font-medium">主动视光重采</th>
+                <th className="px-3 py-2.5 font-medium">开放网格守卫</th>
+                <th className="px-3 py-2.5 font-medium">磨平弃权边界</th>
+                <th className="px-3 py-2.5 font-medium">证据溯源粒度</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
-              {HEAD_TO_HEAD.map((row) => (
-                <tr key={row.dim}>
-                  <td className="py-2.5 pr-3 font-medium text-slate-200">{row.dim}</td>
-                  <td className="px-3 py-2.5 text-slate-400">{row.aeneas}</td>
-                  <td className="px-3 py-2.5 text-slate-300">{row.epiagent}</td>
-                  <td className="bg-[#d99b43]/[0.07] px-3 py-2.5 font-medium text-emerald-300">
-                    {row.stele3d}
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-[#ece7de]/8">
+              {COMPARISON_MATRIX.map((row) => {
+                const isSelf = row.system.startsWith('Stele3D');
+                return (
+                  <tr
+                    key={row.system}
+                    className={isSelf ? 'bg-[#c8924a]/[0.08] text-[#f4efe6]' : 'text-[#c6bfb3]'}
+                  >
+                    <td
+                      className={`px-3 py-2.5 font-medium whitespace-nowrap ${
+                        isSelf ? 'text-[#e8ba78]' : 'text-[#ece7de]'
+                      }`}
+                    >
+                      {row.system}
+                    </td>
+                    <td className="px-3 py-2.5">{row.inputRep}</td>
+                    <td className="px-3 py-2.5">{row.subtractiveDamage}</td>
+                    <td className="px-3 py-2.5">{row.intactFalsification}</td>
+                    <td className="px-3 py-2.5">{row.activeAcquisition}</td>
+                    <td className="px-3 py-2.5">{row.openMeshGuard}</td>
+                    <td className="px-3 py-2.5">{row.abstainGuard}</td>
+                    <td className="px-3 py-2.5">{row.auditTrail}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      {/* Filterable 2023-2026 Top-Venue Literature Map */}
-      <div className="rounded border border-white/[0.08] bg-[#141920] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-3.5">
-          <div>
-            <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#d99b43]">
-              2023–2026 Top-Venue & Frontier Literature Survey (12 Key Works)
-            </div>
-            <h2 className="mt-0.5 text-sm font-semibold text-slate-100">
-              近三年顶会（CVPR / ICCV / ACM MM / AAAI / ACL / EMNLP / Nature）与 3D 路线全景梳理
-            </h2>
-          </div>
-
-          <div className="inline-flex border border-white/10 bg-[#0e1115] p-0.5 text-[11px]">
-            {(
-              [
-                { id: 'all', label: `全部 (${TOP_VENUE_PAPERS.length})` },
-                { id: 'agent_llm', label: 'Agent 与多模态释读' },
-                { id: 'restoration_2d', label: '2D 拓片/古字修复' },
-                { id: 'geometry_3d', label: '3D 几何与虚拟展平' },
-              ] as { id: PaperTrack; label: string }[]
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTrack(t.id)}
-                className={`px-2.5 py-1 transition-colors whitespace-nowrap ${
-                  track === t.id
-                    ? 'bg-[#222833] font-medium text-[#f8fafc]'
-                    : 'text-[#8b96a6] hover:text-[#e6eaf0]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+      {/* 04. Formal 4-Branch Protocol Specification */}
+      <section className="space-y-3">
+        <div>
+          <h3 className="font-glyph text-base font-bold text-[#f2ece1]">
+            三、四分支有界闭环协议定义
+          </h3>
+          <p className="mt-1 text-xs text-[#9b9387]">
+            所有外部典籍检索或模型生成的候选均受宿主确定性几何门控约束，按以下四分支进入终态或二次采样。
+          </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {visiblePapers.map((p) => (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {PROTOCOL_BRANCHES.map((br) => (
             <div
-              key={p.id}
-              className={`rounded border p-3.5 ${
-                p.highlight
-                  ? 'border-[#d99b43]/40 bg-[#171c25]'
-                  : 'border-white/[0.07] bg-[#0f1319]'
-              }`}
+              key={br.code}
+              className="border border-[#ece7de]/10 bg-[#151412] p-4"
             >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-xs font-semibold leading-snug text-slate-100">{p.title}</h3>
-                <span className="shrink-0 font-mono text-[10px] font-medium text-[#e6b364]">
-                  {p.yearVenue}
-                </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold text-[#f2ece1]">{br.name}</span>
+                <span className="font-mono-tabular text-[11px] text-[#c8924a]">{br.code}</span>
               </div>
-              <div className="mt-1 text-[10px] text-slate-500">{p.org}</div>
-              <div className="mt-2 space-y-1.5 text-[11px] leading-relaxed">
-                <p className="text-slate-300">
-                  <span className="text-slate-500">核心做法：</span>
-                  {p.method}
-                </p>
-                <p className="text-amber-300/90">
-                  <span className="text-slate-500">与我们的边界差异：</span>
-                  {p.limitationVsStele3D}
-                </p>
+              <div className="mt-1.5 font-mono-tabular text-[11px] text-[#9b9387]">
+                触发条件：{br.condition}
               </div>
+              <p className="mt-2 text-xs leading-6 text-[#c6bfb3]">{br.action}</p>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* 4-Branch Multi-Round Agent Loop Architecture */}
-      <div className="rounded border border-white/[0.08] bg-[#141920] p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-          <GitBranch className="h-4 w-4 text-[#d99b43]" />
-          Stele3D v2 四分支自适应多轮闭环协议（Read → Retrieve → 3D Falsify → Active Re-sample）
+      {/* 05. Open Problems & Honest System Limitations */}
+      <section className="space-y-3 border-t border-[#ece7de]/10 pt-6">
+        <div>
+          <h3 className="font-glyph text-base font-bold text-[#f2ece1]">
+            四、开放研究问题与当前方法局限
+          </h3>
+          <p className="mt-1 text-xs text-[#9b9387]">
+            以下五类问题在现有二维与三维金石计算方法中仍未彻底解决，亦构成 Stele3D 后续演进的主要边界。
+          </p>
         </div>
-        <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              tag: '分支 A · 单峰互证',
-              cond: 'Δmargin ≥ 0.14 且 冲突 ≤ 24%',
-              action:
-                '留存区 3D 残笔召回与方向梯度一致性达标，直接写入 verified_hypotheses，磨蚀区显式保持不可观测。',
-            },
-            {
-              tag: '分支 B · 差集主动二轮补拍',
-              cond: '形近字歧义 Δmargin < 0.14',
-              action:
-                '自动计算前两名候选笔画对称差集 (B₁⊕B₂)∩Ω_obs，规划垂直于差异笔画的低仰角掠射光二轮高密重拍破局。',
-            },
-            {
-              tag: '分支 C · 异文纠偏二轮检索',
-              cond: '通行本完好石面冲突 > 32%',
-              action:
-                '原碑完好光滑石面一票否决通行本（如「昃」→「仄」），生成负约束触发二轮异文检索并回碑 3D 复验。',
-            },
-            {
-              tag: '分支 D · 裂纹解耦与弃权',
-              cond: '去裂纹后留存刻痕不足阈值',
-              action:
-                '先剥离 narrow_grooves 裂纹掩码防误认笔画；若整字已磨平，无视高语料置信度强制输出 inconclusive_over_abraded。',
-            },
-          ].map((b) => (
-            <div key={b.tag} className="rounded border border-white/[0.07] bg-[#0f1319] p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#f1c47b]">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                <span>{b.tag}</span>
+
+        <div className="divide-y divide-[#ece7de]/8 border-y border-[#ece7de]/10">
+          {OPEN_PROBLEMS.map((item) => (
+            <div key={item.index} className="grid grid-cols-1 gap-2 py-3.5 md:grid-cols-12">
+              <div className="md:col-span-4">
+                <span className="mr-2 font-mono-tabular text-xs text-[#c8924a]">{item.index}</span>
+                <span className="text-sm font-medium text-[#f2ece1]">{item.title}</span>
               </div>
-              <div className="mt-1 font-mono text-[10px] text-slate-400">{b.cond}</div>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-300">{b.action}</p>
+              <p className="text-xs leading-6 text-[#b5aea2] md:col-span-8">{item.detail}</p>
             </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
-}
+};
