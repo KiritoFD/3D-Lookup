@@ -130,7 +130,7 @@ def main(argv=None):
             ap.error("Oracle GT must match source SHA/unit")
         oracle=[{k:item[k] for k in ("panel","world_rect")} for item in gt["glyphs"]]
         if any(x["panel"]!="front" for x in oracle):ap.error("B8 oracle currently supports canonical front only")
-    directed=a.director=="bounded" or (a.director=="auto" and a.arm=="B6" and not (a.mock or a.interactive))
+    directed=a.agent=="classic" and (a.director=="bounded" or (a.director=="auto" and a.arm=="B6" and not (a.mock or a.interactive)))
     if directed and (a.arm!="B6" or a.max_images_turn<3):
         ap.error("Bounded director requires B6 and at least three images per turn")
     if not directed and (a.with_texture or a.no_surface_dedup or a.texture_slot_zoom!="off"):
