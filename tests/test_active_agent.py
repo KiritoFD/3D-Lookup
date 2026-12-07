@@ -78,6 +78,47 @@ class ScriptedRetrieval:
         return {"tool": "finish", "args": {"status": "ambiguous"}}, {"usage": {}, "native": None}
 
 
+class FakeSurvey:
+    def __init__(self, state, corpus=True):
+        self.state = state
+        self.corpus = object() if corpus else None
+
+    def pending(self):
+        return []
+
+
+class TestPlanner(unittest.TestCase):
+    def _state(self, retrievals):
+        return {
+            "regions": {}, "views": {}, "glyphs": {}, "damage": {}, "docs": {},
+            "hypotheses": {"hyp_0001": {"id": "hyp_0001", "region_id": "front_1_1",
+                                        "candidate_texts": ["天", "夫"], "question": "q",
+                                        "status": "open"}},
+            "retrievals": retrievals,
+        }
+
+    def test_empty_hit_switches_candidate(self):
+        from stele3d.active.planner import suggest
+        state = self._state([{"query": "天夫", "doc_ids": []}])
+        actions = suggest(FakeSurvey(state))
+        searches = [a for a in actions if a["tool"] == "search_text"]
+        self.assertEqual(len(searches), 1)
+        self.assertNotEqual(searches[0]["args"]["query"], "天夫")
+
+    def test_all_candidates_empty_skips_search(self):
+        from stele3d.active.planner import suggest
+        state = self._state([{"query": "天夫", "doc_ids": []}, {"query": "天", "doc_ids": []},
+                             {"query": "夫", "doc_ids": []}])
+        actions = suggest(FakeSurvey(state))
+        self.assertEqual([a for a in actions if a["tool"] == "search_text"], [])
+
+    def test_no_retrieval_keeps_candidate_query(self):
+        from stele3d.active.planner import suggest
+        actions = suggest(FakeSurvey(self._state([])))
+        searches = [a for a in actions if a["tool"] == "search_text"]
+        self.assertEqual(searches[0]["args"]["query"], "天夫")
+
+
 class TestActiveAgent(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

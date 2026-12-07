@@ -44,7 +44,7 @@ PY
 
   TESTS_OK=0
   if "$PY" -m unittest discover -s tests > "$STATE/tests-$round.log" 2>&1; then TESTS_OK=1; fi
-  CHANGED=$(git status --porcelain | grep -v '^?? state/' | grep -v '^?? .aider' | wc -l)
+  CHANGED=$(git diff --name-only | wc -l)
   DECISION=revert
   if [[ $OC_STATUS -eq 0 && $TESTS_OK -eq 1 && $CHANGED -gt 0 ]]; then DECISION=keep; fi
 
@@ -57,6 +57,7 @@ progress = json.load(open(path))
 progress["iteration"] = rnd
 if decision == "keep":
     progress["stale_count"] = 0
+    progress["next_direction"] = None
 else:
     progress["stale_count"] = progress.get("stale_count", 0) + 1
 with open(f"{state}/iteration_log.jsonl", "a", encoding="utf-8") as fh:

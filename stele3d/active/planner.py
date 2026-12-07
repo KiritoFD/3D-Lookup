@@ -33,6 +33,7 @@ def suggest(survey):
     state = survey.state
     observed = _observed(state)
     actions = []
+    empty_hits = {row.get("query") for row in state.get("retrievals", []) if not row.get("doc_ids")}
 
     def add(tool, args, reason, gain, cost):
         actions.append({"tool": tool, "args": args, "reason": reason,
@@ -50,8 +51,20 @@ def suggest(survey):
         glyphs = [g for g in state["glyphs"].values() if g["region_id"] == hypothesis["region_id"]]
         cited = [sid for row in state.get("docs", {}).values() for sid in [row["id"]]]
         if survey.corpus and not cited:
-            add("search_text", {"query": "".join(hypothesis["candidate_texts"])[:40], "top_k": 4},
-                "look up the candidate characters in the approved corpus before scoring", 0.95, 0.2)
+            query = "".join(hypothesis["candidate_texts"])[:40]
+            reason = "look up the candidate characters in the approved corpus before scoring"
+            if query in empty_hits:
+                alternative = next((c for c in hypothesis["candidate_texts"]
+                                    if c and c != query and c not in empty_hits), None)
+                registered = next((g["observed_text"] for g in glyphs if g["observed_text"]), None)
+                if alternative:
+                    query, reason = alternative, "the corpus lookup for this candidate came up empty; try a different candidate character"
+                elif registered and registered[:40] not in empty_hits:
+                    query, reason = registered[:40], "the corpus lookup came up empty; query the registered observed text instead"
+                else:
+                    query = None
+            if query:
+                add("search_text", {"query": query, "top_k": 4}, reason, 0.95, 0.2)
         if not glyphs:
             continue
         glyph = glyphs[-1]
