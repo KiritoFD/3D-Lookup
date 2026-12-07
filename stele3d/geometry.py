@@ -65,7 +65,7 @@ class Camera:
 
 def bbox1000(box):
     if not isinstance(box, list) or len(box)!=4 or any(type(x) is not int or not 0<=x<=1000 for x in box):
-        raise ValueError("INVALID_BBOX")
+        raise ValueError(f"INVALID_ARGS: bbox_1000 must be four integers 0..1000, got {box!r}")
     a,b,c,d = box
     if a>=c or b>=d:
         raise ValueError("INVALID_BBOX")

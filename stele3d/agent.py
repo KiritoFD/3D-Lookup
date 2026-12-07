@@ -1,5 +1,6 @@
 """Bounded single-agent session. SQLite is the source of truth for recovery."""
 import copy,json,sqlite3,time,math,re
+from datetime import datetime,timezone
 from urllib.error import HTTPError
 from collections import Counter
 from pathlib import Path
@@ -712,12 +713,37 @@ class Survey:
             return {"compare_ids":[first["id"],second["id"]],"same_panel":first["panel"]==second["panel"],
                     "rect_iou":rect_iou(first["canonical_rect"],second["canonical_rect"]) if first["panel"]==second["panel"] else None}
         if t=="search_text":
-            if not self.corpus or self.arm!="B7": raise ValueError("Text retrieval disabled")
+            active=self.settings.get("agent")=="active"
+            if not self.corpus or (self.arm!="B7" and not active):
+                raise ValueError("Text retrieval disabled")
             q=compact(a["query"])
-            seq="".join(g["observed_text"] or "□" for g in ordered_glyphs(s))
-            if len(q)<2 or q not in seq: raise ValueError("Only contiguous registered observed text may be queried")
-            docs=self.corpus.search(q,a.get("top_k",4)); s["docs"].update((x["id"],x) for x in docs)
-            return {"documents":docs}
+            minimum=1 if active else 2
+            if len(q)<minimum:
+                raise ValueError(f"Query must contain at least {minimum} character(s)")
+            if not active:
+                seq="".join(g["observed_text"] or "□" for g in ordered_glyphs(s))
+                if q not in seq: raise ValueError("Only contiguous registered observed text may be queried")
+            else:
+                grounded=q in "".join(g["observed_text"] or "□" for g in ordered_glyphs(s)) or any(
+                    q in compact("".join(h["candidate_texts"])) or compact("".join(h["candidate_texts"])) in q
+                    for h in s.get("hypotheses",{}).values())
+                if not grounded:
+                    raise ValueError("Query must be grounded in registered text or an open hypothesis")
+            top=a.get("top_k",4)
+            docs=self.corpus.search(q,top)
+            now=datetime.now(timezone.utc).isoformat()
+            for doc in docs:
+                doc["retrieved_at"]=now
+            s["docs"].update((x["id"],x) for x in docs)
+            record={"step":s["steps"]+1,"query":q,"top_k":top,"doc_ids":[x["id"] for x in docs],
+                    "provider":self.corpus.provider,"endpoint":getattr(self.corpus,"endpoint",None),
+                    "retrieved_at":now,"grounding":"open_hypothesis_or_registered_text"}
+            s.setdefault("retrievals",[]).append(record)
+            return {"documents":docs,"retrieval":record,
+                    **({"next":"语料无命中：换另一个候选字，或直接用 verify_hypothesis 做几何反证。"}
+                       if not docs else
+                       {"next":"可引用这些 id 到 verify_hypothesis 的 source_ids，或作为候选来源登记。"}),
+                    "note":"文献只是候选来源，不是视觉观测；引用必须使用返回的 id。"}
         if t=="verify_hypothesis":
             gid=a["glyph_id"]
             if gid not in s["glyphs"]: raise ValueError("UNKNOWN_GLYPH")

@@ -249,7 +249,17 @@ def propose_hypothesis(survey, args):
 
 
 def verify_hypothesis(survey, args):
-    glyph = survey.state["glyphs"][args["glyph_id"]]
+    gid = args["glyph_id"]
+    if gid not in survey.state["glyphs"]:
+        if gid in survey.state.get("hypotheses", {}):
+            raise ValueError(f"UNKNOWN_GLYPH: {gid} is a hypothesis id; verify_hypothesis needs a "
+                             "glyph_id from scene_memory.glyphs, while propose_hypothesis creates hypotheses")
+        raise ValueError(f"UNKNOWN_GLYPH: {gid}; use an id from scene_memory.glyphs")
+    glyph = survey.state["glyphs"][gid]
+    source_ids = args.get("source_ids", [])
+    missing = [sid for sid in source_ids if sid not in survey.state["docs"]]
+    if missing:
+        raise ValueError(f"UNRETURNED_SOURCE: {missing}; only ids returned by search_text may be cited")
     view = survey.view(args["view_id"])
     if not view["aligned"] or view["panel"] != glyph["panel"]:
         return {"status": "unverified", "reason": "aligned same-panel view required"}
@@ -278,6 +288,9 @@ def verify_hypothesis(survey, args):
     record = {
         "id": f"verify_{len(survey.state.get('verifications', {})) + 1:04}",
         "glyph_id": glyph["id"], "candidate_text": args["candidate_text"], "view_id": view["id"],
+        "source_ids": source_ids,
+        "source_titles": [survey.state["docs"][sid].get("title") or survey.state["docs"][sid]["edition"]
+                          for sid in source_ids],
         "template_source": "host_rendered_candidate_not_ground_truth", "metrics": result,
         "observed_text_unchanged": glyph["observed_text"], "repair_authorized": False,
     }

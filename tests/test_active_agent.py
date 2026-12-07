@@ -44,6 +44,40 @@ class ScriptedActive:
         return {"tool": "finish", "args": {"status": "ambiguous", "summary": "mock"}}, {"usage": {}, "native": None}
 
 
+class ScriptedRetrieval:
+    """Deterministic driver for the hypothesis -> corpus -> verification loop."""
+    model = "mock-active-retrieval"
+
+    def __init__(self):
+        self.actions = [
+            {"tool": "inspect", "args": {"region_id": "front_1_1", "modes": ["relief_local"], "resolution": 256},
+             "purpose": "evidence"},
+            {"tool": "register_findings", "args": {"region_id": "front_1_1", "view_id": "v0001",
+                                                   "status": "text",
+                                                   "glyphs": [{"bbox_1000": [100, 100, 300, 300],
+                                                               "observed_text": None,
+                                                               "confidence_class": "unknown",
+                                                               "uncertainty_reason": "unread"}]},
+             "purpose": "keep slot"},
+            {"tool": "propose_hypothesis", "args": {"region_id": "front_1_1",
+                                                    "candidate_texts": ["天", "夫"],
+                                                    "question": "which stroke survives"},
+             "purpose": "candidates"},
+            {"tool": "search_text", "args": {"query": "天", "top_k": 2}, "purpose": "lookup"},
+            {"tool": "verify_hypothesis", "args": {"glyph_id": "g_00001", "view_id": "v0001",
+                                                   "candidate_text": "天",
+                                                   "source_ids": ["qzw_zhiyong_001"]},
+             "purpose": "cite source"},
+            {"tool": "finish", "args": {"status": "ambiguous", "summary": "mock"}},
+        ]
+
+    def next(self, ctx, images, previous=None):
+        index = ctx["steps"]
+        if index < len(self.actions):
+            return self.actions[index], {"usage": {}, "native": None}
+        return {"tool": "finish", "args": {"status": "ambiguous"}}, {"usage": {}, "native": None}
+
+
 class TestActiveAgent(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -91,6 +125,94 @@ class TestActiveAgent(unittest.TestCase):
         self.assertEqual(doc["schema"], "active-mesh-trajectory-v1")
         self.assertEqual(len(doc["steps"]), state["steps"])
         self.assertTrue((out / "active_trajectory.json").is_file())
+        survey.ledger.db.close()
+        survey.ledger.lock.close()
+
+    def test_corpus_retrieval_records_provenance(self):
+        corpus_path = self.p / "corpus.jsonl"
+        corpus_path.write_text(json.dumps({
+            "id": "qzw_zhiyong_001", "title": "千字文", "text": "天地玄黃宇宙洪荒",
+            "url": "corpus://stele3d/qzw_zhiyong_001", "edition": "test edition",
+            "asset_id": "qzw_zhiyong_001"}) + "\n", encoding="utf-8")
+        from stele3d.retrieval import Corpus
+        out = self.p / "retrieval"
+        from stele3d.cli import font_default
+        if not Path(font_default()).is_file():
+            self.skipTest("CJK font unavailable for host-rendered hypothesis masks")
+        survey = Survey(self.mesh, out, ScriptedRetrieval(), cfg(), Corpus(corpus_path, "R1", "x"))
+        state = ActiveMeshAgent(survey, font_path=font_default()).run()
+        self.assertEqual(state["status"], "ambiguous")
+        self.assertEqual(len(state["retrievals"]), 1)
+        record = state["retrievals"][0]
+        self.assertEqual(record["query"], "天")
+        self.assertEqual(record["doc_ids"], ["qzw_zhiyong_001"])
+        self.assertTrue(record["retrieved_at"])
+        self.assertEqual(state["docs"]["qzw_zhiyong_001"]["url"], "corpus://stele3d/qzw_zhiyong_001")
+        verification = next(iter(state["verifications"].values()))
+        self.assertEqual(verification["source_ids"], ["qzw_zhiyong_001"])
+        self.assertEqual(verification["source_titles"], ["千字文"])
+        doc = export_trajectory(out, self.mesh, state, survey.ledger.trace())
+        self.assertEqual(len(doc["retrievals"]), 1)
+        self.assertEqual(doc["documents"][0]["id"], "qzw_zhiyong_001")
+        survey.ledger.db.close()
+        survey.ledger.lock.close()
+
+    def test_http_retrieval_records_endpoint_and_timestamp(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                payload = {"documents": [{
+                    "id": "remote_doc_1", "title": "远程释文", "url": "https://example.org/doc1",
+                    "edition": "test edition", "text": "天地玄黃", "snippet": "天地"}]}
+                data = json.dumps(payload).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                self.server.last_query = body
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        from stele3d.retrieval import HttpCorpus
+        corpus = HttpCorpus(f"http://127.0.0.1:{server.server_port}/retrieve")
+        survey = Survey(self.mesh, self.p / "http", ScriptedRetrieval(), cfg(), corpus)
+        state = ActiveMeshAgent(survey).run()
+        record = state["retrievals"][0]
+        self.assertEqual(record["provider"], "http_retrieval")
+        self.assertTrue(record["endpoint"].startswith("http://127.0.0.1:"))
+        self.assertEqual(record["doc_ids"], ["remote_doc_1"])
+        self.assertTrue(record["retrieved_at"])
+        self.assertEqual(server.last_query["query"], "天")
+        survey.ledger.db.close()
+        survey.ledger.lock.close()
+
+    def test_unreturned_source_is_rejected(self):
+        survey = Survey(self.mesh, self.p / "nosource", ScriptedRetrieval(), cfg())
+        agent = ActiveMeshAgent(survey)
+        agent.boot()
+        agent.dispatch("inspect", {"region_id": "front_1_1", "modes": ["relief_local"], "resolution": 256})
+        agent.state["seen_views"].append("v0001")
+        agent.state["seen_modes"]["v0001"] = ["relief_local"]
+        agent.dispatch("register_findings", {"region_id": "front_1_1", "view_id": "v0001", "status": "text",
+                                             "glyphs": [{"bbox_1000": [100, 100, 300, 300],
+                                                         "observed_text": None,
+                                                         "confidence_class": "unknown",
+                                                         "uncertainty_reason": "unread"}]})
+        with self.assertRaisesRegex(ValueError, "UNRETURNED_SOURCE"):
+            agent.dispatch("verify_hypothesis", {"glyph_id": "g_00001", "view_id": "v0001",
+                                                 "candidate_text": "天",
+                                                 "source_ids": ["never_returned"]})
         survey.ledger.db.close()
         survey.ledger.lock.close()
 

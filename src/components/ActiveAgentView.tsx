@@ -192,6 +192,25 @@ export const ActiveAgentView: React.FC = () => {
             <span>loop guard <b className="text-[#e9e2d6]">{stats.loop_detected ?? 0}</b></span>
             <span>host <b className="text-[#e9e2d6]">{stats.host_escalations ?? 0}</b></span>
           </div>
+          {trajectory.documents.length > 0 && (
+            <div className="mt-3 border-t border-[#ece7de]/10 pt-2.5">
+              <div className="text-[10px] text-[#8f877b]">
+                文献出处 · {trajectory.retrievals.length} 次检索 / {trajectory.documents.length} 条返回
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {trajectory.documents.map((doc) => (
+                  <span
+                    key={doc.id}
+                    title={`${doc.url}\n检索于 ${doc.retrieved_at ?? '—'}\n${doc.snippet}`}
+                    className="max-w-[280px] truncate border border-[#8fb8d8]/35 bg-[#8fb8d8]/10 px-1.5 py-[2px] text-[10px] text-[#b7d4e8]"
+                  >
+                    {doc.title || doc.id}
+                    <span className="ml-1 text-[#7f776c]">{doc.edition}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {trajectory.glyphs.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] text-[#8f877b]">
@@ -262,6 +281,24 @@ export const ActiveAgentView: React.FC = () => {
                   {short(step.args, 700) || '—'}
                 </pre>
               </div>
+              {Array.isArray((step.result as { documents?: unknown[] } | null)?.documents) &&
+                ((step.result as { documents?: unknown[] }).documents ?? []).length > 0 && (
+                  <div className="mb-2 border border-[#8fb8d8]/35 bg-[#8fb8d8]/8 px-2 py-1.5">
+                    <div className="font-mono-tabular text-[10px] text-[#8fb8d8]">retrieved sources</div>
+                    <ul className="mt-1 space-y-1">
+                      {((step.result as { documents?: { id: string; title?: string; edition?: string; url?: string; score?: number }[] })
+                        .documents ?? []).map((doc) => (
+                        <li key={doc.id} className="text-[10.5px] leading-relaxed text-[#c3d9e8]">
+                          <span className="font-semibold">{doc.title || doc.id}</span>
+                          <span className="ml-1 text-[#8f877b]">{doc.edition}</span>
+                          <span className="ml-1 font-mono-tabular text-[9.5px] text-[#7f776c]">
+                            {doc.url} · score {doc.score ?? '—'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               <div
                 className={`border px-2 py-1.5 ${
                   error ? 'border-[#c96f6f]/35 bg-[#c96f6f]/8' : 'border-[#ece7de]/10 bg-[#11100f]'

@@ -25,10 +25,18 @@ export interface ActiveTrajectoryStats {
   invalid_or_repeated: number; host_escalations?: number; loop_detected?: number;
   cached_queries?: number; geometry_queries?: number; usage?: Record<string, number>;
 }
+export interface ActiveSource {
+  id: string; title: string; edition: string; url: string; snippet: string; retrieved_at?: string | null;
+}
+export interface ActiveRetrieval {
+  step: number; query: string; top_k: number; doc_ids: string[]; provider: string;
+  endpoint?: string | null; retrieved_at: string; grounding: string;
+}
 export interface ActiveTrajectory {
   id: string; name: string; model: string; scripted: boolean; goal: string | null;
   status: string; summary: string; stats: ActiveTrajectoryStats; glyphs: ActiveGlyph[];
-  hypotheses: unknown[]; verifications: unknown[]; steps: ActiveTrajectoryStep[];
+  hypotheses: unknown[]; verifications: unknown[]; retrievals: ActiveRetrieval[];
+  documents: ActiveSource[]; steps: ActiveTrajectoryStep[];
 }
 export const ACTIVE_TRAJECTORIES: ActiveTrajectory[] = '''
 
@@ -89,6 +97,8 @@ def main():
             ],
             "hypotheses": doc.get("hypotheses", []),
             "verifications": doc.get("verifications", []),
+            "retrievals": doc.get("retrievals", []),
+            "documents": doc.get("documents", []),
             "steps": steps,
         })
     args.out.write_text(HEADER + json.dumps(trajectories, ensure_ascii=False) + ";\n", encoding="utf-8")

@@ -49,6 +49,12 @@ def export_trajectory(out, mesh, state, trace):
         "scene_memory": state.get("scene_memory", {}),
         "hypotheses": list(state.get("hypotheses", {}).values()),
         "verifications": list(state.get("verifications", {}).values()),
+        "retrievals": state.get("retrievals", []),
+        "documents": [
+            {"id": row["id"], "title": row.get("title", ""), "edition": row["edition"],
+             "url": row["url"], "snippet": row.get("snippet", ""), "retrieved_at": row.get("retrieved_at")}
+            for row in state.get("docs", {}).values()
+        ],
         "steps": steps,
     }
     dump(out / "active_trajectory.json", doc)

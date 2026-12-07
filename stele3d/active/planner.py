@@ -48,14 +48,21 @@ def suggest(survey):
         if hypothesis["status"] != "open":
             continue
         glyphs = [g for g in state["glyphs"].values() if g["region_id"] == hypothesis["region_id"]]
+        cited = [sid for row in state.get("docs", {}).values() for sid in [row["id"]]]
+        if survey.corpus and not cited:
+            add("search_text", {"query": "".join(hypothesis["candidate_texts"])[:40], "top_k": 4},
+                "look up the candidate characters in the approved corpus before scoring", 0.95, 0.2)
         if not glyphs:
             continue
         glyph = glyphs[-1]
         views = [vid for vid in glyph["evidence_ids"] if state["views"][vid]["aligned"]]
         if views:
-            add("verify_hypothesis", {"glyph_id": glyph["id"], "view_id": views[-1],
-                                      "candidate_text": hypothesis["candidate_texts"][0]},
-                "score a candidate against surviving native relief", 0.9, 0.35)
+            args = {"glyph_id": glyph["id"], "view_id": views[-1],
+                    "candidate_text": hypothesis["candidate_texts"][0]}
+            if cited:
+                args["source_ids"] = cited[:4]
+            add("verify_hypothesis", args,
+                "score a candidate against surviving native relief, citing returned sources", 0.9, 0.35)
 
     for region in state["regions"].values():
         if not region["required"]:

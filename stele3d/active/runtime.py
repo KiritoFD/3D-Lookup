@@ -115,6 +115,8 @@ class ActiveMeshAgent:
             "n_pending": len(self.survey.pending()),
             "open_reviews": [row for row in state.get("reviews", {}).values() if row["status"] == "open"],
             "scene_memory": self.memory.compact(),
+            "retrieval_enabled": bool(self.survey.corpus),
+            "retrievals": state.get("retrievals", []),
             "focus": self._focus(recommendations),
             "recommended_actions": recommendations,
             "last_result": result,

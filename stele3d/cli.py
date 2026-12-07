@@ -58,6 +58,7 @@ def main(argv=None):
     p.add_argument("--corpus",type=Path);p.add_argument("--retrieval",choices=["R0","R1","R2"],default="R0")
     p.add_argument("--no-text-retrieval",action="store_true")
     p.add_argument("--corpus-asset-id",help="Canonical corpus alias for this physical object; required for R2")
+    p.add_argument("--retrieval-endpoint",help="Explicit http(s) retrieval endpoint; responses are recorded with endpoint and timestamp")
     p.add_argument("--oracle-gt",type=Path)
     p.add_argument("--stop-after",type=int,help="Testing: checkpoint after this many completed actions (same output resumes)")
     p.add_argument("--agent",choices=["classic","active"],default="classic",
@@ -117,13 +118,17 @@ def main(argv=None):
             and 1<=a.timeout<=600 and 64<=a.output_tokens<=12000):
         ap.error("Invalid run budgets/resolutions")
     if a.arm=="B0" and a.tiles!=2: ap.error("B0 uses a single full face")
-    if a.retrieval!="R0" and (a.arm!="B7" or not a.corpus or a.no_text_retrieval):
-        ap.error("R1/R2 require B7 and an approved --corpus with retrieval enabled")
+    if a.retrieval!="R0" and ((a.arm!="B7" and a.agent!="active") or not a.corpus or a.no_text_retrieval):
+        ap.error("R1/R2 require B7 or --agent active, plus an approved --corpus")
     if a.retrieval=="R2" and not a.corpus_asset_id: ap.error("R2 requires --corpus-asset-id")
     if (a.arm=="B8")!=bool(a.oracle_gt):
         ap.error("Only B8 accepts/requires explicit --oracle-gt")
     corpus=None
-    if a.retrieval!="R0": corpus=Corpus(a.corpus,a.retrieval,a.corpus_asset_id or m.manifest()["asset_id"])
+    if a.retrieval_endpoint:
+        from .retrieval import HttpCorpus
+        corpus=HttpCorpus(a.retrieval_endpoint,a.allow_remote,a.timeout)
+    elif a.retrieval!="R0":
+        corpus=Corpus(a.corpus,a.retrieval,a.corpus_asset_id or m.manifest()["asset_id"])
     oracle=None
     if a.oracle_gt:
         gt=read(a.oracle_gt)
@@ -154,7 +159,9 @@ def main(argv=None):
         "max_calls":a.max_calls,"max_seconds":a.max_seconds,"max_pixels":a.max_pixels,"max_tokens":a.max_tokens,
         "max_images_turn":a.max_images_turn,"overview_resolution":a.overview_res,"tiles":a.tiles,
         "min_resolution":a.min_res,"fixed_resolution":a.fixed_res,"atlas_resolution":a.atlas_res,
-        "retrieval":a.retrieval,"corpus_sha256":sha_file(a.corpus) if corpus else None,
+        "retrieval":a.retrieval,"corpus_sha256":sha_file(a.corpus) if a.corpus and corpus else None,
+        "retrieval_provider":getattr(corpus,"provider",None),
+        "retrieval_endpoint":getattr(corpus,"endpoint",None),
         "corpus_asset_id":a.corpus_asset_id,"oracle_sha256":sha_file(a.oracle_gt) if oracle else None,
         "delivery":a.delivery,"parser":"native" if a.native_tools else "json","timeout":a.timeout,"output_tokens":a.output_tokens,
         "agent":a.agent,"reasoning_effort":a.reasoning_effort,"active_goal":a.active_goal}

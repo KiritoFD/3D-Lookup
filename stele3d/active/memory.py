@@ -60,5 +60,9 @@ class SceneMemory:
                 for did, row in list(memory["damage"].items())[-8:]
             ],
             "open_hypotheses": [row for row in memory["hypotheses"].values() if row["status"] == "open"],
+            "retrieved_sources": [
+                {"id": row["id"], "title": row.get("title", ""), "edition": row["edition"], "url": row["url"]}
+                for row in self.survey.state.get("docs", {}).values()
+            ],
             "recent_evidence": list(memory["evidence"].items())[-8:],
         }

@@ -13,6 +13,8 @@
 | 持久空间记忆 | `stele3d/active/memory.py` | 由 SQLite 状态投影 surface/region/glyph/damage/hypothesis/evidence，含宿主分配的 ID |
 | 聚焦与排序 | `stele3d/active/planner.py` + `runtime._focus` | 每轮给一个具体问题 + 两条最有区分力的动作；先分类再重渲染，模式/分辨率轮换 |
 | 轨迹导出 | `stele3d/active/trajectory.py` | `active_trajectory.json`，含每步动作、结果、证据、宿主信号 |
+| 文献检索 | `stele3d/retrieval.py` + `search_text` | 本地已批准语料（37 条碑刻/典籍，`configs/corpus/stele_corpus.jsonl`）或显式配置的 HTTP 检索端点；返回 id/title/edition/url/snippet |
+| 出处台账 | `agent.search_text` → `state["retrievals"]` / `state["docs"]` | 每次检索记录 query、top_k、doc_ids、provider、endpoint、retrieved_at、grounding；引用必须命中已返回 id |
 | 演示数据 | `scripts/export_active_trajectories.py` | 生成 `src/engine/activeTrajectories.ts`，供 React 单文件 demo 的「主动取证」页使用 |
 
 保留原有确定性能力：三角面回投、`view_id` 证据绑定、`validity` 无命中图、证据哈希、`ledger.sqlite` 事实源、原网格只读校验。新增工具**不写网格**。
@@ -39,18 +41,38 @@ npm run build:standalone     # 产出 demo/index.html 与 demo/stele3d-demo.html
 
 `--agent classic`（默认）保留 B0–B9 与 B6 Director 路径，历史实验可复现。
 
-## 3. 本轮实测（RTX 3090，Qwen4-35B-A3B UD-IQ4_XS + DFlash2）
+## 3. 检索 → 反证 → 出处闭环
+
+`search_text` 在 Active 模式下可用，查询必须**有依据**：要么出现在已登记实读文本里，要么来自一个开放假说的候选字。返回的文档带 `id / title / edition / url / snippet / retrieved_at`，同时写入 `state["retrievals"]`：
+
+```json
+{"step": 5, "query": "天", "top_k": 4,
+ "doc_ids": ["qzw_parallel_yijing_005", "qzw_prefix_charset", "qzw_variant_003", "qzw_zhiyong_001"],
+ "provider": "approved_local_corpus", "endpoint": null,
+ "retrieved_at": "2026-12-07T03:53:19.379319+00:00",
+ "grounding": "open_hypothesis_or_registered_text"}
+```
+
+反馈路径：`verify_hypothesis` 可带 `source_ids`，宿主校验每个 id 都真实返回过（否则 `UNRETURNED_SOURCE`），并把 `source_ids` / `source_titles` 写进反证记录；`register_findings` 的 `candidates[].source_ids` 同样只接受已返回 id。文献永远只是候选来源，不能改写 `observed_text`。
+
+网络检索：`--retrieval-endpoint https://…` 启用 `HttpCorpus`（POST `{"query","top_k"}` → `{"documents":[{id,url,edition,text,title?,snippet?}]}`），每次响应都记 `endpoint` 与 `retrieved_at`；远程端点必须 HTTPS 且显式 `--allow-remote`，本地回环除外。本轮没有可用密钥，因此**未做真实外网检索实测**，只覆盖了本地语料与本地 stub 端点。
+
+## 4. 本轮实测（RTX 3090，Qwen4-35B-A3B UD-IQ4_XS + DFlash2）
 
 | 轨迹 | 模型 | 状态 | 步数 | 图像 | 视觉像素 | 耗时 | 无效 | 字位 | 假说/反证 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `active-curve01` | qwen4-35b-a3b | resolved | 20 | 40 | 1.44 M | 92.4 s | 5 | 16 | 0 / 0 |
 | `active-plain01` | qwen4-35b-a3b | budget_exhausted | 16 | 33 | 5.02 M | 93.1 s | 2 | 25 | 0 / 0 |
 | `active-erase01` | qwen4-35b-a3b | budget_exhausted | 12 | 25 | 9.83 M | 74.2 s | 2 | 14 | 1 / 3 |
+| `active-corpus01` | qwen4-35b-a3b | budget_exhausted | 16 | 33 | 13.4 M | 82.6 s | 3 | 14 | 1 / 6（0 命中） |
+| `active-corpus-demo` | 脚本动作（语料真实） | ambiguous | 9 | 20 | 7.10 M | 5.4 s | 0 | 1 | 1 / 2（2 次检索、7 条出处） |
 | `active-geometry-demo` | 脚本动作（几何真实） | ambiguous | 9 | 20 | 7.10 M | 5.1 s | 0 | 1 | 1 / 2 |
 
 - `active-curve01`：自主走完六面、登记 16 字位并正常 `finish`；未读一律 null。
 - `active-plain01`：改进后 **6/6 面全部分类**（改进前 0/6），登记 25 字位，无效动作从 4 降到 2。
 - `active-erase01`：自主执行 `measure_relief → propose_hypothesis(服/報) → verify_hypothesis ×2`；两次打分都是 `weak_partial_match`（composite 0.579 / 0.578，residue_recall 0.465 / 0.441），因此没有把候选当实读，停在 `ambiguous`。这正是「假说驱动 + 诚实弃答」的目标行为。
+- `active-corpus-demo`：`search_text("天")` 命中 4 条、`search_text("夫")` 命中 3 条，`verify_hypothesis` 引用 `qzw_prefix_charset`，7 条出处连同 `retrieved_at` 全部入库；两次反证后仍停在 `ambiguous`。
+- `active-corpus01`（真实模型）：模型提出的候选（為/馬、東/果）不在语料里，3 次检索 0 命中，工具如实返回「语料无命中：换候选或直接几何反证」；这条轨迹说明**检索不能替模型猜字**。
 - `active-geometry-demo`：脚本动作、真实几何——178,085 个原三角面、495,799 条边界边、凹深 0.209 mm、连续性 0.112，用于展示工具面与反证结果。
 
 推理侧：DFlash2 单卡暖机后约 135 tok/s 解码，服务显存约 22.2 / 24.6 GiB，PLE 常驻主机内存。

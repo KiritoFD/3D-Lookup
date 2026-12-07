@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stele3d.active import ActiveMeshAgent, export_trajectory
 from stele3d.agent import Survey
 from stele3d.cli import font_default
-from stele3d.geometry import Mesh
+from stele3d.geometry import Mesh, sha_file
+from stele3d.retrieval import Corpus
 from stele3d.report import export
 
 
@@ -33,6 +34,32 @@ class Scripted:
                    {"usage": {}, "native": None}
         return self.steps[index], {"usage": {}, "native": None}
 
+
+CORPUS_STEPS = [
+    {"tool": "inspect", "args": {"region_id": "front_1_1", "modes": ["relief_local", "rubbing"], "resolution": 768},
+     "purpose": "取得正面局部浮雕与拓片"},
+    {"tool": "register_findings", "args": {"region_id": "front_1_1", "view_id": "v0001", "status": "text",
+                                           "direction": "vertical_right_to_left",
+                                           "glyphs": [{"bbox_1000": [60, 60, 240, 240], "observed_text": None,
+                                                       "confidence_class": "unknown",
+                                                       "uncertainty_reason": "上半残损，需文献与几何共同核对"}]},
+     "purpose": "保留未读字位"},
+    {"tool": "measure_relief", "args": {"region_id": "front_1_1", "view_id": "v0001"},
+     "purpose": "量化残留刻痕"},
+    {"tool": "propose_hypothesis", "args": {"region_id": "front_1_1", "candidate_texts": ["天", "夫"],
+                                           "question": "上横是否贯通，右上是否有撇"},
+     "purpose": "提出两个候选"},
+    {"tool": "search_text", "args": {"query": "天", "top_k": 4}, "purpose": "在已批准语料中查候选一出处"},
+    {"tool": "search_text", "args": {"query": "夫", "top_k": 4}, "purpose": "在已批准语料中查候选二出处"},
+    {"tool": "verify_hypothesis", "args": {"glyph_id": "g_00001", "view_id": "v0001", "candidate_text": "天",
+                                           "source_ids": ["qzw_prefix_charset"]},
+     "purpose": "引用语料出处做几何反证"},
+    {"tool": "verify_hypothesis", "args": {"glyph_id": "g_00001", "view_id": "v0001", "candidate_text": "夫"},
+     "purpose": "候选二反证"},
+    {"tool": "finish", "args": {"status": "ambiguous",
+                               "summary": "语料与原生几何都指向残损，两个候选无法区分，保留为歧义。"},
+     "purpose": "诚实结束"},
+]
 
 STEPS = [
     {"tool": "inspect", "args": {"region_id": "front_1_1", "modes": ["relief_local", "rubbing"], "resolution": 768},
@@ -66,6 +93,8 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--unit", default="mm")
     parser.add_argument("--font", default=font_default())
+    parser.add_argument("--mode", choices=["geometry", "corpus"], default="geometry")
+    parser.add_argument("--corpus", type=Path)
     args = parser.parse_args()
     settings = {
         "arm": "B6", "model": Scripted.model, "model_revision": "operator-script",
@@ -78,8 +107,16 @@ def main():
         "delivery": "focused", "parser": "json", "timeout": 120, "output_tokens": 1400,
         "tool_source_sha256": "scripted",
     }
+    steps = CORPUS_STEPS if args.mode == "corpus" else STEPS
+    corpus = None
+    if args.mode == "corpus":
+        if args.corpus is None:
+            raise SystemExit("--mode corpus requires --corpus")
+        corpus = Corpus(args.corpus, "R1", "scripted-demo")
+        settings["retrieval"] = "R1"
+        settings["corpus_sha256"] = sha_file(args.corpus)
     mesh = Mesh(args.mesh, args.unit)
-    survey = Survey(mesh, args.out, Scripted(STEPS), settings)
+    survey = Survey(mesh, args.out, Scripted(steps), settings, corpus)
     agent = ActiveMeshAgent(survey, font_path=args.font)
     state = agent.run()
     trace = survey.ledger.trace()

@@ -113,6 +113,8 @@ python scripts/export_active_trajectories.py --runs runs/active-demo \
 npm run build:standalone
 ```
 
+**文献出处闭环**：`search_text` 在 Active 模式下可用，查询必须来自已登记实读文本或开放假说的候选字；每次检索把 `query / doc_ids / provider / endpoint / retrieved_at` 写进 `state["retrievals"]`，`verify_hypothesis` 的 `source_ids` 只接受真实返回过的 id（否则 `UNRETURNED_SOURCE`）。本地语料是 `configs/corpus/stele_corpus.jsonl`（37 条碑刻/典籍）；外网检索通过 `--retrieval-endpoint https://…` 显式启用，同样逐次记录端点与时间戳。
+
 服务器实测：Qwen4-35B-A3B（UD-IQ4_XS + DFlash2）20 步自主完成六面调查并登记 16 字位（`resolved`，92 s，1.44 M 视觉像素）；另一条轨迹自主执行 `measure_relief → propose_hypothesis → verify_hypothesis ×2`，两次打分都是 `weak_partial_match`，于是停在 `ambiguous` 而不是把候选当实读。多工具长链规划仍是瓶颈，重复调用会被 `LOOP_DETECTED` 与宿主升级打断。完整数据、改进项与局限见 [Active Mesh Evidence Agent](docs/agent/ACTIVE_MESH_AGENT.md)；回放入口是 `demo/stele3d-demo.html` 的 **主动取证** 页。
 
 ## 9. 交互式 Web Demo 与单文件离线 HTML 部署
