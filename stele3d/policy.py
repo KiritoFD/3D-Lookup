@@ -18,7 +18,7 @@ ALLOWED={
     "assess_gap":({"candidate_id","view_id","decision","observed_text","reason"},{"candidate_id","view_id","decision","observed_text","reason"}),
     "read_slot":({"glyph_id","view_id","observed_text","reason"},{"glyph_id","view_id","observed_text","reason"}),
     "skip_damage":({"reason"},{"reason"}),
-    "verify_hypothesis":({"glyph_id","view_id","candidate_text","source_ids","residue_recall","intact_stone_conflict","abraded_fraction","verdict","note"},{"glyph_id","view_id","candidate_text"}),
+    "verify_hypothesis":({"glyph_id","hypothesis_id","view_id","candidate_text","source_ids","residue_recall","intact_stone_conflict","abraded_fraction","verdict","note"},{"view_id","candidate_text"}),
     "query_region":({"region_id"},{"region_id"}),
     "query_surface":({"region_id"},{"region_id"}),
     "query_topology":({"region_id"},{"region_id"}),
@@ -101,7 +101,11 @@ def validate(result):
         if a["observed_text"] is not None: string(a["observed_text"],1)
     if t=="skip_damage": string(a["reason"],180)
     if t=="verify_hypothesis":
-        string(a["glyph_id"],60); string(a["candidate_text"],1)
+        if not ({"glyph_id","hypothesis_id"} & set(a)):
+            raise ValueError("INVALID_ARGS for verify_hypothesis: provide glyph_id or hypothesis_id")
+        for key in ("glyph_id","hypothesis_id"):
+            if key in a: string(a[key],60)
+        string(a["candidate_text"],1)
         if "verdict" in a and a["verdict"] not in {"supported_partial_residue","rejected_intact_conflict","weak_partial_match","inconclusive_over_abraded"}:
             raise ValueError("Invalid hypothesis verification verdict")
         for metric in ("residue_recall","intact_stone_conflict","abraded_fraction"):
@@ -175,7 +179,9 @@ def validate(result):
             raise ValueError("Invalid region classification")
         glyphs=a.get("glyphs",[])
         if not isinstance(glyphs,list) or len(glyphs)>32 or (glyphs and a["status"]!="text"):
-            raise ValueError("Only text regions may record glyphs (max 32 at once)")
+            raise ValueError(f"INVALID_ARGS: only text regions may record glyphs, at most 32 per call "
+                             f"(got {len(glyphs) if isinstance(glyphs,list) else type(glyphs).__name__}); "
+                             "submit large sets in several calls")
         for g in glyphs:
             if not isinstance(g,dict) or set(g)-{"bbox_1000","observed_text","confidence_class",
                 "candidates","damage_status","order_hint","glyph_id","support_view_ids","uncertainty_reason","glyph_view_id"} or "bbox_1000" not in g:

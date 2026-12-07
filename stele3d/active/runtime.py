@@ -18,6 +18,7 @@ SYSTEM = """你是 Active Mesh Evidence Agent。给定原始三角网格，你�
 已经发出的查询记录在 observed 中：不得重复相同的 region+modes+resolution 组合；已观测但未分类的区域应改用 register_findings 分类，而不是再次渲染。
 一次只提交一个动作，严格 JSON：{"tool":"...","args":{...},"purpose":"简短目的"}。不要在 JSON 外输出。
 几何事实、语义解释和损伤成因必须分开。未读字符写 null，不得根据上下文补字。任何结论都不授权修改原始 Mesh。
+register_findings 每次最多 4 个字位，其余分轮提交；JSON 过长会被截断，宁可分多次。
 """ + TOOL_GUIDE
 
 
@@ -39,6 +40,19 @@ class ActiveMeshAgent:
         self.survey.boot()
         self.memory.sync()
         self.survey.ledger.commit()
+
+    def _record_delivery(self, images):
+        state = self.state
+        for label, _, _, vid in images:
+            if not vid:
+                continue
+            state["last_seen_step"][vid] = state["steps"] + 1
+            if vid not in state["seen_views"]:
+                state["seen_views"].append(vid)
+            mode = label.split(" mode=", 1)[1].split(" ", 1)[0]
+            known = state["seen_modes"].setdefault(vid, [])
+            if mode not in known:
+                known.append(mode)
 
     def _focus(self, recommendations):
         """One concrete question plus the two cheapest discriminating actions."""
@@ -248,19 +262,17 @@ class ActiveMeshAgent:
             try:
                 state["pixels_sent"] += sum(item[2] for item in images)
                 state["images_sent"] += len(images)
-                action, reply = self.adapter.next(ctx, [(label, path) for label, path, _, _ in images], state.get("last"))
-                for _, _, _, vid in images:
-                    if vid:
-                        state["last_seen_step"][vid] = state["steps"] + 1
-                        if vid not in state["seen_views"]:
-                            state["seen_views"].append(vid)
-                for label, _, _, vid in images:
-                    if not vid:
-                        continue
-                    mode = label.split(" mode=", 1)[1].split(" ", 1)[0]
-                    known = state["seen_modes"].setdefault(vid, [])
-                    if mode not in known:
-                        known.append(mode)
+                try:
+                    action, reply = self.adapter.next(ctx, [(label, path) for label, path, _, _ in images], state.get("last"))
+                except json.JSONDecodeError:
+                    # The images reached the model; only its reply was unusable.
+                    self._record_delivery(images)
+                    ctx["json_retry"] = (
+                        "上一次回复被截断，不是合法 JSON。只输出一个完整、可解析的 JSON 动作对象，"
+                        "并且只提交一个最小动作（register_findings 每次最多 4 个字位），不要输出任何额外文字。"
+                    )
+                    action, reply = self.adapter.next(ctx, [(label, path) for label, path, _, _ in images], state.get("last"))
+                self._record_delivery(images)
                 for key, value in reply.get("usage", {}).items():
                     if isinstance(value, int) and value >= 0:
                         state["usage"][key] = state["usage"].get(key, 0) + value

@@ -8,3 +8,5 @@ dist/
 .venv/
 runs/
 data/
+# aider scratch
+.aider*

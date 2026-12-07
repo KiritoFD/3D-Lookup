@@ -249,11 +249,19 @@ def propose_hypothesis(survey, args):
 
 
 def verify_hypothesis(survey, args):
-    gid = args["glyph_id"]
+    gid = args.get("glyph_id")
+    if gid is None:
+        hid = args.get("hypothesis_id")
+        hyp = survey.state.get("hypotheses", {}).get(hid)
+        if hyp is None:
+            raise ValueError(f"UNKNOWN_HYPOTHESIS: {hid}; use an id returned by propose_hypothesis")
+        gid = next((row["id"] for row in survey.state["glyphs"].values()
+                    if row["region_id"] == hyp["region_id"] and row["observed_text"] is None), None)
+        if gid is None:
+            raise ValueError(f"HYPOTHESIS_HAS_NO_GLYPH: region {hyp['region_id']} has no unread glyph slot")
     if gid not in survey.state["glyphs"]:
         if gid in survey.state.get("hypotheses", {}):
-            raise ValueError(f"UNKNOWN_GLYPH: {gid} is a hypothesis id; verify_hypothesis needs a "
-                             "glyph_id from scene_memory.glyphs, while propose_hypothesis creates hypotheses")
+            raise ValueError(f"UNKNOWN_GLYPH: {gid} is a hypothesis id; pass it as hypothesis_id instead")
         raise ValueError(f"UNKNOWN_GLYPH: {gid}; use an id from scene_memory.glyphs")
     glyph = survey.state["glyphs"][gid]
     source_ids = args.get("source_ids", [])

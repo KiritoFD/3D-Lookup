@@ -197,6 +197,34 @@ class TestActiveAgent(unittest.TestCase):
         survey.ledger.db.close()
         survey.ledger.lock.close()
 
+    def test_verify_accepts_hypothesis_id(self):
+        from stele3d.cli import font_default
+        if not Path(font_default()).is_file():
+            self.skipTest("CJK font unavailable for host-rendered hypothesis masks")
+        survey = Survey(self.mesh, self.p / "hypid", ScriptedRetrieval(), cfg())
+        agent = ActiveMeshAgent(survey, font_path=font_default())
+        agent.boot()
+        agent.dispatch("inspect", {"region_id": "front_1_1", "modes": ["relief_local"], "resolution": 256})
+        agent.state["seen_views"].append("v0001")
+        agent.state["seen_modes"]["v0001"] = ["relief_local"]
+        agent.dispatch("register_findings", {"region_id": "front_1_1", "view_id": "v0001", "status": "text",
+                                             "glyphs": [{"bbox_1000": [100, 100, 300, 300],
+                                                         "observed_text": None,
+                                                         "confidence_class": "unknown",
+                                                         "uncertainty_reason": "unread"}]})
+        hypothesis = agent.dispatch("propose_hypothesis", {"region_id": "front_1_1",
+                                                           "candidate_texts": ["天", "夫"],
+                                                           "question": "which stroke survives"})
+        result = agent.dispatch("verify_hypothesis", {"hypothesis_id": hypothesis["hypothesis_id"],
+                                                      "view_id": "v0001", "candidate_text": "天"})
+        self.assertEqual(result["glyph_id"], "g_00001")
+        self.assertEqual(result["candidate_text"], "天")
+        with self.assertRaisesRegex(ValueError, "UNKNOWN_HYPOTHESIS"):
+            agent.dispatch("verify_hypothesis", {"hypothesis_id": "hyp_9999", "view_id": "v0001",
+                                                 "candidate_text": "天"})
+        survey.ledger.db.close()
+        survey.ledger.lock.close()
+
     def test_unreturned_source_is_rejected(self):
         survey = Survey(self.mesh, self.p / "nosource", ScriptedRetrieval(), cfg())
         agent = ActiveMeshAgent(survey)
