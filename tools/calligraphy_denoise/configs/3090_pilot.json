@@ -1,0 +1,19 @@
+{
+  "clean_csv": "/root/Workspace/DiT/assets/clean7/train.csv",
+  "master_csv": "/root/Workspace/DiT/data_audit/manifests/master.csv",
+  "real_features": "/root/Workspace/3D-Lookup/research_runs/calligraphy_denoise_20261215/analysis/raw_binary_features.csv.gz",
+  "output": "/root/Workspace/3D-Lookup/research_runs/calligraphy_denoise_20261215/restore_net",
+  "steps": 3000,
+  "resume": null,
+  "batch": 32,
+  "microbatch": 8,
+  "workers": 4,
+  "channels": [24, 48, 96, 192],
+  "lr": 0.0002,
+  "weight_decay": 0.01,
+  "seed": 90,
+  "threshold": 0.7,
+  "validate_every": 500,
+  "validation_images": 64,
+  "real_outputs": 72
+}

@@ -126,7 +126,7 @@ HSR 环节输入齐备（标注图 + 框列表文本），输出为对既有坐�
 
 ## 5. 对 DiT 书法单字清洗的意义（拆分方案）
 
-DiT 侧数据是单字 256px（白底黑墨）、124,486 行，已有 Klein 全量清洗（flux-full）、clean7 启发式分级与 deep-clean v2 审计（Gold/Silver/Bronze）。UniHIR 的可拆部分与远程 VLM 的定位应分开看：
+DiT 侧数据是单字 256px（白底黑墨）、124,486 行，已有 Klein 全量清洗（flux-full）、clean7 启发式分级与 deep-clean v2 审计（Gold/Silver/Bronze）。UniHIR 的可拆部分与远程 VLM 的定位应分开看。单字脏污分布、传统方法对照与 3090 RestoreNet pilot 的最新实测见[书法单字去污与修复研究](../../docs/CALLIGRAPHY_DENOISING_RESEARCH.md)：
 
 | 环节 | 来源 | 处置 |
 |---|---|---|

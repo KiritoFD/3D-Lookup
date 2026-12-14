@@ -133,3 +133,13 @@ npm run build:standalone
   ```
   标准动态版（含后端 Express + Gemini 联网检索引擎）仍可通过 `npm run dev` 或 `npm run build` 启动。
 
+## 10. 书法单字去污与修复研究
+
+`tools/calligraphy_denoise/` 提供真实书法数据脏污统计、传统方法对照、缺陷门控 RestoreNet 训练与单图推理。实验只读使用 3090 上现有 DiT 资产，不修改训练清单或原图；完整方法、指标与边界见[研究报告](docs/CALLIGRAPHY_DENOISING_RESEARCH.md)与[复现说明](tools/calligraphy_denoise/README.md)。
+
+```bash
+# 3090 完整复现
+cd /root/Workspace/3D-Lookup/research_runs/calligraphy_denoise_20261215/tools
+bash run_3090.sh
+```
+

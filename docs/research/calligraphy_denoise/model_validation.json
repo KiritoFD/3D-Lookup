@@ -1,0 +1,120 @@
+{
+  "speck": {
+    "n": 64,
+    "mean": {
+      "clutter_removed": 0.732098303998179,
+      "false_ink_ratio": 0.004349527090174254,
+      "ink_damage": 0.0,
+      "input_iou": 0.9852112570545972,
+      "iou": 0.995760573899706,
+      "mae": 0.0008224823872389209,
+      "precision": 0.995760573899706,
+      "recall": 1.0,
+      "skeleton_f1": 0.9830541765920278,
+      "skeleton_precision": 0.9688373468689004,
+      "skeleton_recall": 0.9999478006681515
+    },
+    "p10_iou": 0.9846469939599244
+  },
+  "fiber": {
+    "n": 64,
+    "mean": {
+      "clutter_removed": 0.8981835921295706,
+      "false_ink_ratio": 0.0012013243853078314,
+      "ink_damage": 0.0,
+      "input_iou": 0.9898924514643099,
+      "iou": 0.9988177199725825,
+      "mae": 0.0004544323568902442,
+      "precision": 0.9988177199725825,
+      "recall": 1.0,
+      "skeleton_f1": 0.9971698197725627,
+      "skeleton_precision": 0.9945067315913164,
+      "skeleton_recall": 0.9999713827838828
+    },
+    "p10_iou": 0.9979767377572752
+  },
+  "blot": {
+    "n": 64,
+    "mean": {
+      "clutter_removed": 1.0,
+      "false_ink_ratio": 0.0,
+      "ink_damage": 0.0,
+      "input_iou": 0.9910760742902394,
+      "iou": 1.0,
+      "mae": 0.0003581729593316041,
+      "precision": 1.0,
+      "recall": 1.0,
+      "skeleton_f1": 1.0,
+      "skeleton_precision": 1.0,
+      "skeleton_recall": 1.0
+    },
+    "p10_iou": 1.0
+  },
+  "border": {
+    "n": 64,
+    "mean": {
+      "clutter_removed": 0.890625,
+      "false_ink_ratio": 0.012420485377843222,
+      "ink_damage": 0.0,
+      "input_iou": 0.9138441878858437,
+      "iou": 0.9889289245449229,
+      "mae": 0.004992702910840308,
+      "precision": 0.9889289245449229,
+      "recall": 1.0,
+      "skeleton_f1": 0.9857135705755349,
+      "skeleton_precision": 0.9747522793982477,
+      "skeleton_recall": 1.0
+    },
+    "p10_iou": 0.9540041067761807
+  },
+  "fade": {
+    "n": 64,
+    "mean": {
+      "false_ink_ratio": 0.0,
+      "ink_damage": 8.493203947953615e-06,
+      "ink_loss_repair": 0.9999915067960521,
+      "input_iou": 0.34375,
+      "iou": 0.9999915067960521,
+      "mae": 0.028985563054934715,
+      "precision": 1.0,
+      "recall": 0.9999915067960521,
+      "skeleton_f1": 1.0,
+      "skeleton_precision": 1.0,
+      "skeleton_recall": 1.0
+    },
+    "p10_iou": 1.0
+  },
+  "mixed": {
+    "n": 64,
+    "mean": {
+      "clutter_removed": 0.942273115545696,
+      "false_ink_ratio": 0.005573528759288498,
+      "ink_damage": 0.0,
+      "input_iou": 0.9636065162165084,
+      "iou": 0.9947786574087311,
+      "mae": 0.001732511140630777,
+      "precision": 0.9947786574087311,
+      "recall": 1.0,
+      "skeleton_f1": 0.988088590703664,
+      "skeleton_precision": 0.9783836991458961,
+      "skeleton_recall": 0.9999673117154811
+    },
+    "p10_iou": 0.9890494095660779
+  },
+  "clean": {
+    "n": 64,
+    "mean": {
+      "false_ink_ratio": 0.0,
+      "ink_damage": 0.0,
+      "input_iou": 1.0,
+      "iou": 1.0,
+      "mae": 2.741346150969548e-06,
+      "precision": 1.0,
+      "recall": 1.0,
+      "skeleton_f1": 1.0,
+      "skeleton_precision": 1.0,
+      "skeleton_recall": 1.0
+    },
+    "p10_iou": 1.0
+  }
+}

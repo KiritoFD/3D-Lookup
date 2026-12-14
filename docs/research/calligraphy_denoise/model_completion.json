@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "step": 3000,
+  "best_step": 3000,
+  "best_score": 0.9947786574087311,
+  "train_rows": 92153,
+  "validation_rows": 10355,
+  "elapsed_seconds": 563.942996263504,
+  "checkpoint_sha256": "19c0678cb4ece995366ff4296b1ecf21f82e02408e105fd73941b8eb9e3a87f0"
+}
