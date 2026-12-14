@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniHIR 古籍破损修复 Demo</title>
+<style>
+  :root { --ink:#1c2321; --muted:#5b6663; --line:#d8ddd9; --accent:#8a5a2b; --bg:#faf9f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Noto Serif SC","Songti SC",Georgia,serif; color:var(--ink); background:var(--bg); line-height:1.65; }
+  header { padding:48px 24px 24px; text-align:center; }
+  header h1 { margin:0 0 8px; font-size:34px; letter-spacing:.06em; }
+  header p { margin:0; color:var(--muted); }
+  main { max-width:1080px; margin:0 auto; padding:0 20px 64px; }
+  section { margin-top:44px; }
+  h2 { font-size:22px; border-bottom:2px solid var(--accent); padding-bottom:6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .pair figure, .single figure { margin:0; }
+  figcaption { text-align:center; color:var(--muted); font-size:14px; margin-top:6px; }
+  img { width:100%; height:auto; border:1px solid var(--line); background:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+  pre { background:#20261f; color:#e8e6da; padding:16px 18px; overflow-x:auto; border-radius:6px; font-size:13.5px; line-height:1.55; }
+  code { font-family:ui-monospace,Consolas,monospace; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th,td { border:1px solid var(--line); padding:8px 12px; text-align:left; }
+  th { background:#efe9dd; }
+  .note { color:var(--muted); font-size:14px; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .step { border:1px solid var(--line); background:#fff; padding:14px 16px; }
+  .step b { color:var(--accent); }
+  footer { text-align:center; color:var(--muted); padding:24px; font-size:13px; }
+  @media (max-width:720px){ .pair{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>UniHIR 古籍破损修复</h1>
+  <p>草稿定位（DGL）→ 反思精修（HSR）→ 字体修复（AR）：对破损历史文献图像做定位、识字与风格一致的补全。</p>
+</header>
+<main>
+
+<section>
+  <h2>官方参数完整运行效果（50-step，6 轮反思）</h2>
+  <div class="pair">
+    <figure>
+      <img src="assets/input_fs159.jpg" alt="输入原图">
+      <figcaption>输入：破损古籍原图（FS_12_159_2）</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/validation/4090_official50/FS_12_159_2.jpg" alt="修复输出">
+      <figcaption>输出：残损区按原版式与字体补全，完好文字保持不变</figcaption>
+    </figure>
+  </div>
+  <p class="note">总墙钟 498 秒（8 分 18 秒），4090 单卡专家驻留模式，峰值显存 18.87 GiB。完全缺损字符的补全为模型依据上下文推测。</p>
+</section>
+
+<section>
+  <h2>输入 / 本地版 / 远程混合版三联对比</h2>
+  <div class="single">
+    <figure>
+      <img src="assets/validation/4090_official50/compare_three.jpg" alt="三联对比">
+      <figcaption>左：输入；中：纯本地 50-step；右：HSR 环节走 3090 远程 VLM 的混合版（551 秒，质量相当但更慢，定位环节不可外包）</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>更多样例</h2>
+  <div class="grid">
+    <figure>
+      <img src="assets/input_fs138.jpg" alt="第二个输入样例">
+      <figcaption>输入样例 FS_12_138_2（待推理）</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/validation/4090_expert10/FS_12_159_2.jpg" alt="10-step 输出">
+      <figcaption>10-step 快速档输出（残损区补全较粗）</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/validation/4090_smoke_hsr1/FS_12_159_2.jpg" alt="冒烟输出">
+      <figcaption>2-step 冒烟输出（仅验证链路）</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>管线与算力分工</h2>
+  <div class="steps">
+    <div class="step"><b>DGL 草稿定位</b><br>生成破损定位图，理解专家逐字转写并给出破损框坐标。</div>
+    <div class="step"><b>HSR 反思精修</b><br>以蓝框标注图复看，逐轮删除误检、新增漏检、修正字符与框位。</div>
+    <div class="step"><b>AR 字体修复</b><br>按最终框集渲染 mask，生成专家在保持字体风格下补全残损区域。</div>
+    <div class="step"><b>专家驻留（4090）</b><br>文本阶段理解专家 BF16 常驻 GPU；Flow 阶段生成专家 BF16 + 理解专家 NF4 常驻。</div>
+    <div class="step"><b>远程 VLM（3090）</b><br>Qwen4-35B-A3B 承担独立转写与单字核验；像素级定位不可靠，不参与框生产。</div>
+  </div>
+</section>
+
+<section>
+  <h2>服务启动命令</h2>
+  <p>权重目录需包含：<code>model.safetensors</code>、<code>ae.safetensors</code>、<code>llm_config.json</code>、<code>vit_config.json</code> 及 tokenizer 文件（约 28 GiB）。以下以 4090 部署机为例，模型路径按实机放置位置替换。</p>
+
+  <h3>1. 4090 推理（专家驻留，官方参数）</h3>
+  <pre><code>cd UniHIR
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. \
+python infer.py \
+  --img_path examples/FS_12_159_2.jpg \
+  --model_path /root/Workspace/UniHIR/UniHIR \
+  --save_path ./results \
+  --residency expert --ref_count 6
+# --num_timesteps 默认为 50；结果图与文本写入 ./results/</code></pre>
+
+  <h3>2. 快速冒烟（验证链路，约 1 分钟级）</h3>
+  <pre><code>CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. \
+python infer.py \
+  --img_path examples/FS_12_159_2.jpg \
+  --model_path /root/Workspace/UniHIR/UniHIR \
+  --save_path ./results_smoke \
+  --residency expert --ref_count 1 --num_timesteps 10 --max_new_tokens 128</code></pre>
+
+  <h3>3. 多卡 legacy 层切分（2–3 张 24GiB 卡）</h3>
+  <pre><code>CUDA_VISIBLE_DEVICES=0,1 PYTHONPATH=. \
+python infer.py \
+  --img_path examples/FS_12_159_2.jpg \
+  --model_path /root/Workspace/UniHIR/UniHIR \
+  --save_path ./results \
+  --residency legacy --max_mem_per_gpu 19GiB --ref_count 6
+# 注意：22GiB 预算下激活峰值会 OOM，请按第 4 节说明的实测值调整</code></pre>
+
+  <h3>4. 3090 远程 VLM 服务（Qwen4-35B-A3B）</h3>
+  <pre><code># 在 3090 上启动（32K 上下文，首次加载约 3 分钟）
+setsid nohup bash /root/Workspace/qwen4-freetoken-mtp/runtime/serve-3d-lookup.sh \
+  &gt; /root/Workspace/qwen4-freetoken-mtp/runtime/serve-unihir.log 2&gt;&amp;1 &amp;
+
+# 在 4090 上经 SSH 隧道使用（客户端自动建隧道，仅替换 HSR 解码）
+UNIHIR_REMOTE_VLM=1 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. \
+python infer.py --img_path examples/FS_12_159_2.jpg \
+  --model_path /root/Workspace/UniHIR/UniHIR \
+  --save_path ./results_remote --residency expert --ref_count 6
+# API 密钥文件默认 /root/.config_qwen4_key（600 权限，不入仓）</code></pre>
+
+  <h3>5. 本 Demo 页面</h3>
+  <pre><code>python -m http.server 8000 --directory demo/unihir
+# 浏览器打开 http://localhost:8000/</code></pre>
+</section>
+
+<section>
+  <h2>性能数据（4090 实测）</h2>
+  <table>
+    <tr><th>项目</th><th>数值</th></tr>
+    <tr><td>官方参数全程（50-step，6 轮）</td><td>498 秒，峰值显存 18.87 GiB</td></tr>
+    <tr><td>DGL 草稿 Flow（50 step，1024）</td><td>34.3 秒</td></tr>
+    <tr><td>草稿文本解码（2760 token）</td><td>129.5 秒（约 21 tok/s）</td></tr>
+    <tr><td>HSR 6 轮文本解码合计</td><td>93.6 秒</td></tr>
+    <tr><td>最终修复 Flow（50 step，2048）</td><td>92.0 秒（约 1.3–1.8 s/step）</td></tr>
+    <tr><td>远程 VLM 整页转写（3090）</td><td>11.8 秒（质量相当或更好）</td></tr>
+    <tr><td>远程 VLM 像素级定位</td><td>不可用（框为编造坐标），定位必须留在本地</td></tr>
+  </table>
+  <p class="note">详细分阶段数据见 <code>UniHIR/docs/validation/4090.md</code>；管线耦合与远程实验全记录见 <code>UniHIR/docs/PIPELINE_COUPLING_AND_REMOTE_VLM.md</code>。</p>
+</section>
+
+</main>
+<footer>UniHIR 推理代码位于仓库 <code>UniHIR/</code> 目录（由原独立仓库拆分并入本仓，拆分前 HEAD 为 3d9903d）。</footer>
+</body>
+</html>
