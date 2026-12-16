@@ -7,7 +7,7 @@
     "dev": "tsx server.ts",
     "start": "node server.ts",
     "build": "vite build",
-    "build:standalone": "vite build --config vite.standalone.config.ts && cp demo/index.html demo/stele3d-demo.html",
+    "build:standalone": "vite build --config vite.standalone.config.ts && mv -f demo/index.html demo/3d-loopup.html && rm -f demo/stele3d-demo.html demo/3d-lookup.md",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "lint": "tsc --noEmit"
   },

@@ -171,6 +171,14 @@ class TestStele(unittest.TestCase):
                 "bbox_1000":[200,200,400,400],"candidates":[{"text":"唐","source_ids":["forged"]}]}]})
         close(s)
 
+    def test_lanting_corpus_search_finds_yonghe_and_title(self):
+        corpus_path = Path(__file__).resolve().parents[1] / "configs" / "corpus" / "stele_corpus.jsonl"
+        c = Corpus(corpus_path, "R1", "demo")
+        for query in ("永和九年", "蘭亭集序", "永和 山陰"):
+            hits = c.search(query, 3)
+            self.assertTrue(hits)
+            self.assertTrue(any("兰亭" in d["title"] or "蘭亭" in d["title"] for d in hits), query)
+
     def test_invalid_action_and_retrieval(self):
         for action in ({"tool":"shell","args":{"x":"ls"}},
              {"tool":"inspect","args":{"region_id":"front","resolution":True}},

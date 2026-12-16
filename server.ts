@@ -84,7 +84,14 @@ const APPROVED_CORPUS: CorpusDoc[] = [
     title: '定武兰亭序（五字损本）',
     edition: '北宋定武石刻传世拓本',
     url: 'corpus://stele3d/lanting_dingwu_008',
-    text: '此地有崇山峻嶺茂林脩竹又有清流激湍映帶左右引以為流觴曲水',
+    text: '永和九年歲在癸丑暮春之初會于會稽山陰之蘭亭修禊事也群賢畢至少長咸集此地有崇山峻嶺茂林脩竹又有清流激湍映帶左右引以為流觴曲水',
+  },
+  {
+    id: 'lanting_full_text',
+    title: '兰亭集序（神龙本全文·王羲之）',
+    edition: '东晋王羲之 · 唐冯承素神龙本摹 · 维基文库校勘全文',
+    url: 'https://zh.wikisource.org/wiki/蘭亭集序',
+    text: '永和九年歲在癸丑暮春之初會于會稽山陰之蘭亭修禊事也群賢畢至少長咸集此地有崇山峻嶺茂林修竹又有清流激湍映帶左右引以為流觴曲水列坐其次雖無絲竹管弦之盛一觴一詠亦足以暢敘幽情是日也天朗氣清惠風和暢仰觀宇宙之大俯察品類之盛所以遊目騁懷足以極視聽之娛信可樂也夫人之相與俯仰一世或取諸懷抱悟言一室之內或因寄所託放浪形骸之外雖趣舍萬殊靜躁不同當其欣於所遇暫得於己快然自足不知老之將至及其所之既倦情隨事遷感慨係之矣向之所欣俯仰之間已為陳跡猶不能不以之興懷況修短隨化終期於盡古人云死生亦大矣豈不痛哉每覽昔人興感之由若合一契未嘗不臨文嗟悼不能喻之於懷固知一死生為虛誕齊彭殤為妄作後之視今亦猶今之視昔悲夫故列敘時人錄其所述雖世殊事異所以興懷其致一也後之覽者亦將有感於斯文',
   },
   {
     id: 'zhangqian_009',
@@ -285,14 +292,28 @@ function ngrams(text: string): Set<string> {
   return set;
 }
 
+function compactTemplate(input: string): string {
+  return input.replace(/[^\p{L}\p{N}□]/gu, '');
+}
+
+function corpusNgrams(text: string): Set<string> {
+  const clean = compactTemplate(text).replace(/□/g, '');
+  const set = new Set<string>();
+  for (const n of [2, 3, 4]) {
+    for (let i = 0; i <= clean.length - n; i++) set.add(clean.slice(i, i + n));
+  }
+  return set;
+}
+
 function searchLocalCorpus(contextTemplate: string, topK = 4) {
-  const compact = compactText(contextTemplate);
+  const compact = compactTemplate(contextTemplate);
   const gapIdx = compact.indexOf('□');
   const leftAnchor = gapIdx >= 0 ? compact.slice(Math.max(0, gapIdx - 4), gapIdx) : compact.slice(0, 4);
   const rightAnchor = gapIdx >= 0 ? compact.slice(gapIdx + 1, gapIdx + 5) : '';
   const queryGrams = ngrams(compact);
+  const chars = Array.from(new Set(Array.from(compact.replace(/□/g, ''))));
 
-  const hits: Array<{
+  type Hit = {
     id: string;
     title: string;
     edition: string;
@@ -301,53 +322,57 @@ function searchLocalCorpus(contextTemplate: string, topK = 4) {
     score: number;
     matchedChar: string | null;
     authority: string;
-  }> = [];
+  };
+  const exact: { hit: Hit; score: number }[] = [];
+  const substring: { hit: Hit; score: number }[] = [];
+  const coverage: { hit: Hit; score: number }[] = [];
 
   for (const doc of APPROVED_CORPUS) {
-    const docGrams = ngrams(doc.text);
+    const docGrams = corpusNgrams(doc.text);
+    const shared = [...queryGrams].filter((g) => docGrams.has(g));
     let score = 0;
     let longest = '';
-    for (const g of queryGrams) {
-      if (docGrams.has(g)) {
-        score += g.length * g.length;
-        if (g.length > longest.length) longest = g;
-      }
+    for (const g of shared) {
+      score += g.length * g.length;
+      if (g.length > longest.length) longest = g;
     }
-    if (score === 0) continue;
-
     let matchedChar: string | null = null;
-    if (leftAnchor.length >= 2) {
+    if (leftAnchor.length >= 2 && doc.text.includes(leftAnchor)) {
       const idx = doc.text.indexOf(leftAnchor);
-      if (idx >= 0 && idx + leftAnchor.length < doc.text.length) {
-        const cand = doc.text[idx + leftAnchor.length];
-        if (!rightAnchor || doc.text.slice(idx + leftAnchor.length + 1).startsWith(rightAnchor.slice(0, 1))) {
-          matchedChar = cand;
-        } else {
-          matchedChar = cand;
-        }
-      }
-    } else if (rightAnchor.length >= 2) {
+      if (idx + leftAnchor.length < doc.text.length) matchedChar = doc.text[idx + leftAnchor.length];
+    } else if (rightAnchor.length >= 2 && doc.text.includes(rightAnchor)) {
       const idx = doc.text.indexOf(rightAnchor);
-      if (idx > 0) {
-        matchedChar = doc.text[idx - 1];
-      }
+      if (idx > 0) matchedChar = doc.text[idx - 1];
     }
-
-    const pos = Math.max(0, doc.text.indexOf(longest));
-    hits.push({
+    const makeHit = (pos: number, hitScore: number): Hit => ({
       id: doc.id,
       title: doc.title,
       edition: doc.edition,
       url: doc.url,
-      snippet: doc.text.slice(Math.max(0, pos - 12), pos + 28),
-      score,
+      snippet: doc.text.slice(Math.max(0, pos - 24), pos + 80),
+      score: hitScore,
       matchedChar,
       authority: 'untrusted_source_text; must be verified on original 3D mesh',
     });
+    if (shared.length > 0) {
+      exact.push({ hit: makeHit(Math.max(0, doc.text.indexOf(longest)), score), score });
+      continue;
+    }
+    const cleanDoc = compactTemplate(doc.text);
+    if (compact && cleanDoc.includes(compact)) {
+      substring.push({ hit: makeHit(Math.max(0, cleanDoc.indexOf(compact)), compact.length ** 2), score: compact.length ** 2 });
+      continue;
+    }
+    const matched = chars.filter((ch) => doc.text.includes(ch));
+    if (matched.length > 0) {
+      const coverScore = matched.reduce((sum, ch) => sum + doc.text.split(ch).length - 1, 0);
+      coverage.push({ hit: makeHit(doc.text.indexOf(matched[0]), coverScore), score: coverScore });
+    }
   }
 
-  hits.sort((a, b) => b.score - a.score);
-  return hits.slice(0, topK);
+  const rank = (rows: { hit: Hit; score: number }[]) =>
+    rows.sort((a, b) => b.score - a.score || a.hit.id.localeCompare(b.hit.id)).map((r) => r.hit);
+  return [...rank(exact), ...rank(substring), ...rank(coverage)].slice(0, topK);
 }
 
 interface RetrievedCandidate {

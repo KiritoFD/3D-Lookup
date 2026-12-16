@@ -1,0 +1,432 @@
+from dataclasses import dataclass
+import json
+import math
+import re
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
+
+from data.transforms import ExactImageTransform
+
+
+BOX_PATTERN = re.compile(r"<\|box_start\|>(\d+),(\d+),(\d+),(\d+),(.)<\|box_end\|>")
+AUTO_CALL_TOKEN_EQUIVALENT = 1024
+
+
+@dataclass(frozen=True)
+class ROIBox:
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+    char: str
+
+
+@dataclass(frozen=True)
+class ROITask:
+    roi_id: str
+    original_size: tuple[int, int]
+    crop_xyxy: tuple[int, int, int, int]
+    generation_size: tuple[int, int]
+    boxes_global_px: tuple[ROIBox, ...]
+    boxes_local_px: tuple[ROIBox, ...]
+
+
+@dataclass(frozen=True)
+class ROIPlan:
+    original_size: tuple[int, int]
+    boxes: tuple[ROIBox, ...]
+    tasks: tuple[ROITask, ...]
+    mode: str
+    estimated_tokens: int
+
+    def to_dict(self):
+        return {
+            "original_size": list(self.original_size),
+            "mode": self.mode,
+            "estimated_tokens": self.estimated_tokens,
+            "tasks": [
+                {
+                    "roi_id": task.roi_id,
+                    "original_size": list(task.original_size),
+                    "crop_xyxy": list(task.crop_xyxy),
+                    "generation_size": list(task.generation_size),
+                    "padding_ltrb": [
+                        0,
+                        0,
+                        max(0, task.crop_xyxy[2] - task.original_size[0]),
+                        max(0, task.crop_xyxy[3] - task.original_size[1]),
+                    ],
+                    "mode": "local",
+                    "edit_mask_path": f"{task.roi_id}/edit_mask.png",
+                    "boxes_global_px": [
+                        [box.x1, box.y1, box.x2, box.y2, box.char]
+                        for box in task.boxes_global_px
+                    ],
+                    "boxes_local_px": [
+                        [box.x1, box.y1, box.x2, box.y2, box.char]
+                        for box in task.boxes_local_px
+                    ],
+                }
+                for task in self.tasks
+            ],
+        }
+
+
+def parse_text_merge(
+    text_merge: str,
+    image_size: tuple[int, int],
+    annotation_renderer=None,
+) -> tuple[ROIBox, ...]:
+    width, height = image_size
+    final_marker = text_merge.rfind("这张古籍图像")
+    if final_marker >= 0:
+        text_merge = text_merge[final_marker:]
+
+    matches = list(BOX_PATTERN.finditer(text_merge))
+    if text_merge.count("<|box_start|>") != len(matches):
+        raise ValueError("text_merge contains a malformed character box")
+    if annotation_renderer is not None:
+        annotations = annotation_renderer.parse_stepref_annotations(text_merge, image_size)
+        return tuple(ROIBox(*annotation) for annotation in annotations)
+
+    boxes = {}
+    for match in matches:
+        coords = tuple(int(match.group(index)) for index in range(1, 5))
+        char = match.group(5).strip()
+        if any(coord < 0 or coord > 1000 for coord in coords) or not char:
+            print(f"[roi-plan] skipping invalid annotation: {match.group(0)}", flush=True)
+            continue
+        x1, y1, x2, y2 = int(coords[0] * width / 1000), int(coords[1] * height / 1000), int(coords[2] * width / 1000), int(coords[3] * height / 1000)
+        x1, y1, x2, y2 = x1 - 2, y1 - 2, x2 + 2, y2 + 2
+        x1, x2 = max(0, min(width, x1)), max(0, min(width, x2))
+        y1, y2 = max(0, min(height, y1)), max(0, min(height, y2))
+        if x1 < x2 and y1 < y2:
+            boxes[(x1, y1, x2, y2, char)] = ROIBox(x1, y1, x2, y2, char)
+        else:
+            print(f"[roi-plan] skipping empty or reversed annotation: {match.group(0)}", flush=True)
+
+    if not boxes and matches:
+        raise ValueError("text_merge contains no valid in-bounds character boxes")
+    return tuple(boxes[key] for key in sorted(boxes))
+
+
+def _touches(a: ROIBox, b: ROIBox, context: int) -> bool:
+    return not (
+        a.x2 + context < b.x1
+        or b.x2 + context < a.x1
+        or a.y2 + context < b.y1
+        or b.y2 + context < a.y1
+    )
+
+
+def _components(boxes: tuple[ROIBox, ...], context: int) -> list[list[ROIBox]]:
+    remaining = set(range(len(boxes)))
+    groups = []
+    while remaining:
+        seed = min(remaining)
+        remaining.remove(seed)
+        group_ids = [seed]
+        changed = True
+        while changed:
+            changed = False
+            for index in sorted(remaining):
+                if any(_touches(boxes[index], boxes[group], context) for group in group_ids):
+                    remaining.remove(index)
+                    group_ids.append(index)
+                    changed = True
+        groups.append([boxes[index] for index in group_ids])
+    return groups
+
+
+def _crop_for_group(group: list[ROIBox], image_size: tuple[int, int], size: int, context: int):
+    width, height = image_size
+    x1 = min(box.x1 for box in group) - context
+    y1 = min(box.y1 for box in group) - context
+    x2 = max(box.x2 for box in group) + context
+    y2 = max(box.y2 for box in group) + context
+    if x2 - x1 > size or y2 - y1 > size:
+        return None
+
+    center_x = (x1 + x2) // 2
+    center_y = (y1 + y2) // 2
+    left = min(max(0, center_x - size // 2), max(0, width - size))
+    top = min(max(0, center_y - size // 2), max(0, height - size))
+    return left, top, left + size, top + size
+
+
+def plan_rois(
+    image_size: tuple[int, int],
+    text_merge: str,
+    roi_size: int = 512,
+    context: int = 48,
+    mode: str = "local",
+    full_generation_size: tuple[int, int] | None = None,
+    annotation_renderer=None,
+) -> ROIPlan:
+    if roi_size not in (512, 768, 1024):
+        raise ValueError("roi_size must be 512, 768, or 1024")
+    if mode not in ("local", "full", "auto"):
+        raise ValueError("mode must be local, full, or auto")
+    if context < 0:
+        raise ValueError("context must be non-negative")
+
+    boxes = parse_text_merge(text_merge, image_size, annotation_renderer)
+    tasks = []
+    covered_boxes = set()
+    for group in _components(boxes, context):
+        size = roi_size
+        crop = _crop_for_group(group, image_size, size, context)
+        if crop is None:
+            for candidate in (512, 768, 1024):
+                if candidate < roi_size:
+                    continue
+                crop = _crop_for_group(group, image_size, candidate, context)
+                if crop is not None:
+                    size = candidate
+                    break
+        if crop is None:
+            continue
+
+        local_boxes = tuple(
+            ROIBox(box.x1 - crop[0], box.y1 - crop[1], box.x2 - crop[0], box.y2 - crop[1], box.char)
+            for box in group
+        )
+        if any(
+            box.x1 < 0 or box.y1 < 0 or box.x2 > size or box.y2 > size
+            for box in local_boxes
+        ):
+            raise RuntimeError("ROI crop does not fully contain its character boxes")
+        tasks.append(
+            ROITask(
+                f"page_roi_{len(tasks):03d}", image_size, crop, (size, size), tuple(group), local_boxes
+            )
+        )
+        covered_boxes.update(group)
+
+    uncovered = set(boxes) - covered_boxes
+    if uncovered and mode == "local":
+        raise ValueError(f"local ROI plan cannot cover {len(uncovered)} character boxes at 1024px")
+
+    estimated_tokens = sum(width * height // 256 for width, height in (task.generation_size for task in tasks))
+    selected = "local" if mode == "auto" else mode
+    full_size = full_generation_size or image_size
+    full_tokens = math.ceil(full_size[0] * full_size[1] / 256)
+    local_cost = estimated_tokens + len(tasks) * AUTO_CALL_TOKEN_EQUIVALENT
+    full_cost = full_tokens + AUTO_CALL_TOKEN_EQUIVALENT
+    if mode == "auto" and (uncovered or local_cost >= full_cost):
+        selected = "full"
+    return ROIPlan(image_size, boxes, tuple(tasks), selected, estimated_tokens)
+
+
+def _pad_crop(image: Image.Image, crop_xyxy: tuple[int, int, int, int]) -> Image.Image:
+    left, top, right, bottom = crop_xyxy
+    width, height = image.size
+    crop = image.crop((max(0, left), max(0, top), min(width, right), min(height, bottom)))
+    padding = (max(0, -left), max(0, -top), max(0, right - width), max(0, bottom - height))
+    return ImageOps.expand(crop, padding, fill=0)
+
+
+def _edit_mask(
+    task: ROITask,
+    width: int,
+    height: int,
+    border: int,
+    feather: int,
+) -> Image.Image:
+    if border < 0 or feather < 0:
+        raise ValueError("mask border and feather must be non-negative")
+    allowed = Image.new("L", (width, height), 0)
+    core = Image.new("L", (width, height), 0)
+    allowed_draw = ImageDraw.Draw(allowed)
+    core_draw = ImageDraw.Draw(core)
+    for box in task.boxes_local_px:
+        allowed_draw.rectangle(
+            (
+                max(0, box.x1 - border - feather),
+                max(0, box.y1 - border - feather),
+                min(width - 1, box.x2 + border + feather),
+                min(height - 1, box.y2 + border + feather),
+            ),
+            fill=255,
+        )
+        core_draw.rectangle(
+            (
+                max(0, box.x1 - border),
+                max(0, box.y1 - border),
+                min(width - 1, box.x2 + border),
+                min(height - 1, box.y2 + border),
+            ),
+            fill=255,
+        )
+    if not feather:
+        return core
+    blurred = core.filter(ImageFilter.GaussianBlur(radius=max(1, feather / 2)))
+    return ImageChops.multiply(blurred, allowed)
+
+
+def _local_condition(inferencer, image_internal: Image.Image, task: ROITask):
+    crop = _pad_crop(image_internal, task.crop_xyxy).convert("RGB")
+    if crop.size != task.generation_size:
+        raise RuntimeError(f"ROI crop shape mismatch: {crop.size} != {task.generation_size}")
+    annotations = [(box.x1, box.y1, box.x2, box.y2, box.char) for box in task.boxes_local_px]
+    condition = inferencer.anno_render.create_comparison_image(crop, annotations)
+    return crop, condition
+
+
+def _match_source_palette(image: Image.Image, generated: Image.Image) -> Image.Image:
+    grayscale = image.convert("L").convert("RGB")
+    source_chroma = max(
+        channel[1]
+        for channel in ImageStat.Stat(ImageChops.difference(image.convert("RGB"), grayscale)).extrema
+    )
+    if source_chroma <= 8:
+        return generated.convert("L").convert("RGB")
+    return generated
+
+
+def _generate_roi(
+    inferencer,
+    image_internal: Image.Image,
+    task: ROITask,
+    num_timesteps: int,
+    seed: int,
+):
+    crop, condition = _local_condition(inferencer, image_internal, task)
+    transform = ExactImageTransform(task.generation_size[0], 16)
+    generated = inferencer.run_ar_conditioned_image(
+        condition,
+        generation_size=task.generation_size,
+        vae_transform=transform,
+        num_timesteps=num_timesteps,
+        seed=seed,
+    ).convert("RGB")
+    blended_source = _match_source_palette(crop, generated)
+    return crop, condition, generated, blended_source
+
+
+def run_ar(
+    inferencer,
+    image_internal: Image.Image,
+    annotations: str,
+    roi: ROITask | None = None,
+    generation_size: tuple[int, int] | None = None,
+    num_timesteps: int = 50,
+    seed: int = 42,
+):
+    if roi is not None:
+        if roi.original_size != image_internal.size:
+            raise ValueError(f"ROI was planned for {roi.original_size}, got image {image_internal.size}")
+        if generation_size is not None and generation_size != roi.generation_size:
+            raise ValueError(f"generation_size {generation_size} does not match ROI {roi.generation_size}")
+        cached_boxes = set(parse_text_merge(annotations, image_internal.size, inferencer.anno_render))
+        if not set(roi.boxes_global_px).issubset(cached_boxes):
+            raise ValueError("ROI annotations do not match the supplied cached text_merge")
+        return _generate_roi(inferencer, image_internal, roi, num_timesteps, seed)[2]
+
+    final_start = annotations.rfind("这张古籍图像")
+    if final_start >= 0:
+        annotations = annotations[final_start:]
+    parsed = inferencer.anno_render.parse_stepref_annotations(annotations, image_internal.size)
+    condition = inferencer.anno_render.create_comparison_image(image_internal, parsed)
+    transform = None
+    if generation_size is not None:
+        if generation_size[0] != generation_size[1]:
+            raise ValueError("explicit AR generation_size must be square")
+        transform = ExactImageTransform(generation_size[0], 16)
+    return inferencer.run_ar_conditioned_image(
+        condition,
+        generation_size=generation_size,
+        vae_transform=transform,
+        num_timesteps=num_timesteps,
+        seed=seed,
+    )
+
+
+def run_full_cached_ar(
+    inferencer,
+    image_internal: Image.Image,
+    text_merge: str,
+    num_timesteps: int = 50,
+    seed: int | None = None,
+):
+    return run_ar(inferencer, image_internal, text_merge, num_timesteps=num_timesteps, seed=seed)
+
+
+def run_cached_ar(
+    inferencer,
+    image_internal: Image.Image,
+    text_merge: str,
+    output_dir: str | None = None,
+    mode: str = "auto",
+    roi_size: int = 512,
+    num_timesteps: int = 50,
+    seed: int = 42,
+    mask_border: int = 2,
+    mask_feather: int = 6,
+):
+    full_size = inferencer.vae_transform_gen.resize_transform(image_internal).size
+    plan = plan_rois(
+        image_internal.size,
+        text_merge,
+        roi_size,
+        mode=mode,
+        full_generation_size=full_size,
+        annotation_renderer=inferencer.anno_render,
+    )
+    root = Path(output_dir) if output_dir else None
+    if root:
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "roi_plan.json").write_text(
+            json.dumps(plan.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    if plan.mode == "full":
+        generated = run_full_cached_ar(inferencer, image_internal, text_merge, num_timesteps, seed)
+        if root:
+            generated.save(root / "raw_generated_full.png")
+            generated.save(root / "full_composite.png")
+        return generated, plan
+
+    composite = image_internal.copy().convert("RGB")
+    edit_coverage = Image.new("L", image_internal.size, 0)
+    masks = {}
+    for task in plan.tasks:
+        mask = _edit_mask(task, *task.generation_size, mask_border, mask_feather)
+        x, y, _, _ = task.crop_xyxy
+        global_mask = Image.new("L", image_internal.size, 0)
+        global_mask.paste(mask, (x, y))
+        if ImageChops.multiply(edit_coverage, global_mask).getbbox():
+            raise RuntimeError("planned ROI edit masks overlap")
+        edit_coverage = ImageChops.lighter(edit_coverage, global_mask)
+        masks[task.roi_id] = mask
+
+    for index, task in enumerate(plan.tasks):
+        original, condition, generated, blended_source = _generate_roi(
+            inferencer,
+            image_internal,
+            task,
+            num_timesteps,
+            seed + index,
+        )
+        x, y, _, _ = task.crop_xyxy
+        mask = masks[task.roi_id]
+        blended = Image.composite(blended_source, original, mask)
+        composite.paste(blended_source, (x, y), mask)
+
+        if root:
+            roi_dir = root / task.roi_id
+            roi_dir.mkdir(parents=True, exist_ok=True)
+            original.save(roi_dir / "original.png")
+            condition.save(roi_dir / "annotated_condition.png")
+            generated.save(roi_dir / "raw_generated_roi.png")
+            if blended_source is not generated:
+                blended_source.save(roi_dir / "palette_matched_roi.png")
+            mask.save(roi_dir / "edit_mask.png")
+            blended.save(roi_dir / "blended_roi.png")
+
+    if root:
+        composite.save(root / "full_composite.png")
+    return composite, plan
+
+

@@ -18,6 +18,20 @@ export interface ActiveTrajectoryImage { src: string; caption: string }
 export interface ActiveTrajectoryStep {
   step: number; actor: string; tool: string | null; args: unknown; purpose?: string | null;
   result: unknown; latency?: number | null; images: ActiveTrajectoryImage[];
+  reasoning?: string | null;
+  focus?: { kind?: string; question?: string; glyph_id?: string; region_id?: string; panel?: string; options?: string[]; [key: string]: unknown } | null;
+  loop_state?: {
+    n_pending?: number; n_glyphs?: number; n_unread_glyphs?: number;
+    n_hypotheses?: number; n_verifications?: number; n_retrievals?: number;
+    consecutive_errors?: number; repeat_count?: number; loop_hits?: number;
+  } | null;
+  usage?: {
+    total_tokens?: number;
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+    [key: string]: unknown;
+  };
 }
 export interface ActiveGlyph { glyph_id: string; observed_text: string | null; bbox_1000: number[]; confidence_class: string }
 export interface ActiveTrajectoryStats {
@@ -85,6 +99,10 @@ def main():
                 "step": step["step"], "actor": step.get("actor", "model"), "tool": step.get("tool"),
                 "args": step.get("args"), "purpose": step.get("purpose"), "result": step.get("result"),
                 "latency": step.get("latency_seconds"), "images": images,
+                "reasoning": step.get("reasoning"),
+                "focus": step.get("focus"),
+                "loop_state": step.get("loop_state"),
+                "usage": step.get("usage"),
             })
         trajectories.append({
             "id": run.name, "name": run.name, "model": doc["model"], "scripted": doc["scripted"],

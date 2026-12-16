@@ -21,6 +21,9 @@ def export_trajectory(out, mesh, state, trace):
             "result": result, "observations": event.get("observations", []),
             "latency_seconds": event.get("latency_seconds"),
             "usage": event.get("usage", {}), "reasoning_effort": event.get("reasoning_effort"),
+            "reasoning": event.get("reasoning"),
+            "focus": event.get("focus"),
+            "loop_state": event.get("loop_state"),
             "recommended_actions": event.get("recommended_actions", []),
         })
     doc = {

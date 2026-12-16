@@ -1,11 +1,4 @@
-"""Pure-PyTorch attention kernels used by UniHIR inference.
-
-The packed adapter keeps the model's variable-length sequence semantics while
-delegating each independent sample to PyTorch SDPA.  Fused backends (Flash /
-Efficient / cuDNN) are preferred and MATH is only the fallback; override with
-``UNIHIR_SDPA_BACKENDS=flash,math`` etc.  The chunked path is an exact
-query-axis decomposition for memory-bounded long sequences.
-"""
+"""Pure-PyTorch SDPA kernels for UniHIR's packed inference sequences."""
 
 import os
 from typing import List, Optional
@@ -25,10 +18,8 @@ _BACKEND_NAMES = {
     "cudnn_attention": SDPBackend.CUDNN_ATTENTION,
     "math": SDPBackend.MATH,
 }
-# Fused kernels first; MATH remains the compatibility fallback. PyTorch skips
-# backends that do not support the operand shapes/mask at dispatch time.
+# Keep inference on PyTorch backends without requiring external flash-attn.
 _DEFAULT_BACKENDS = [
-    SDPBackend.FLASH_ATTENTION,
     SDPBackend.EFFICIENT_ATTENTION,
     SDPBackend.CUDNN_ATTENTION,
     SDPBackend.MATH,

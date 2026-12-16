@@ -41,6 +41,20 @@ class ActiveMeshAgent:
         self.memory.sync()
         self.survey.ledger.commit()
 
+    def _loop_state(self):
+        state = self.state
+        return {
+            "n_pending": len(self.survey.pending()),
+            "n_glyphs": len(state.get("glyphs", {})),
+            "n_unread_glyphs": sum(1 for g in state.get("glyphs", {}).values() if g.get("observed_text") is None),
+            "n_hypotheses": len(state.get("hypotheses", {})),
+            "n_verifications": len(state.get("verifications", {})),
+            "n_retrievals": len(state.get("retrievals", [])),
+            "consecutive_errors": state.get("consecutive_errors", 0),
+            "repeat_count": state.get("repeat_count", 0),
+            "loop_hits": state.get("loop_hits", 0),
+        }
+
     def _record_delivery(self, images):
         state = self.state
         for label, _, _, vid in images:
@@ -253,6 +267,8 @@ class ActiveMeshAgent:
                         "result": result, "observations": [], "latency_seconds": round(time.monotonic() - started, 5),
                         "usage": {}, "reasoning_effort": cfg.get("reasoning_effort", "low"),
                         "recommended_actions": ctx["recommended_actions"],
+                        "focus": ctx.get("focus"),
+                        "loop_state": self._loop_state(),
                     })
                     continue
             started = time.monotonic()
@@ -328,7 +344,10 @@ class ActiveMeshAgent:
                 ],
                 "latency_seconds": round(time.monotonic() - started, 5),
                 "usage": reply.get("usage", {}), "reasoning_effort": cfg.get("reasoning_effort", "low"),
+                "reasoning": reply.get("reasoning"),
                 "recommended_actions": ctx["recommended_actions"],
+                "focus": ctx.get("focus"),
+                "loop_state": self._loop_state(),
             }
             state["steps"] += 1
             state["last"] = {"native": reply.get("native"), "result": result}

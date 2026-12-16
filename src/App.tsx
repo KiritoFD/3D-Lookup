@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -8,10 +9,13 @@ import {
   Landmark,
   PanelRightClose,
   PanelRightOpen,
+  Pause,
   Play,
   Sun,
 } from 'lucide-react';
 import { ActiveAgentView } from './components/ActiveAgentView';
+import type { ActiveTrajectory, ActiveTrajectoryStep } from './engine/activeTrajectories';
+import { searchClientCorpusLocal } from './engine/clientCorpus';
 import { ActiveViewPanel } from './components/ActiveViewPanel';
 import { BenchmarksView } from './components/BenchmarksView';
 import { DirectorPanel } from './components/DirectorPanel';
@@ -85,8 +89,27 @@ const PROFILE_PRESETS: { id: string; label: string; line: [[number, number], [nu
   { id: 'weathered', label: '风化浅刻区', line: [[500, 405], [705, 405]] },
 ];
 
+/**
+ * Highlight every query character that appears in a retrieved snippet.
+ * The query may contain spaces or non-contiguous anchors, so match per character.
+ */
+function highlightSnippet(snippet: string, query: string): ReactNode {
+  const chars = Array.from(new Set(Array.from(query).filter((ch) => /\p{L}|\p{N}/u.test(ch))));
+  if (chars.length === 0) return snippet;
+  const pattern = new RegExp(`(${chars.map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gu');
+  return snippet.split(pattern).map((part, i) =>
+    chars.includes(part) ? (
+      <mark key={i} className="rounded bg-[#e9c080]/35 px-0.5 text-[#ffe6b0] ring-1 ring-[#e9c080]/60">
+        {part}
+      </mark>
+    ) : (
+      <span key={i}>{part}</span>
+    ),
+  );
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('inspect');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('active_agent');
   const [scenarioId, setScenarioId] = useState<ScenarioId>('severe_compound_damage');
   const [engineVersion, setEngineVersion] = useState<AgentEngineVersion>('optimized');
 
@@ -113,7 +136,14 @@ export default function App() {
   const [activeTrajectoryId, setActiveTrajectoryId] = useState<string | null>(null);
   const [directorStepIdx, setDirectorStepIdx] = useState<number>(0);
   const [isPlayingDirector, setIsPlayingDirector] = useState<boolean>(false);
+  const [isPlayingActive, setIsPlayingActive] = useState<boolean>(false);
+  const [activeContext, setActiveContext] = useState<{
+    trajectory: ActiveTrajectory;
+    step: ActiveTrajectoryStep;
+  } | null>(null);
   const [modelStatus, setModelStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [corpusQuery, setCorpusQuery] = useState('');
+  const [corpusHits, setCorpusHits] = useState<ReturnType<typeof searchClientCorpusLocal>['documents']>([]);
 
   const filteredSpecimens = useMemo(() => {
     if (specimenGroupFilter === 'all') return CALIBRATED_SPECIMENS_36;
@@ -259,6 +289,18 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [isPlayingDirector, directorSteps]);
 
+  // Playback drives the literature search box: only when a search_text step is
+  // active do we fill its query and run the live local engine. The last result
+  // stays visible afterwards so the loop's "查" phase remains readable.
+  useEffect(() => {
+    const step = activeContext?.step;
+    if (step?.tool !== 'search_text') return;
+    const q = String((step.args as { query?: unknown })?.query ?? '').trim();
+    setCorpusQuery(q);
+    if (q) setCorpusHits(searchClientCorpusLocal(q, 5).documents);
+    // Playback drives the box when a search step becomes current.
+  }, [activeContext?.step]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -403,8 +445,16 @@ export default function App() {
   };
 
   const handleStartLiveDemo = () => {
-    const flagship = EXEMPLAR_TRAJECTORIES.find((t) => t.id === 'traj_t7_severe_compound') ?? EXEMPLAR_TRAJECTORIES[0];
-    handleLaunchTrajectory(flagship, true);
+    if (activeTab === 'active_agent') {
+      setIsPlayingActive((v) => !v);
+      return;
+    }
+    if (activeTab === 'director') {
+      setIsPlayingDirector((v) => !v);
+      return;
+    }
+    setActiveTab('active_agent');
+    setIsPlayingActive(true);
   };
 
   const focusRect: [number, number, number, number] | undefined =
@@ -430,36 +480,36 @@ export default function App() {
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#11100f] text-[#ece7de]">
       {/* 3-Zone Archival Studio Top Bar */}
-      <header className="relative z-20 flex h-[68px] shrink-0 items-center justify-between gap-5 border-b border-[#c8924a]/15 bg-gradient-to-r from-[#201b14] via-[#171513] to-[#11100f] px-5 shadow-[0_8px_28px_rgba(0,0,0,0.22)] md:px-6">
+      <header className="relative z-20 flex h-[60px] shrink-0 items-center justify-between gap-4 border-b border-[#c8924a]/18 bg-gradient-to-r from-[#1d1914] via-[#151311] to-[#11100f] px-5 shadow-[0_8px_28px_rgba(0,0,0,0.28)]">
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
-            setActiveTab('inspect');
+            setActiveTab('active_agent');
           }}
           className="flex items-center gap-3 whitespace-nowrap shrink-0"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-xl border border-[#c8924a]/25 bg-[#c8924a]/10 text-[#e9c080] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-            <Landmark className="h-[18px] w-[18px]" strokeWidth={1.8} />
+          <span className="grid h-8 w-8 place-items-center rounded-xl border border-[#c8924a]/30 bg-[#c8924a]/12 text-[#e9c080] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+            <Landmark className="h-[17px] w-[17px]" strokeWidth={1.8} />
           </span>
           <span className="flex flex-col gap-0.5">
-            <span className="font-display text-[15px] font-bold leading-none tracking-tight text-[#f4efe6]">
+            <span className="font-display text-[14.5px] font-bold leading-none tracking-tight text-[#f4efe6]">
               Stele3D
             </span>
             <span className="hidden text-[10px] tracking-[0.08em] text-[#8f877b] md:inline">
-              石刻三维取证工作台
+              石刻三维取证与 Agent Loop 工作台
             </span>
           </span>
         </a>
 
-        <nav className="flex items-center gap-1 overflow-x-auto text-[13px] font-medium">
+        <nav className="flex items-center gap-1 overflow-x-auto rounded-xl border border-[#ece7de]/10 bg-black/25 p-1 text-[12.5px] font-medium">
           {(
             [
+              { id: 'active_agent', label: '轨迹回放' },
               { id: 'inspect', label: '三维查验' },
               { id: 'loop', label: '半字闭环' },
               { id: 'director', label: '有界循环' },
               { id: 'active_view', label: '主动视角' },
-              { id: 'active_agent', label: '主动取证' },
               { id: 'benchmarks', label: '调研与基准' },
             ] as { id: WorkspaceTab; label: string }[]
           ).map((item) => {
@@ -478,10 +528,10 @@ export default function App() {
                     triggerCamera(22, -4, 3.2, 1.32);
                   }
                 }}
-                className={`rounded-xl px-3 py-2 transition-all duration-200 whitespace-nowrap shrink-0 ${
+                className={`rounded-lg px-3 py-1.5 transition-all duration-200 whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#c8924a]/12 text-[#f4efe6] shadow-[inset_0_0_0_1px_rgba(200,146,74,0.18)]'
-                    : 'text-[#9b9387] hover:bg-white/[0.035] hover:text-[#ece7de]'
+                    ? 'bg-[#c8924a]/20 text-[#f4efe6] shadow-[inset_0_0_0_1px_rgba(200,146,74,0.3)]'
+                    : 'text-[#9b9387] hover:bg-white/[0.04] hover:text-[#ece7de]'
                 }`}
               >
                 {item.label}
@@ -505,10 +555,16 @@ export default function App() {
           <button
             type="button"
             onClick={handleStartLiveDemo}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e9c080]/30 bg-gradient-to-b from-[#d9aa66] to-[#bd8640] px-4 py-2.5 text-xs font-semibold text-[#191510] shadow-[0_5px_18px_rgba(200,146,74,0.16)] transition-all hover:-translate-y-px hover:from-[#e5b977] hover:to-[#cb9550] hover:shadow-[0_7px_22px_rgba(200,146,74,0.24)] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e9c080]/30 bg-gradient-to-b from-[#d9aa66] to-[#bd8640] px-4 py-2 text-xs font-semibold text-[#191510] shadow-[0_5px_18px_rgba(200,146,74,0.16)] transition-all hover:-translate-y-px hover:from-[#e5b977] hover:to-[#cb9550] hover:shadow-[0_7px_22px_rgba(200,146,74,0.24)] whitespace-nowrap shrink-0"
           >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            <span>回放取证轨迹</span>
+            {(activeTab === 'active_agent' ? isPlayingActive : isPlayingDirector) ? (
+              <Pause className="h-3.5 w-3.5" />
+            ) : (
+              <Play className="h-3.5 w-3.5 fill-current" />
+            )}
+            <span>
+              {(activeTab === 'active_agent' ? isPlayingActive : isPlayingDirector) ? '暂停播放' : '播放轨迹'}
+            </span>
           </button>
         </div>
       </header>
@@ -530,8 +586,203 @@ export default function App() {
             />
           </div>
         ) : activeTab === 'active_agent' ? (
-          <div className="w-full">
-            <ActiveAgentView />
+          <div className="flex min-h-0 w-full flex-1 flex-col md:flex-row">
+            {/* LEFT HALF (50%): 3D Stele + Bottom-Right Literature Search Results with Alternating Loop Highlight */}
+            {(() => {
+              const tool = activeContext?.step?.tool ?? '';
+              const isSearching = tool === 'search_text';
+              const isSteleActive = Boolean(tool) && !isSearching && tool !== 'finish';
+              // Show only results produced by an explicit/live search. Trajectory
+              // metadata must not pre-fill the list before the "查" step happens.
+              const displayDocs = corpusHits;
+
+              const runCorpusSearch = () => {
+                const query = corpusQuery.trim();
+                if (!query) {
+                  setCorpusHits([]);
+                  return;
+                }
+                setCorpusHits(searchClientCorpusLocal(query, 5).documents);
+              };
+
+              return (
+                <div
+                  className={`relative h-[42vh] w-full shrink-0 border-b border-[#ece7de]/10 bg-[#0d0c0b] transition-all duration-300 md:h-auto md:w-1/2 md:border-r md:border-b-0 ${
+                    isSteleActive
+                      ? 'ring-2 ring-inset ring-[#c8924a]/70 shadow-[inset_0_0_48px_rgba(200,146,74,0.18)]'
+                      : ''
+                  }`}
+                >
+                  <div className={`h-full w-full transition-opacity duration-300 ${isSearching ? 'opacity-55' : 'opacity-100'}`}>
+                    <SteleViewport3D
+                      field={field}
+                      renderMode={renderMode}
+                      azimuthDeg={azimuthDeg}
+                      elevationDeg={elevationDeg}
+                      sensorYawDeg={sensorYawDeg}
+                      sensorPitchDeg={sensorPitchDeg}
+                      focusRect={focusRect}
+                      selectedGlyph={selectedGlyph}
+                      selectedDamage={selectedDamage}
+                      profileLine={activeProfileLine}
+                      showFrustum={showFrustum}
+                      cameraPreset={cameraPreset}
+                      onSelectSurfacePoint={handleSelectSurfacePoint}
+                    />
+                  </div>
+
+                  {/* Top-Left Stele Info + Live Agent Focus Badge */}
+                  <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 z-10 flex items-start justify-between gap-2">
+                    <div className="rounded-xl border border-[#ece7de]/12 bg-[#141210]/85 px-3 py-2 backdrop-blur-md">
+                      <div className="text-[12px] font-semibold text-[#f4efe6]">{field.scenario.shortName}</div>
+                      <div className="mt-0.5 font-mono-tabular text-[10px] text-[#9b9387]">
+                        {field.scenario.meshFaces.toLocaleString()} 面 · {RENDER_MODE_LABEL[renderMode]}
+                      </div>
+                    </div>
+
+                    {isSteleActive && (
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#c8924a]/55 bg-[#1a1510]/90 px-3 py-1.5 text-[10.5px] font-medium text-[#f0cb90] shadow-[0_0_18px_rgba(200,146,74,0.28)] backdrop-blur-md">
+                        <span className="h-2 w-2 animate-pulse rounded-full bg-[#e9c080]" />
+                        <span>Agent 正在观察 / 量测三维碑刻</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Bottom-Left Compact Render Mode & Camera Controls */}
+                  <div className="absolute bottom-3.5 left-3.5 z-10 max-w-[260px] rounded-2xl border border-[#ece7de]/12 bg-[#141210]/88 p-2 backdrop-blur-md shadow-xl">
+                    <div className="flex flex-wrap gap-1">
+                      {RENDER_MODES.slice(0, 5).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setRenderMode(m.id)}
+                          className={`rounded-lg px-2 py-1 text-[10px] font-medium transition-colors ${
+                            renderMode === m.id
+                              ? 'bg-[#c8924a] text-[#141210]'
+                              : 'bg-white/[0.04] text-[#c3b9aa] hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-1 border-t border-[#ece7de]/10 pt-1.5">
+                      {CAMERA_PRESETS.slice(0, 4).map((cp) => (
+                        <button
+                          key={cp.id}
+                          type="button"
+                          onClick={() => {
+                            const back = cp.id === 'back';
+                            setUseBackPanel(back);
+                            setSensorYawDeg(back ? 0 : cp.yaw);
+                            setSensorPitchDeg(0);
+                            triggerCamera(cp.yaw, cp.pitch, cp.dist, cp.y);
+                          }}
+                          className="flex-1 rounded-md border border-[#ece7de]/10 bg-black/30 py-1 text-[9.5px] text-[#b8afa2] transition-colors hover:border-[#c8924a]/40 hover:text-[#f4efe6]"
+                        >
+                          {cp.label.replace(/\s.*/, '')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Bottom-Right of Left Half: Literature Search Results (Alternating Highlight) */}
+                  <div
+                    className={`absolute right-3.5 bottom-3.5 z-10 w-[300px] max-w-[48%] rounded-2xl border p-3 backdrop-blur-md transition-all duration-300 ${
+                      isSearching
+                        ? 'border-[#6da4cc]/85 bg-[#101820]/96 ring-2 ring-[#6da4cc]/55 shadow-[0_0_32px_rgba(109,164,204,0.38)]'
+                        : isSteleActive
+                          ? 'border-[#8fb8d8]/20 bg-[#121518]/78 opacity-80 shadow-xl'
+                          : 'border-[#8fb8d8]/28 bg-[#121518]/92 shadow-2xl'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-[#ece7de]/10 pb-2">
+                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9ec8e6]">
+                        {isSearching && <span className="h-2 w-2 animate-pulse rounded-full bg-[#8fb8d8]" />}
+                        <BookOpen className="h-3.5 w-3.5" />
+                        {isSearching ? '正在检索文献…' : '文献搜索结果'}
+                      </span>
+                      <span className="rounded-full bg-[#8fb8d8]/15 px-1.5 py-[0.5px] font-mono-tabular text-[9.5px] text-[#b7d4e8]">
+                        {corpusHits.length > 0
+                          ? `检索命中 ${corpusHits.length}`
+                          : isSearching ? '正在检索…' : '尚未检索'}
+                      </span>
+                    </div>
+                    <div className="mt-2 flex items-center gap-1">
+                      <input
+                        value={corpusQuery}
+                        onChange={(e) => setCorpusQuery(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && runCorpusSearch()}
+                        placeholder="检索本地文库，如 永和九年"
+                        className="h-7 min-w-0 flex-1 rounded-lg border border-[#8fb8d8]/25 bg-black/45 px-2 text-[10px] text-[#d8e9f5] outline-none placeholder:text-[#66707a] focus:border-[#8fb8d8]/70"
+                      />
+                      <button
+                        type="button"
+                        onClick={runCorpusSearch}
+                        className="h-7 shrink-0 rounded-lg border border-[#6da4cc]/45 bg-[#6da4cc]/16 px-2 text-[10px] font-medium text-[#b7d4e8] hover:bg-[#6da4cc]/28"
+                      >
+                        检索
+                      </button>
+                      {corpusHits.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => { setCorpusHits([]); setCorpusQuery(''); }}
+                          className="h-7 shrink-0 rounded-lg px-1 text-[10px] text-[#8f877b] hover:text-[#ece7de]"
+                        >
+                          清除
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-2 max-h-[185px] space-y-1.5 overflow-y-auto pr-0.5">
+                      {displayDocs.length > 0 ? (
+                        displayDocs.map((doc) => (
+                          <div
+                            key={doc.id}
+                            className="rounded-xl border border-[#8fb8d8]/20 bg-black/35 px-2.5 py-2 text-[10px]"
+                          >
+                            <div className="flex items-baseline justify-between gap-1.5">
+                              <span className="truncate font-semibold text-[#d8e9f5]">
+                                {doc.title || doc.id}
+                              </span>
+                              {'score' in doc && doc.score != null && (
+                                <span className="shrink-0 font-mono-tabular text-[9px] text-[#8fb8d8]">
+                                  {Number(doc.score).toFixed(2)}
+                                </span>
+                              )}
+                            </div>
+                            {doc.edition && (
+                              <div className="mt-0.5 truncate text-[9px] text-[#8f877b]">{doc.edition}</div>
+                            )}
+                            {doc.snippet && (
+                              <p className="mt-1 line-clamp-2 leading-relaxed text-[#b7d4e8]/90">
+                                {highlightSnippet(doc.snippet ?? '', corpusQuery)}
+                              </p>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="py-4 text-center text-[10px] leading-relaxed text-[#7f8a94]">
+                          当前步骤尚未检索文献
+                          <br />
+                          <span className="text-[9px] text-[#66707a]">
+                            播放到「检索文献」步骤，或在上方输入关键词检索
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* RIGHT HALF (50%): Agent Trajectory (Top = Step Detail | Bottom = Loop + All Steps) */}
+            <div className="min-h-0 w-full flex-1 md:w-1/2">
+              <ActiveAgentView
+                isPlaying={isPlayingActive}
+                onTogglePlay={(next) => setIsPlayingActive((v) => next ?? !v)}
+                onStepContextChange={setActiveContext}
+              />
+            </div>
           </div>
         ) : activeTab === 'loop' ? (
           <div className="w-full">

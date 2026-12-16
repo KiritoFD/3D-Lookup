@@ -187,7 +187,7 @@ class SiglipVisionEmbeddings(nn.Module):
         packed_pixel_values: torch.FloatTensor, 
         packed_flattened_position_ids: torch.LongTensor
     ) -> torch.Tensor:
-
+        packed_pixel_values = packed_pixel_values.to(dtype=self.patch_embedding.weight.dtype)
         patch_embeds = self.patch_embedding(packed_pixel_values)
         if not self.config.rope:
             embeddings = patch_embeds + self.position_embedding(packed_flattened_position_ids)

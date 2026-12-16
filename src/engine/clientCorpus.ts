@@ -27,7 +27,14 @@ export interface ClientRetrievedCandidate {
   sourceTitle: string;
 }
 
-const EXTRA_CLASSICAL_DOCS: ClientCorpusDoc[] = [
+export const EXTRA_CLASSICAL_DOCS: ClientCorpusDoc[] = [
+  {
+    id: 'lanting_full_text',
+    title: '兰亭集序（神龙本全文·王羲之）',
+    edition: '东晋王羲之 · 唐冯承素神龙本摹 · 维基文库校勘全文',
+    url: 'https://zh.wikisource.org/wiki/蘭亭集序',
+    text: '永和九年歲在癸丑暮春之初會于會稽山陰之蘭亭修禊事也群賢畢至少長咸集此地有崇山峻嶺茂林修竹又有清流激湍映帶左右引以為流觴曲水列坐其次雖無絲竹管弦之盛一觴一詠亦足以暢敘幽情是日也天朗氣清惠風和暢仰觀宇宙之大俯察品類之盛所以遊目騁懷足以極視聽之娛信可樂也夫人之相與俯仰一世或取諸懷抱悟言一室之內或因寄所託放浪形骸之外雖趣舍萬殊靜躁不同當其欣於所遇暫得於己快然自足不知老之將至及其所之既倦情隨事遷感慨係之矣向之所欣俯仰之間已為陳跡猶不能不以之興懷況修短隨化終期於盡古人云死生亦大矣豈不痛哉每覽昔人興感之由若合一契未嘗不臨文嗟悼不能喻之於懷固知一死生為虛誕齊彭殤為妄作後之視今亦猶今之視昔悲夫故列敘時人錄其所述雖世殊事異所以興懷其致一也後之覽者亦將有感於斯文',
+  },
   {
     id: 'qzw_zhiyong_001',
     title: '智永真草千字文（关中本）',
@@ -84,13 +91,15 @@ function compactText(input: string): string {
   return input.replace(/[^\p{L}\p{N}□]/gu, '');
 }
 
-function ngrams(text: string): Set<string> {
-  const clean = text.replace(/□/g, '');
+function compactQueryText(input: string): string {
+  return input.replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+function makeNgrams(text: string): Set<string> {
+  const clean = compactQueryText(text);
   const set = new Set<string>();
   for (const n of [2, 3, 4]) {
-    for (let i = 0; i <= clean.length - n; i++) {
-      set.add(clean.slice(i, i + n));
-    }
+    for (let i = 0; i <= clean.length - n; i++) set.add(clean.slice(i, i + n));
   }
   return set;
 }
@@ -110,50 +119,58 @@ export function searchClientCorpusLocal(contextTemplate: string, topK = 4): {
   const leftAnchor =
     gapIdx >= 0 ? compact.slice(Math.max(0, gapIdx - 4), gapIdx) : compact.slice(0, 4);
   const rightAnchor = gapIdx >= 0 ? compact.slice(gapIdx + 1, gapIdx + 5) : '';
-  const queryGrams = ngrams(compact);
+  const queryGrams = makeNgrams(compact);
+  const chars = Array.from(new Set(Array.from(compact)));
 
-  const hits: ClientCorpusHit[] = [];
+  const exact: { hit: ClientCorpusHit; score: number }[] = [];
+  const substring: { hit: ClientCorpusHit; score: number }[] = [];
+  const coverage: { hit: ClientCorpusHit; score: number }[] = [];
 
   for (const doc of getClientCorpusDocs()) {
-    const docGrams = ngrams(doc.text);
+    const docGrams = makeNgrams(doc.text);
+    const shared = [...queryGrams].filter((g) => docGrams.has(g));
     let score = 0;
     let longest = '';
-    for (const g of queryGrams) {
-      if (docGrams.has(g)) {
-        score += g.length * g.length;
-        if (g.length > longest.length) longest = g;
-      }
+    for (const g of shared) {
+      score += g.length * g.length;
+      if (g.length > longest.length) longest = g;
     }
-    if (score === 0) continue;
-
-    let matchedChar: string | null = null;
-    if (leftAnchor.length >= 2) {
-      const idx = doc.text.indexOf(leftAnchor);
-      if (idx >= 0 && idx + leftAnchor.length < doc.text.length) {
-        matchedChar = doc.text[idx + leftAnchor.length];
-      }
-    } else if (rightAnchor.length >= 2) {
-      const idx = doc.text.indexOf(rightAnchor);
-      if (idx > 0) {
-        matchedChar = doc.text[idx - 1];
-      }
-    }
-
-    const pos = Math.max(0, doc.text.indexOf(longest));
-    hits.push({
+    const matchedChar =
+      leftAnchor.length >= 2 && doc.text.includes(leftAnchor)
+        ? doc.text[doc.text.indexOf(leftAnchor) + leftAnchor.length]
+        : rightAnchor.length >= 2 && doc.text.includes(rightAnchor) && doc.text.indexOf(rightAnchor) > 0
+          ? doc.text[doc.text.indexOf(rightAnchor) - 1]
+          : null;
+    const makeHit = (pos: number, hitScore: number): ClientCorpusHit => ({
       id: doc.id,
       title: doc.title,
       edition: doc.edition,
       url: doc.url,
-      snippet: doc.text.slice(Math.max(0, pos - 12), pos + 28),
-      score,
+      snippet: doc.text.slice(Math.max(0, pos - 24), pos + 80),
+      score: hitScore,
       matchedChar,
       authority: 'offline_browser_corpus; must be verified on original 3D mesh',
     });
+
+    if (shared.length > 0) {
+      exact.push({ hit: makeHit(Math.max(0, doc.text.indexOf(longest)), score), score });
+      continue;
+    }
+    const cleanDoc = compactQueryText(doc.text);
+    if (compact && cleanDoc.includes(compact)) {
+      substring.push({ hit: makeHit(Math.max(0, cleanDoc.indexOf(compact)), compact.length ** 2), score: compact.length ** 2 });
+      continue;
+    }
+    const matched = chars.filter((ch) => doc.text.includes(ch));
+    if (matched.length > 0) {
+      const coverScore = matched.reduce((sum, ch) => sum + doc.text.split(ch).length - 1, 0);
+      coverage.push({ hit: makeHit(doc.text.indexOf(matched[0]), coverScore), score: coverScore });
+    }
   }
 
-  hits.sort((a, b) => b.score - a.score);
-  const topHits = hits.slice(0, topK);
+  const rank = (rows: { hit: ClientCorpusHit; score: number }[]) =>
+    rows.sort((a, b) => b.score - a.score || a.hit.id.localeCompare(b.hit.id)).map((r) => r.hit);
+  const topHits = [...rank(exact), ...rank(substring), ...rank(coverage)].slice(0, topK);
 
   const seen = new Set<string>();
   const candidates: ClientRetrievedCandidate[] = [];

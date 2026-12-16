@@ -2,18 +2,19 @@ import os
 import re
 import time
 import hashlib
+from contextlib import nullcontext
+from copy import deepcopy
+from pathlib import Path
+from typing import List, Dict, Optional, Union, Any
+
 import torch
 import numpy as np
 from PIL import Image
-from pathlib import Path
-from copy import deepcopy
-from safetensors.torch import load_file
-from data.data_utils import pil_img2rgb
+
 from modeling.autoencoder import load_ae
 from modeling.qwen2 import Qwen2Tokenizer
 from data.transforms import ImageTransform
 from modeling.bagel.qwen2_navit import NaiveCache
-from typing import List, Dict, Optional, Union, Any
 from data.data_utils import pil_img2rgb, add_special_tokens
 from modeling.infer import FusionCharAnnotator, AnnotationRenderer
 from accelerate import infer_auto_device_map, load_checkpoint_and_dispatch, load_checkpoint_in_model, init_empty_weights
@@ -45,6 +46,20 @@ class InterleaveInferencer:
         # Draft localization needs pixel-accurate boxes, which the remote VLM
         # does not produce reliably (measured); keep it local unless opted in.
         self._remote_draft = self._remote_vlm and os.environ.get("UNIHIR_REMOTE_DRAFT") == "1"
+        if self.vae_cache_dir is not None and self.vae_cache_id is None:
+            raise ValueError("vae_cache_id is required when VAE caching is enabled")
+        self.fusion_render = FusionCharAnnotator(opacity=160, mask_color=(100, 150, 255), mask_shape='square')
+        self.anno_render = AnnotationRenderer(
+            opacity=220,
+            font_size=42,
+            mask_color=(100, 150, 255),
+            text_color=(0, 0, 0),
+            mask_shape='square',
+            text_bold=True,
+            bold_strength=1,
+            text_stroke_width=0,
+            text_stroke_color=(0, 0, 0),
+        )
 
     def _timing_start(self):
         if not self._timing:
@@ -63,23 +78,6 @@ class InterleaveInferencer:
         else:
             peak = 0.0
         print(f"[timing] {label}: {time.perf_counter() - started:.2f}s peak_allocated={peak:.2f}GiB", flush=True)
-        if self.vae_cache_dir is not None and self.vae_cache_id is None:
-            raise ValueError("vae_cache_id is required when VAE caching is enabled")
-        self.fusion_render = FusionCharAnnotator(
-                                        opacity=160,
-                                        mask_color=(100, 150, 255),
-                                        mask_shape='square',
-                                    )
-        self.anno_render = AnnotationRenderer(opacity=220,
-                                        font_size=42,
-                                        mask_color=(100, 150, 255),
-                                        text_color=(0, 0, 0),
-                                        mask_shape='square',
-                                        text_bold=True,
-                                        bold_strength=1,
-                                        text_stroke_width=0,
-                                         text_stroke_color=(0, 0, 0)
-                                         )
 
     def _cached_vae_encode(self, padded_images):
         images = padded_images.detach().cpu().contiguous()
@@ -169,7 +167,7 @@ class InterleaveInferencer:
         return gen_context
 
     @torch.no_grad()
-    def update_context_image_gen(self, image, gen_context, vae=True, vit=True):
+    def update_context_image_gen(self, image, gen_context, vae=True, vit=True, vae_transform=None):
 
         assert vae or vit
         past_key_values = gen_context['past_key_values']
@@ -178,13 +176,25 @@ class InterleaveInferencer:
         
         if vae:
             ## update vae
+            transform = vae_transform or self.vae_transform_gen
             generation_input, kv_lens, ropes = self.model.prepare_vae_images(
                 curr_kvlens=kv_lens,
                 curr_rope=ropes, 
                 images=[image],
-                transforms=self.vae_transform_gen, 
+                transforms=transform,
                 new_token_ids=self.new_token_ids,
             )
+            padded_hw = tuple(generation_input['padded_images'].shape[-2:])
+            expected_hw = image.size[::-1]
+            if padded_hw != expected_hw:
+                raise RuntimeError(f"AR VAE input size changed: {padded_hw} != {expected_hw}")
+            if self._timing:
+                latent_grid = generation_input['patchified_vae_latent_shapes'][0]
+                print(
+                    f"[ar-shape] input={image.size} padded_hw={padded_hw} "
+                    f"vae_latent_grid={latent_grid}",
+                    flush=True,
+                )
             if self.vae_cache_dir is not None:
                 generation_input['padded_latent'] = self._cached_vae_encode(generation_input['padded_images'])
             past_key_values = self.model.forward_cache_update_vae(self.vae_model, past_key_values, **generation_input)
@@ -205,6 +215,71 @@ class InterleaveInferencer:
         gen_context['past_key_values'] = past_key_values
         
         return gen_context
+
+    @torch.no_grad()
+    def run_ar_conditioned_image(
+        self,
+        condition,
+        *,
+        generation_size=None,
+        vae_transform=None,
+        num_timesteps=50,
+        seed=None,
+        cfg_text_scale=1.0,
+        cfg_img_scale=1.0,
+        cfg_interval=(0.0, 1.0),
+        timestep_shift=3.0,
+        cfg_renorm_min=0.0,
+        cfg_renorm_type="global",
+    ):
+        transform = vae_transform or self.vae_transform_gen
+        transformed = transform.resize_transform(condition)
+        if generation_size is not None and transformed.size != generation_size:
+            raise ValueError(f"AR transform changed size: {transformed.size} != {generation_size}")
+
+        rng_context = (
+            torch.random.fork_rng(devices=list(range(torch.cuda.device_count())))
+            if seed is not None else nullcontext()
+        )
+        with rng_context:
+            if seed is not None:
+                torch.manual_seed(seed)
+            with torch.autocast(device_type="cuda", enabled=torch.cuda.is_available(), dtype=torch.bfloat16):
+                context = self.init_gen_context()
+                cfg_text_context = deepcopy(context) if cfg_text_scale > 1.0 else None
+                cfg_img_context = deepcopy(context) if cfg_img_scale > 1.0 else None
+                context = self.update_context_image_gen(
+                    transformed, context, vae=True, vit=True, vae_transform=transform
+                )
+                if cfg_text_scale > 1.0:
+                    cfg_text_context = deepcopy(context)
+                prompt = "请参考图2中的蓝色mask及其中对应的文字内容，对图1中破损区域的字体进行修复。修复时需确保字体风格与图1中其他完好字体保持一致，同时不得影响其他完好字体的内容和样式。"
+                context = self.update_context_text(prompt, context)
+                if cfg_img_context is not None:
+                    cfg_img_context = self.update_context_text(prompt, cfg_img_context)
+                context = self.update_context_text(
+                    "我将根据图中破损图片以及破损定位图，对破损图片的破损区域进行字体风格一致的修复，最终输出风格一致的完好图片",
+                    context,
+                )
+                generated = self.gen_image(
+                    transformed.size[::-1],
+                    context,
+                    cfg_text_precontext=cfg_text_context,
+                    cfg_img_precontext=cfg_img_context,
+                    cfg_text_scale=cfg_text_scale,
+                    cfg_img_scale=cfg_img_scale,
+                    cfg_interval=cfg_interval,
+                    timestep_shift=timestep_shift,
+                    num_timesteps=num_timesteps,
+                    cfg_renorm_min=cfg_renorm_min,
+                    cfg_renorm_type=cfg_renorm_type,
+                )
+
+        if generated.size != transformed.size:
+            raise RuntimeError(f"AR output size mismatch: {generated.size} != {transformed.size}")
+        if self._timing:
+            print(f"[ar-shape] flow_hw={transformed.size[::-1]} output={generated.size}", flush=True)
+        return generated
 
     @torch.no_grad()
     def gen_image(
@@ -233,6 +308,17 @@ class InterleaveInferencer:
             image_sizes=[image_shape], 
             new_token_ids=self.new_token_ids,
         ) 
+        expected_tokens = (
+            image_shape[0] * image_shape[1] // (self.model.latent_downsample ** 2)
+        )
+        actual_tokens = generation_input['packed_init_noises'].shape[0]
+        if actual_tokens != expected_tokens:
+            raise RuntimeError(f"AR Flow token count mismatch: {actual_tokens} != {expected_tokens}")
+        if self._timing:
+            print(
+                f"[ar-shape] flow_hw={image_shape} flow_tokens={actual_tokens}",
+                flush=True,
+            )
         
         # text cfg
         cfg_text_past_key_values = None
@@ -281,6 +367,8 @@ class InterleaveInferencer:
         )
 
         image = self.decode_image(unpacked_latent[0], image_shape)
+        if self._timing:
+            print(f"[ar-shape] output={image.size}", flush=True)
         self._timing_report(f"gen_image steps={num_timesteps}", _t0)
         return image
 
@@ -801,38 +889,18 @@ class UniHIRInferencer(InterleaveInferencer):
                 cfg_img_context = deepcopy(gen_context) if cfg_img_scale > 1.0 else None
 
             
-            gen_prompt = '请参考图2中的蓝色mask及其中对应的文字内容，对图1中破损区域的字体进行修复。修复时需确保字体风格与图1中其他完好字体保持一致，同时不得影响其他完好字体的内容和样式。'
             annotations = self.anno_render.parse_stepref_annotations(output_dict['text_merge'], original_img.size)
             character_img = self.anno_render.create_comparison_image(original_img, annotations)
-            gen_context = self.init_gen_context()
-            cfg_text_context = deepcopy(gen_context) if cfg_text_scale > 1.0 else None
-            cfg_img_context = deepcopy(gen_context) if cfg_img_scale > 1.0 else None
-
-            input_term = self.vae_transform_gen.resize_transform(character_img)
-            gen_context = self.update_context_image_gen(input_term, gen_context, vae=True, vit=True)
-            image_shapes = input_term.size[::-1]
-            if cfg_text_scale > 1.0:
-                cfg_text_context = deepcopy(gen_context)
-            gen_context = self.update_context_text(gen_prompt, gen_context)
-            if cfg_img_context is not None:
-                cfg_img_context = self.update_context_text(gen_prompt, cfg_img_context)
-
-            gen_text = '我将根据图中破损图片以及破损定位图，对破损图片的破损区域进行字体风格一致的修复，最终输出风格一致的完好图片'
-            gen_context = self.update_context_text(gen_text, gen_context)
-
-            img = self.gen_image(
-                    image_shapes, 
-                    gen_context, 
-                    cfg_text_precontext=cfg_text_context, 
-                    cfg_img_precontext=cfg_img_context,
-                    cfg_text_scale=cfg_text_scale, 
-                    cfg_img_scale=cfg_img_scale, 
-                    cfg_interval=cfg_interval, 
-                    timestep_shift=timestep_shift, 
-                    num_timesteps=num_timesteps,
-                    cfg_renorm_min=cfg_renorm_min,
-                    cfg_renorm_type=cfg_renorm_type,
-                )
+            img = self.run_ar_conditioned_image(
+                character_img,
+                num_timesteps=num_timesteps,
+                cfg_text_scale=cfg_text_scale,
+                cfg_img_scale=cfg_img_scale,
+                cfg_interval=cfg_interval,
+                timestep_shift=timestep_shift,
+                cfg_renorm_min=cfg_renorm_min,
+                cfg_renorm_type=cfg_renorm_type,
+            )
 
         output_dict['final_image'] = img
 
@@ -1008,7 +1076,7 @@ def invert_image(image):
     else:
         return 255 - image
 
-def save_results(output_dict, save_path, original_size, img_path):
+def save_results(output_dict, save_path, original_size, img_path, lossless=False):
     output_image = output_dict['final_image'].resize(original_size, Image.LANCZOS)
     text_all = '\n\n\n'.join([
         output_dict['text_step1'],
@@ -1017,7 +1085,10 @@ def save_results(output_dict, save_path, original_size, img_path):
     ])
     output_image = invert_image(output_image)
     os.makedirs(save_path, exist_ok=True)
-    output_image.save(f'{save_path}/{img_path.split("/")[-1]}')
+    image_name = Path(img_path).name
+    if lossless:
+        image_name = Path(image_name).with_suffix('.png').name
+    output_image.save(f'{save_path}/{image_name}')
 
-    with open(f'{save_path}/{img_path.split("/")[-1].replace(".jpg", ".txt")}', 'w') as f:
+    with open(f'{save_path}/{Path(image_name).with_suffix(".txt").name}', 'w', encoding='utf-8') as f:
         f.write(text_all)

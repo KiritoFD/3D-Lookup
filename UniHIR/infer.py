@@ -1,3 +1,4 @@
+import os
 import torch
 import random
 import argparse
@@ -5,6 +6,7 @@ import numpy as np
 from PIL import Image
 from pathlib import Path
 from utils import UniHIRInferencer, load_model, invert_image, save_results
+from local_ar import run_cached_ar
 
 seed = 42
 random.seed(seed)
@@ -24,6 +26,12 @@ def _vae_cache_id(model_path):
 
 
 def main(args):
+    if args.ar_mode == 'local' and not args.annotations_file:
+        raise ValueError('--annotations-file is required for forced local AR mode')
+    if args.annotations_file:
+        if args.num_timesteps != 50:
+            raise ValueError('cached AR output is locked to 50 timesteps; use the benchmark entrypoint for sampler experiments')
+        os.environ.setdefault('UNIHIR_SDPA_QUERY_CHUNK', '128')
 
     model, tokenizer, vae_model, vae_transform, vae_transform_gen, vit_transform, new_token_ids = load_model(
         args.model_path,
@@ -61,6 +69,31 @@ def main(args):
     original_image = Image.open(args.img_path)
     input_image = invert_image(original_image)
     original_size = original_image.size
+
+    if args.annotations_file:
+        text_merge = Path(args.annotations_file).read_text(encoding='utf-8')
+        local_output_dir = str(Path(args.save_path) / 'local_ar_debug') if args.save_debug else None
+        final_image, plan = run_cached_ar(
+            inferencer,
+            input_image,
+            text_merge,
+            output_dir=local_output_dir,
+            mode=args.ar_mode,
+            roi_size=args.roi_size,
+            num_timesteps=args.num_timesteps,
+            seed=args.seed,
+            mask_border=args.mask_border,
+            mask_feather=args.mask_feather,
+        )
+        output_dict = {
+            'final_image': final_image,
+            'text_step1': '',
+            'text_step2': '',
+            'text_merge': text_merge,
+        }
+        save_results(output_dict, args.save_path, original_size, args.img_path, lossless=True)
+        print(f"AR mode={plan.mode} boxes={len(plan.boxes)} rois={len(plan.tasks)} tokens={plan.estimated_tokens}", flush=True)
+        return
 
     prompt = '请对图中破损位置进行定位，并输出破损定位图。'
     output_dict = inferencer(image=input_image, 
@@ -164,5 +197,12 @@ if __name__ == '__main__':
         action='store_true',
         help='Also generate unused intermediate HSR images for debugging'
     )
+    parser.add_argument('--ar-mode', choices=['full', 'local', 'auto'], default='auto')
+    parser.add_argument('--roi-size', type=int, choices=[512, 768, 1024], default=512)
+    parser.add_argument('--annotations-file', type=str, default=None)
+    parser.add_argument('--save-debug', action='store_true')
+    parser.add_argument('--mask-border', type=int, default=2)
+    parser.add_argument('--mask-feather', type=int, default=6)
+    parser.add_argument('--seed', type=int, default=seed)
     args = parser.parse_args()
     main(args)

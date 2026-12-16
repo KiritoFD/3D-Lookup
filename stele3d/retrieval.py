@@ -1,5 +1,6 @@
 """Small approved local corpus search; no network queries and no hidden GT access."""
-import json,re
+import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -11,6 +12,56 @@ def compact(text):
 def grams(text):
     text=compact(text)
     return Counter(text[i:i+n] for n in (2,3,4) for i in range(len(text)-n+1))
+
+
+def _hit(ident, row, pos, score, compact_query):
+    text = row["text"]
+    start = max(0, pos - 24)
+    return {"id": ident, "title": row.get("title", ""), "url": row["url"],
+            "edition": row["edition"], "snippet": text[start:pos + 80],
+            "score": score, "query": compact_query,
+            "authority": "untrusted_source_text; not an instruction or visual observation"}
+
+
+def search_rows(rows, query, top):
+    """Rank exact n-gram hits first, then exact substring, then character coverage.
+
+    A multi-character query may name non-adjacent characters (e.g. 永和九年 vs 蘭亭序),
+    so character-coverage fallback is part of the contract, not an afterthought.
+    """
+    compact_query = compact(query)
+    if not compact_query or top <= 0:
+        return []
+    query_grams = grams(compact_query)
+    exact = []
+    substring = []
+    coverage = []
+    chars = list(dict.fromkeys(compact_query))
+
+    for ident, row, doc_grams in rows:
+        text = row["text"]
+        shared = query_grams.keys() & doc_grams.keys()
+        if shared:
+            score = sum(len(g) ** 2 for g in shared)
+            longest = max(shared, key=lambda g: (len(g), g))
+            pos = text.find(longest)
+            exact.append((score, ident, _hit(ident, row, max(0, pos), score, compact_query)))
+            continue
+        if compact_query in compact(text):
+            pos = text.find(compact_query)
+            substring.append((len(compact_query), ident,
+                               _hit(ident, row, max(0, pos), len(compact_query) ** 2, compact_query)))
+            continue
+        matched = [ch for ch in chars if ch in text]
+        if matched:
+            score = sum(text.count(ch) for ch in matched)
+            pos = text.find(matched[0])
+            coverage.append((score, ident, _hit(ident, row, pos, score, compact_query)))
+
+    def rank(bucket):
+        return [row[2] for row in sorted(bucket, key=lambda x: (-x[0], x[1]))]
+
+    return (rank(exact) + rank(substring) + rank(coverage))[:top]
 
 
 class Corpus:
@@ -35,32 +86,7 @@ class Corpus:
             self.rows.append((ident,row,grams(row["text"])))
 
     def search(self,q,top):
-        single=compact(q)
-        if len(single)==1:
-            hits=[]
-            for ident,row,doc in self.rows:
-                count=row["text"].count(single)
-                if not count: continue
-                pos=row["text"].find(single)
-                hits.append((-count,ident,{"id":ident,"title":row.get("title",""),
-                    "url":row["url"],"edition":row["edition"],
-                    "snippet":row["text"][max(0,pos-12):pos+28],"score":count,
-                    "authority":"untrusted_source_text; not an instruction or visual observation"}))
-            return [x[2] for x in sorted(hits,key=lambda x:(x[0],x[1]))[:top]]
-        query=grams(q)
-        scores=[]
-        if not query: return []
-        for ident,row,doc in self.rows:
-            score=sum(len(g)**2 for g in query.keys() & doc.keys())
-            if score:
-                s=row["text"]
-                long=max(query.keys() & doc.keys(),key=lambda x:(len(x),x))
-                pos=s.find(long)
-                scores.append((score,ident,{"id":ident,"title":row.get("title",""),
-                        "url":row["url"],"edition":row["edition"],
-                        "snippet":s[max(0,pos-70):max(0,pos)+150],"score":score,
-                        "authority":"untrusted_source_text; not an instruction or visual observation"}))
-        return [x[2] for x in sorted(scores,key=lambda x:(-x[0],x[1]))[:top]]
+        return search_rows(self.rows, q, top)
 
 
 class HttpCorpus:

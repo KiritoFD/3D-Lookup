@@ -1,0 +1,4 @@
+roi_size,roi_count,flow_tokens,timesteps,seed,generated_size,ar_seconds,peak_allocated_gib,peak_reserved_gib,output
+512,1,1024,50,42,512x512,93.724,17.816,18.236,results/local_ar_full50/roi_512.png
+768,1,2304,50,42,768x768,94.104,18.042,19.309,results/local_ar_full50/roi_768.png
+full,1,9216,50,42,2048x1152,709.559,19.922,22.684,results/local_ar_full50/roi_full.png
