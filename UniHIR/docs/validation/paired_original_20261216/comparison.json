@@ -1,0 +1,44 @@
+{
+  "source": "examples/FS_12_159_2_damaged_original.jpg",
+  "source_sha256": "2cee1c950c2c608e5be76a390cabcfadfd7c60445f8e0a643612cdd6efa8f7a4",
+  "source_size": [
+    1836,
+    1033
+  ],
+  "annotations_sha256": "fbc5eec6279d699313551922006dc55320797317da83d00c33133ea7e63abee0",
+  "timesteps": 50,
+  "cfg_text_scale": 1.0,
+  "cfg_img_scale": 1.0,
+  "seed": 42,
+  "torch": "2.5.1+cu124",
+  "sdpa_backends": "efficient,math",
+  "query_chunk": "128",
+  "runs": [
+    {
+      "mode": "full",
+      "seconds": 760.3960919990204,
+      "peak_allocated_gib": 19.908296585083008,
+      "peak_reserved_gib": 21.98046875,
+      "boxes": 128,
+      "roi_count": 11,
+      "generated_size": [
+        2048,
+        1152
+      ],
+      "changed_pixels": 1850181
+    },
+    {
+      "mode": "local",
+      "seconds": 1100.8497773562558,
+      "peak_allocated_gib": 18.556217193603516,
+      "peak_reserved_gib": 20.279296875,
+      "boxes": 128,
+      "roi_count": 20,
+      "generated_size": [
+        1836,
+        1033
+      ],
+      "changed_pixels": 481177
+    }
+  ]
+}

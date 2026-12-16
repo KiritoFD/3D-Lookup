@@ -120,25 +120,6 @@ def _touches(a: ROIBox, b: ROIBox, context: int) -> bool:
     )
 
 
-def _components(boxes: tuple[ROIBox, ...], context: int) -> list[list[ROIBox]]:
-    remaining = set(range(len(boxes)))
-    groups = []
-    while remaining:
-        seed = min(remaining)
-        remaining.remove(seed)
-        group_ids = [seed]
-        changed = True
-        while changed:
-            changed = False
-            for index in sorted(remaining):
-                if any(_touches(boxes[index], boxes[group], context) for group in group_ids):
-                    remaining.remove(index)
-                    group_ids.append(index)
-                    changed = True
-        groups.append([boxes[index] for index in group_ids])
-    return groups
-
-
 def _crop_for_group(group: list[ROIBox], image_size: tuple[int, int], size: int, context: int):
     width, height = image_size
     x1 = min(box.x1 for box in group) - context
@@ -153,6 +134,40 @@ def _crop_for_group(group: list[ROIBox], image_size: tuple[int, int], size: int,
     left = min(max(0, center_x - size // 2), max(0, width - size))
     top = min(max(0, center_y - size // 2), max(0, height - size))
     return left, top, left + size, top + size
+
+
+def _fit_group(group, image_size, roi_size, context):
+    for size in (roi_size, 768, 1024):
+        if size < roi_size:
+            continue
+        crop = _crop_for_group(group, image_size, size, context)
+        if crop is not None:
+            return size, crop
+    return None
+
+
+def _group_boxes(boxes, image_size, roi_size, context):
+    groups = []
+    for box in sorted(boxes, key=lambda item: (item.y1, item.x1, item.y2, item.x2)):
+        candidates = []
+        for index, group in enumerate(groups):
+            if not any(_touches(box, member, context) for member in group):
+                continue
+            fit = _fit_group(group + [box], image_size, roi_size, context)
+            if fit is None:
+                continue
+            size, _ = fit
+            center_x = sum(member.x1 + member.x2 for member in group) / (2 * len(group))
+            center_y = sum(member.y1 + member.y2 for member in group) / (2 * len(group))
+            distance = (box.x1 + box.x2 - 2 * center_x) ** 2 + (box.y1 + box.y2 - 2 * center_y) ** 2
+            candidates.append((size, distance, index))
+        if candidates:
+            groups[min(candidates)[2]].append(box)
+        else:
+            if _fit_group([box], image_size, roi_size, context) is None:
+                raise ValueError(f"character box cannot fit in a 1024px ROI: {box}")
+            groups.append([box])
+    return groups
 
 
 def plan_rois(
@@ -173,20 +188,8 @@ def plan_rois(
 
     boxes = parse_text_merge(text_merge, image_size, annotation_renderer)
     tasks = []
-    covered_boxes = set()
-    for group in _components(boxes, context):
-        size = roi_size
-        crop = _crop_for_group(group, image_size, size, context)
-        if crop is None:
-            for candidate in (512, 768, 1024):
-                if candidate < roi_size:
-                    continue
-                crop = _crop_for_group(group, image_size, candidate, context)
-                if crop is not None:
-                    size = candidate
-                    break
-        if crop is None:
-            continue
+    for group in _group_boxes(boxes, image_size, roi_size, context):
+        size, crop = _fit_group(group, image_size, roi_size, context)
 
         local_boxes = tuple(
             ROIBox(box.x1 - crop[0], box.y1 - crop[1], box.x2 - crop[0], box.y2 - crop[1], box.char)
@@ -202,11 +205,6 @@ def plan_rois(
                 f"page_roi_{len(tasks):03d}", image_size, crop, (size, size), tuple(group), local_boxes
             )
         )
-        covered_boxes.update(group)
-
-    uncovered = set(boxes) - covered_boxes
-    if uncovered and mode == "local":
-        raise ValueError(f"local ROI plan cannot cover {len(uncovered)} character boxes at 1024px")
 
     estimated_tokens = sum(width * height // 256 for width, height in (task.generation_size for task in tasks))
     selected = "local" if mode == "auto" else mode
@@ -214,7 +212,7 @@ def plan_rois(
     full_tokens = math.ceil(full_size[0] * full_size[1] / 256)
     local_cost = estimated_tokens + len(tasks) * AUTO_CALL_TOKEN_EQUIVALENT
     full_cost = full_tokens + AUTO_CALL_TOKEN_EQUIVALENT
-    if mode == "auto" and (uncovered or local_cost >= full_cost):
+    if mode == "auto" and local_cost >= full_cost:
         selected = "full"
     return ROIPlan(image_size, boxes, tuple(tasks), selected, estimated_tokens)
 
@@ -263,6 +261,21 @@ def _edit_mask(
         return core
     blurred = core.filter(ImageFilter.GaussianBlur(radius=max(1, feather / 2)))
     return ImageChops.multiply(blurred, allowed)
+
+
+def _exclusive_edit_masks(tasks, image_size, border, feather):
+    occupied = Image.new("L", image_size, 0)
+    masks = {}
+    for task in tasks:
+        candidate = _edit_mask(task, *task.generation_size, border, feather)
+        x, y, _, _ = task.crop_xyxy
+        global_candidate = Image.new("L", image_size, 0)
+        global_candidate.paste(candidate, (x, y))
+        unoccupied = occupied.point(lambda value: 0 if value else 255)
+        global_mask = ImageChops.multiply(global_candidate, unoccupied)
+        masks[task.roi_id] = global_mask.crop(task.crop_xyxy)
+        occupied = ImageChops.lighter(occupied, global_mask)
+    return masks
 
 
 def _local_condition(inferencer, image_internal: Image.Image, task: ROITask):
@@ -389,17 +402,9 @@ def run_cached_ar(
         return generated, plan
 
     composite = image_internal.copy().convert("RGB")
-    edit_coverage = Image.new("L", image_internal.size, 0)
-    masks = {}
-    for task in plan.tasks:
-        mask = _edit_mask(task, *task.generation_size, mask_border, mask_feather)
-        x, y, _, _ = task.crop_xyxy
-        global_mask = Image.new("L", image_internal.size, 0)
-        global_mask.paste(mask, (x, y))
-        if ImageChops.multiply(edit_coverage, global_mask).getbbox():
-            raise RuntimeError("planned ROI edit masks overlap")
-        edit_coverage = ImageChops.lighter(edit_coverage, global_mask)
-        masks[task.roi_id] = mask
+    masks = _exclusive_edit_masks(
+        plan.tasks, image_internal.size, mask_border, mask_feather
+    )
 
     for index, task in enumerate(plan.tasks):
         original, condition, generated, blended_source = _generate_roi(

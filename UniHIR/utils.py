@@ -231,6 +231,9 @@ class InterleaveInferencer:
         timestep_shift=3.0,
         cfg_renorm_min=0.0,
         cfg_renorm_type="global",
+        instruction=None,
+        completion_instruction=None,
+        reference_image=None,
     ):
         transform = vae_transform or self.vae_transform_gen
         transformed = transform.resize_transform(condition)
@@ -251,14 +254,23 @@ class InterleaveInferencer:
                 context = self.update_context_image_gen(
                     transformed, context, vae=True, vit=True, vae_transform=transform
                 )
+                if reference_image is not None:
+                    reference = transform.resize_transform(reference_image.convert("RGB"))
+                    if reference.size != transformed.size:
+                        raise ValueError(
+                            f"reference image size changed: {reference.size} != {transformed.size}"
+                        )
+                    context = self.update_context_image_gen(
+                        reference, context, vae=True, vit=True, vae_transform=transform
+                    )
                 if cfg_text_scale > 1.0:
                     cfg_text_context = deepcopy(context)
-                prompt = "请参考图2中的蓝色mask及其中对应的文字内容，对图1中破损区域的字体进行修复。修复时需确保字体风格与图1中其他完好字体保持一致，同时不得影响其他完好字体的内容和样式。"
+                prompt = instruction or "请参考图2中的蓝色mask及其中对应的文字内容，对图1中破损区域的字体进行修复。修复时需确保字体风格与图1中其他完好字体保持一致，同时不得影响其他完好字体的内容和样式。"
                 context = self.update_context_text(prompt, context)
                 if cfg_img_context is not None:
                     cfg_img_context = self.update_context_text(prompt, cfg_img_context)
                 context = self.update_context_text(
-                    "我将根据图中破损图片以及破损定位图，对破损图片的破损区域进行字体风格一致的修复，最终输出风格一致的完好图片",
+                    completion_instruction or "我将根据图中破损图片以及破损定位图，对破损图片的破损区域进行字体风格一致的修复，最终输出风格一致的完好图片",
                     context,
                 )
                 generated = self.gen_image(

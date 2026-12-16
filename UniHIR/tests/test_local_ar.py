@@ -4,7 +4,16 @@ from PIL import Image, ImageChops
 import pytest
 
 from data.transforms import ExactImageTransform
-from local_ar import _edit_mask, _match_source_palette, _pad_crop, parse_text_merge, plan_rois
+from local_ar import (
+    ROIBox,
+    ROITask,
+    _edit_mask,
+    _exclusive_edit_masks,
+    _match_source_palette,
+    _pad_crop,
+    parse_text_merge,
+    plan_rois,
+)
 from modeling.infer import AnnotationRenderer
 from utils import invert_image, save_results
 from infer import main
@@ -113,14 +122,14 @@ def test_auto_keeps_sparse_single_roi_local():
     assert plan.mode == 'local'
 
 
-def test_local_mode_fails_instead_of_dropping_uncovered_connected_boxes():
+def test_local_planner_splits_connected_boxes_without_dropping_any():
     text = ''.join(
         f'<|box_start|>{x},200,{x + 20},230,甲<|box_end|>'
         for x in range(0, 1000, 45)
     )
-    with pytest.raises(ValueError, match='cannot cover'):
-        plan_rois((1600, 900), text, roi_size=512, mode='local')
-    assert plan_rois((1600, 900), text, roi_size=512, mode='auto').mode == 'full'
+    plan = plan_rois((1600, 900), text, roi_size=512, mode='local')
+    assert sum(len(task.boxes_global_px) for task in plan.tasks) == len(plan.boxes)
+    assert len(plan.tasks) > 1
 
 
 def test_blend_leaves_all_zero_mask_pixels_bit_exact():
@@ -134,6 +143,20 @@ def test_blend_leaves_all_zero_mask_pixels_bit_exact():
     outside = mask.point(lambda value: 255 if value == 0 else 0)
     changed_outside = ImageChops.multiply(ImageChops.difference(blended, original).convert('L'), outside)
     assert changed_outside.getbbox() is None
+
+
+def test_overlapping_roi_masks_are_assigned_to_one_stable_writer():
+    global_box = ROIBox(100, 100, 150, 150, '甲')
+    first = ROITask('first', (600, 600), (0, 0, 512, 512), (512, 512), (global_box,), (global_box,))
+    local_box = ROIBox(50, 50, 100, 100, '甲')
+    second = ROITask('second', (600, 600), (50, 50, 562, 562), (512, 512), (global_box,), (local_box,))
+    masks = _exclusive_edit_masks((first, second), (600, 600), border=2, feather=6)
+    first_global = Image.new('L', (600, 600), 0)
+    second_global = Image.new('L', (600, 600), 0)
+    first_global.paste(masks['first'], first.crop_xyxy[:2])
+    second_global.paste(masks['second'], second.crop_xyxy[:2])
+    assert ImageChops.multiply(first_global, second_global).getbbox() is None
+    assert masks['second'].getbbox() is None
 
 
 def test_local_generation_cannot_bleed_blue_mask_into_monochrome_source():
