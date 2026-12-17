@@ -61,23 +61,25 @@ def attach_p1_adapters(
     rank: int = 16,
     alpha: float = 32.0,
     target_names: Iterable[str] = TARGET_GEN_MODULES,
+    mask_adapter_only: bool = False,
 ) -> list[nn.Parameter]:
-    """Freeze base model, wrap GEN attention projections with LoRA, and attach MaskAdapter."""
+    """Freeze base model, optionally wrap GEN attention projections with LoRA, and attach MaskAdapter."""
     for param in model.parameters():
         param.requires_grad_(False)
 
     ref_param = next(model.vae2llm.parameters())
-    targets = set(target_names)
-    replaced = 0
-    for layer in model.language_model.model.layers:
-        attn = layer.self_attn
-        for name in targets:
-            mod = getattr(attn, name, None)
-            if isinstance(mod, nn.Linear):
-                setattr(attn, name, LoRALinear(mod, rank=rank, alpha=alpha, adapter_device=ref_param.device))
-                replaced += 1
-    if replaced == 0:
-        raise RuntimeError("No target GEN modules found to wrap with LoRA")
+    if not mask_adapter_only:
+        targets = set(target_names)
+        replaced = 0
+        for layer in model.language_model.model.layers:
+            attn = layer.self_attn
+            for name in targets:
+                mod = getattr(attn, name, None)
+                if isinstance(mod, nn.Linear):
+                    setattr(attn, name, LoRALinear(mod, rank=rank, alpha=alpha, adapter_device=ref_param.device))
+                    replaced += 1
+        if replaced == 0:
+            raise RuntimeError("No target GEN modules found to wrap with LoRA")
 
     model.mask_adapter = MaskAdapter(model.hidden_size).to(
         device=ref_param.device, dtype=ref_param.dtype

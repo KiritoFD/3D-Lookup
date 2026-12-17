@@ -671,6 +671,68 @@ class Bagel(PreTrainedModel):
 
         return generation_input
 
+    def prepare_vae_latent_region(self, curr_kvlens, curr_rope, full_image_size, region_xyxy, new_token_ids):
+        """Prepare output latent tokens for a sub-region while preserving global 2D position IDs."""
+        H_full, W_full = full_image_size
+        x1, y1, x2, y2 = region_xyxy
+        ds = self.latent_downsample
+        if any(v % ds != 0 for v in (H_full, W_full, x1, y1, x2, y2)):
+            raise ValueError(f"Region and full size must be divisible by {ds}: {full_image_size}, {region_xyxy}")
+        h_full, w_full = H_full // ds, W_full // ds
+        full_pos = self.get_flattened_position_ids(
+            H_full, W_full, ds, max_num_patches_per_side=self.max_latent_size
+        ).reshape(h_full, w_full)
+        reg_pos = full_pos[y1 // ds : y2 // ds, x1 // ds : x2 // ds].reshape(-1)
+        h_reg, w_reg = (y2 - y1) // ds, (x2 - x1) // ds
+        num_image_tokens = h_reg * w_reg
+
+        packed_text_ids, packed_text_indexes = [], []
+        packed_vae_position_ids, packed_vae_token_indexes, packed_init_noises = [], [], []
+        packed_position_ids, packed_seqlens, packed_indexes = [], [], []
+        packed_key_value_indexes = []
+
+        query_curr = curr = 0
+        for curr_kvlen, curr_position_id in zip(curr_kvlens, curr_rope):
+            packed_key_value_indexes.extend(range(curr, curr + curr_kvlen))
+            curr += curr_kvlen
+
+            packed_text_ids.append(new_token_ids['start_of_image'])
+            packed_text_indexes.append(query_curr)
+            packed_indexes.append(curr)
+            curr += 1
+            query_curr += 1
+
+            packed_vae_position_ids.append(reg_pos)
+            packed_init_noises.append(
+                torch.randn(num_image_tokens, self.latent_channel * self.latent_patch_size ** 2)
+            )
+            packed_vae_token_indexes.extend(range(query_curr, query_curr + num_image_tokens))
+            packed_indexes.extend(range(curr, curr + num_image_tokens))
+            curr += num_image_tokens
+            query_curr += num_image_tokens
+
+            packed_text_ids.append(new_token_ids['end_of_image'])
+            packed_text_indexes.append(query_curr)
+            packed_indexes.append(curr)
+            curr += 1
+            query_curr += 1
+
+            packed_position_ids.extend([curr_position_id] * (num_image_tokens + 2))
+            packed_seqlens.append(num_image_tokens + 2)
+
+        return {
+            "packed_text_ids": torch.tensor(packed_text_ids, dtype=torch.long),
+            "packed_text_indexes": torch.tensor(packed_text_indexes, dtype=torch.long),
+            "packed_init_noises": torch.cat(packed_init_noises, dim=0),
+            "packed_vae_position_ids": torch.cat(packed_vae_position_ids, dim=0),
+            "packed_vae_token_indexes": torch.tensor(packed_vae_token_indexes, dtype=torch.long),
+            "packed_seqlens": torch.tensor(packed_seqlens, dtype=torch.int),
+            "packed_position_ids": torch.tensor(packed_position_ids, dtype=torch.long),
+            "key_values_lens": torch.tensor(curr_kvlens, dtype=torch.int),
+            "packed_indexes": torch.tensor(packed_indexes, dtype=torch.long),
+            "packed_key_value_indexes": torch.tensor(packed_key_value_indexes, dtype=torch.long),
+        }
+
     def prepare_vae_latent_cfg(self, curr_kvlens, curr_rope, image_sizes):
         packed_position_ids, packed_indexes, packed_key_value_indexes = list(), list(), list()
 
@@ -740,6 +802,8 @@ class Bagel(PreTrainedModel):
         cfg_type: str = "parallel",
         inpaint_known_latent: Optional[torch.Tensor] = None,
         inpaint_mask: Optional[torch.Tensor] = None,
+        record_z0_steps: Optional[set] = None,
+        z0_trajectory: Optional[dict] = None,
     ):
         self._set_expert_residency("gen")
         packed_text_ids, packed_text_indexes, packed_init_noises, packed_vae_position_ids, packed_vae_token_indexes, packed_seqlens, packed_position_ids, packed_indexes, key_values_lens, packed_key_value_indexes = self._move_inference_tensors(
@@ -767,7 +831,7 @@ class Bagel(PreTrainedModel):
         timesteps = timestep_shift * timesteps / (1 + (timestep_shift - 1) * timesteps)
         steps = torch.stack((timesteps[:-1], timesteps[:-1] - timesteps[1:]), dim=1).tolist()
 
-        for t, dt in steps:
+        for step_idx, (t, dt) in enumerate(steps):
             timestep = torch.full((x_t.shape[0],), t, device=x_t.device)
             if cfg_interval[0] < t <= cfg_interval[1]:
                 cfg_text_scale_ = cfg_text_scale
@@ -807,6 +871,10 @@ class Bagel(PreTrainedModel):
                 cfg_type=cfg_type,
                 inpaint_mask=latent_mask,
             )
+
+            if record_z0_steps is not None and z0_trajectory is not None and (step_idx + 1) in record_z0_steps:
+                z0_hat = x_t - t * v_t.to(x_t.device)
+                z0_trajectory[step_idx + 1] = z0_hat.detach().cpu()
 
             x_t = x_t - v_t.to(x_t.device) * dt # velocity pointing from data to noise
             if known_latent is not None and latent_mask is not None:

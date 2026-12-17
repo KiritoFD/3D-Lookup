@@ -235,9 +235,14 @@ class InterleaveInferencer:
         instruction=None,
         completion_instruction=None,
         reference_image=None,
+        reference_vae_transform=None,
+        reference_vit_only=False,
         inpaint_source_image=None,
         inpaint_mask_image=None,
         inpaint_mask_mode="dilated",
+        region_xyxy=None,
+        record_z0_steps=None,
+        z0_trajectory=None,
     ):
         transform = vae_transform or self.vae_transform_gen
         transformed = transform.resize_transform(condition)
@@ -259,13 +264,14 @@ class InterleaveInferencer:
                     transformed, context, vae=True, vit=True, vae_transform=transform
                 )
                 if reference_image is not None:
-                    reference = transform.resize_transform(reference_image.convert("RGB"))
-                    if reference.size != transformed.size:
+                    ref_transform = reference_vae_transform or transform
+                    reference = ref_transform.resize_transform(reference_image.convert("RGB"))
+                    if reference_vae_transform is None and reference.size != transformed.size:
                         raise ValueError(
                             f"reference image size changed: {reference.size} != {transformed.size}"
                         )
                     context = self.update_context_image_gen(
-                        reference, context, vae=True, vit=True, vae_transform=transform
+                        reference, context, vae=not reference_vit_only, vit=True, vae_transform=ref_transform
                     )
                 if cfg_text_scale > 1.0:
                     cfg_text_context = deepcopy(context)
@@ -303,10 +309,18 @@ class InterleaveInferencer:
                     cfg_renorm_type=cfg_renorm_type,
                     inpaint_known_latent=inpaint_known_latent,
                     inpaint_mask=inpaint_mask,
+                    region_xyxy=region_xyxy,
+                    record_z0_steps=record_z0_steps,
+                    z0_trajectory=z0_trajectory,
                 )
 
-        if generated.size != transformed.size:
-            raise RuntimeError(f"AR output size mismatch: {generated.size} != {transformed.size}")
+        expected_out_size = (
+            (region_xyxy[2] - region_xyxy[0], region_xyxy[3] - region_xyxy[1])
+            if region_xyxy is not None
+            else transformed.size
+        )
+        if generated.size != expected_out_size:
+            raise RuntimeError(f"AR output size mismatch: {generated.size} != {expected_out_size}")
         if self._timing:
             print(f"[ar-shape] flow_hw={transformed.size[::-1]} output={generated.size}", flush=True)
         return generated
@@ -364,19 +378,33 @@ class InterleaveInferencer:
         timestep_shift=3.0,
         inpaint_known_latent=None,
         inpaint_mask=None,
+        region_xyxy=None,
+        record_z0_steps=None,
+        z0_trajectory=None,
     ):
         _t0 = self._timing_start()
         past_key_values = gen_context['past_key_values']
         kv_lens = gen_context['kv_lens']
         ropes = gen_context['ropes']
-        generation_input = self.model.prepare_vae_latent(
-            curr_kvlens=kv_lens,
-            curr_rope=ropes,
-            image_sizes=[image_shape],
-            new_token_ids=self.new_token_ids,
-        )
+        if region_xyxy is not None:
+            out_shape = (region_xyxy[3] - region_xyxy[1], region_xyxy[2] - region_xyxy[0])
+            generation_input = self.model.prepare_vae_latent_region(
+                curr_kvlens=kv_lens,
+                curr_rope=ropes,
+                full_image_size=image_shape,
+                region_xyxy=region_xyxy,
+                new_token_ids=self.new_token_ids,
+            )
+        else:
+            out_shape = image_shape
+            generation_input = self.model.prepare_vae_latent(
+                curr_kvlens=kv_lens,
+                curr_rope=ropes,
+                image_sizes=[image_shape],
+                new_token_ids=self.new_token_ids,
+            )
         expected_tokens = (
-            image_shape[0] * image_shape[1] // (self.model.latent_downsample ** 2)
+            out_shape[0] * out_shape[1] // (self.model.latent_downsample ** 2)
         )
         actual_tokens = generation_input['packed_init_noises'].shape[0]
         if actual_tokens != expected_tokens:
@@ -433,9 +461,11 @@ class InterleaveInferencer:
             cfg_img_packed_key_value_indexes=cfg_img_inputs.get('cfg_packed_key_value_indexes'),
             inpaint_known_latent=inpaint_known_latent,
             inpaint_mask=inpaint_mask,
+            record_z0_steps=record_z0_steps,
+            z0_trajectory=z0_trajectory,
         )
 
-        image = self.decode_image(unpacked_latent[0], image_shape)
+        image = self.decode_image(unpacked_latent[0], out_shape)
         if self._timing:
             print(f"[ar-shape] output={image.size}", flush=True)
         self._timing_report(f"gen_image steps={num_timesteps}", _t0)

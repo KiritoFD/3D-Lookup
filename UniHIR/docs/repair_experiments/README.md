@@ -34,6 +34,9 @@ Living index for the local-AR and background-repair work. Experiment state and c
 - P0 Caption sensitivity (4 arms, fixed image/mask/seed): `D_wrong_char` stayed visually identical to `A_original` (`MAE = 2.389`), confirming the frozen model does not follow text character overrides over the visual glyph hint.
 - P1 2-GPU LoRA + `MaskAdapter` smoke (160 steps on `FS_12_138_2.jpg`, evaluated on held-out `FS_12_159_2.jpg` without blue boxes): `large_patch` (10,201 px) improved from `4.765 dB` to `10.927 dB` (vs Telea `8.825 dB`), `boundary_jump` dropped from `99.406` to `4.137`. P2 training is paused until multi-stele 3D paired data is sufficient.
 - Pipeline & 3D-Lookup integration design: [local_and_3d_pipeline_design.md](local_and_3d_pipeline_design.md).
+- 36-hour controlled validation plan (A/B/C/D/E1/E2 + routing curve): [36h_local_ar_plan.md](36h_local_ar_plan.md).
+- Tiled AR controlled experiment (T0/T1/T2/T3, full-tile generation without mask paste-back): [tiled_ar_plan.md](tiled_ar_plan.md).
+- 24-hour causal ablation (R1-R6, Global KV + Tiled Flow, $\hat{z}_0$ trajectory): [24h_causal_and_global_kv_plan.md](24h_causal_and_global_kv_plan.md).
 
 ## B. Background-repair branch
 

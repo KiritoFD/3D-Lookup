@@ -147,6 +147,7 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--lora-rank", type=int, default=16)
     parser.add_argument("--lora-alpha", type=float, default=32.0)
+    parser.add_argument("--mask-adapter-only", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -166,7 +167,9 @@ def main():
     inferencer = UniHIRInferencer(
         model, vae, tokenizer, vae_transform, gen_transform, vit_transform, token_ids
     )
-    params = attach_p1_adapters(model, rank=args.lora_rank, alpha=args.lora_alpha)
+    params = attach_p1_adapters(
+        model, rank=args.lora_rank, alpha=args.lora_alpha, mask_adapter_only=args.mask_adapter_only
+    )
     model.language_model.model.gradient_checkpointing = True
     optimizer = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.01)
 
