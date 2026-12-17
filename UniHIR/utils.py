@@ -825,6 +825,7 @@ class UniHIRInferencer(InterleaveInferencer):
         image_shapes=(1024, 1024),
         reflection_count=1,
         debug_hsr_images=False,
+        stop_before_ar=False,
     ) -> List[Union[str, Image.Image]]:
 
         output_list = []
@@ -997,6 +998,10 @@ class UniHIRInferencer(InterleaveInferencer):
                 cfg_img_context = deepcopy(gen_context) if cfg_img_scale > 1.0 else None
 
 
+            if stop_before_ar:
+                output_dict['final_image'] = None
+                return output_dict
+
             annotations = self.anno_render.parse_stepref_annotations(output_dict['text_merge'], original_img.size)
             character_img = self.anno_render.create_comparison_image(original_img, annotations)
             img = self.run_ar_conditioned_image(
@@ -1013,6 +1018,57 @@ class UniHIRInferencer(InterleaveInferencer):
         output_dict['final_image'] = img
 
         return output_dict
+
+    @torch.no_grad()
+    def analysis_only(
+        self,
+        image: Image.Image,
+        *,
+        prompt: str = '请对图中破损位置进行定位，并输出破损定位图。',
+        reflection_count: int = 6,
+        max_think_token_n: int = 10000,
+        do_sample: bool = False,
+        text_temperature: float = 0.3,
+        num_timesteps: int = 50,
+    ) -> Dict[str, Any]:
+        """Run DGL + HSR only and return text_merge before AR image generation."""
+        return self(
+            image=image,
+            text=prompt,
+            reflection_count=reflection_count,
+            max_think_token_n=max_think_token_n,
+            do_sample=do_sample,
+            text_temperature=text_temperature,
+            cfg_text_scale=1.0,
+            cfg_img_scale=1.0,
+            cfg_interval=[0.0, 1.0],
+            timestep_shift=3.0,
+            num_timesteps=num_timesteps,
+            stop_before_ar=True,
+        )
+
+    @torch.no_grad()
+    def caption_only(
+        self,
+        image: Image.Image,
+        prompt: str,
+        *,
+        max_length: int = 2048,
+        do_sample: bool = False,
+        temperature: float = 0.3,
+    ) -> str:
+        """Encode image and decode damage-analysis text using only the understanding expert."""
+        gen_context = self.init_gen_context()
+        img_rgb = self.vae_transform.resize_transform(pil_img2rgb(image))
+        with torch.autocast(device_type="cuda", enabled=torch.cuda.is_available(), dtype=torch.bfloat16):
+            gen_context = self.update_context_image(img_rgb, gen_context, vae=False, vit=True)
+            gen_context = self.update_context_text(prompt, gen_context)
+            return self.gen_text(
+                gen_context,
+                max_length=max_length,
+                do_sample=do_sample,
+                temperature=temperature,
+            )
 
     @torch.no_grad()
     def interleave_local_hsr(

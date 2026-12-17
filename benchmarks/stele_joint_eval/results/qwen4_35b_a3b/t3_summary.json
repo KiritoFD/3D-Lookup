@@ -1,0 +1,59 @@
+[
+  {
+    "arm": "T3",
+    "model": "qwen4-35b-a3b",
+    "total_questions": 120,
+    "wall_seconds": 279.78,
+    "mean_search_calls": 1.608,
+    "abstention_rate": 0.0,
+    "false_certain_rate": 0.2333,
+    "all_gap1": {
+      "count": 60,
+      "char_acc": 0.85,
+      "exact_acc": 0.85,
+      "recall@5": 0.6667
+    },
+    "all_gap3": {
+      "count": 60,
+      "char_acc": 0.7444,
+      "exact_acc": 0.6833,
+      "recall@5": 0.65
+    },
+    "ambiguous_gap1": {
+      "count": 20,
+      "char_acc": 0.95,
+      "exact_acc": 0.95,
+      "recall@5": 1.0
+    },
+    "ambiguous_gap3": {
+      "count": 20,
+      "char_acc": 0.95,
+      "exact_acc": 0.9,
+      "recall@5": 1.0
+    },
+    "out_of_corpus_gap1": {
+      "count": 20,
+      "char_acc": 0.6,
+      "exact_acc": 0.6,
+      "recall@5": 0.0
+    },
+    "out_of_corpus_gap3": {
+      "count": 20,
+      "char_acc": 0.3667,
+      "exact_acc": 0.25,
+      "recall@5": 0.0
+    },
+    "unique_in_corpus_gap1": {
+      "count": 20,
+      "char_acc": 1.0,
+      "exact_acc": 1.0,
+      "recall@5": 1.0
+    },
+    "unique_in_corpus_gap3": {
+      "count": 20,
+      "char_acc": 0.9167,
+      "exact_acc": 0.9,
+      "recall@5": 0.95
+    }
+  }
+]

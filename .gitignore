@@ -10,3 +10,4 @@ runs/
 data/
 # aider scratch
 .aider*
+**/_merged_chunks.jsonl

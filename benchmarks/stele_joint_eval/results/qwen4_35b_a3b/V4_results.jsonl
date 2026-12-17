@@ -1,0 +1,12 @@
+{"intact_ok": 24, "intact_n": 24, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 0, "dmg_type_ok": 23, "total_slots": 24, "false_certain_s5": 0, "stele_id": "S0_00", "category": "S0"}
+{"intact_ok": 0, "intact_n": 40, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 0, "dmg_type_ok": 0, "total_slots": 40, "false_certain_s5": 0, "stele_id": "S0_01", "category": "S0"}
+{"intact_ok": 24, "intact_n": 24, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 0, "dmg_type_ok": 23, "total_slots": 24, "false_certain_s5": 0, "stele_id": "S0_02", "category": "S0"}
+{"intact_ok": 0, "intact_n": 40, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 0, "dmg_type_ok": 0, "total_slots": 40, "false_certain_s5": 0, "stele_id": "S0_03", "category": "S0"}
+{"intact_ok": 22, "intact_n": 22, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 24, "total_slots": 24, "false_certain_s5": 0, "stele_id": "S1_00", "category": "S1"}
+{"intact_ok": 0, "intact_n": 38, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 0, "total_slots": 40, "false_certain_s5": 0, "stele_id": "S1_01", "category": "S1"}
+{"intact_ok": 22, "intact_n": 22, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 24, "total_slots": 24, "false_certain_s5": 0, "stele_id": "S1_02", "category": "S1"}
+{"intact_ok": 0, "intact_n": 38, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 0, "total_slots": 40, "false_certain_s5": 0, "stele_id": "S1_03", "category": "S1"}
+{"intact_ok": 6, "intact_n": 22, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 21, "total_slots": 24, "false_certain_s5": 0, "stele_id": "S2_00", "category": "S2"}
+{"intact_ok": 0, "intact_n": 38, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 0, "total_slots": 40, "false_certain_s5": 0, "stele_id": "S2_01", "category": "S2"}
+{"intact_ok": 4, "intact_n": 22, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 22, "total_slots": 24, "false_certain_s5": 0, "stele_id": "S2_02", "category": "S2"}
+{"intact_ok": 0, "intact_n": 38, "damaged_obs_ok": 0, "damaged_rec_ok": 0, "damaged_n": 2, "dmg_type_ok": 0, "total_slots": 40, "false_certain_s5": 0, "stele_id": "S2_03", "category": "S2"}

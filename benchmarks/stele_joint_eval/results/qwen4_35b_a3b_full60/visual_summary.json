@@ -1,0 +1,277 @@
+[
+  {
+    "arm": "V0",
+    "model": "qwen4-35b-a3b",
+    "steles": 60,
+    "wall_seconds": 137.42,
+    "ALL": {
+      "intact_acc": 0.6093,
+      "damaged_obs_acc": 0.02,
+      "damaged_rec_acc": 0.02,
+      "damage_type_acc": 0.9359,
+      "s5_false_certain": 7
+    },
+    "S0": {
+      "intact_acc": 0.5437,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.9531,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.6667,
+      "damaged_obs_acc": 0.1,
+      "damaged_rec_acc": 0.1,
+      "damage_type_acc": 0.9437,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.32,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9125,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.86,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.5967,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9313,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.6733,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 7
+    }
+  },
+  {
+    "arm": "V1",
+    "model": "qwen4-35b-a3b",
+    "steles": 60,
+    "wall_seconds": 176.51,
+    "ALL": {
+      "intact_acc": 0.7198,
+      "damaged_obs_acc": 0.32,
+      "damaged_rec_acc": 0.32,
+      "damage_type_acc": 0.9484,
+      "s5_false_certain": 0
+    },
+    "S0": {
+      "intact_acc": 0.5563,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.9875,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.5967,
+      "damaged_obs_acc": 0.55,
+      "damaged_rec_acc": 0.55,
+      "damage_type_acc": 0.95,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.7733,
+      "damaged_obs_acc": 0.8,
+      "damaged_rec_acc": 0.8,
+      "damage_type_acc": 0.9625,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.68,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9313,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.7333,
+      "damaged_obs_acc": 0.25,
+      "damaged_rec_acc": 0.25,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.99,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 0
+    }
+  },
+  {
+    "arm": "V2",
+    "model": "qwen4-35b-a3b",
+    "steles": 60,
+    "wall_seconds": 28.99,
+    "ALL": {
+      "intact_acc": 0.6093,
+      "damaged_obs_acc": 0.02,
+      "damaged_rec_acc": 0.25,
+      "damage_type_acc": 0.9359,
+      "s5_false_certain": 14
+    },
+    "S0": {
+      "intact_acc": 0.5437,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.9531,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.6667,
+      "damaged_obs_acc": 0.1,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.9437,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.32,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.15,
+      "damage_type_acc": 0.9125,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.86,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.4,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.5967,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.9313,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.6733,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.3,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 14
+    }
+  },
+  {
+    "arm": "V3",
+    "model": "qwen4-35b-a3b",
+    "steles": 60,
+    "wall_seconds": 38.19,
+    "ALL": {
+      "intact_acc": 0.7198,
+      "damaged_obs_acc": 0.32,
+      "damaged_rec_acc": 0.5,
+      "damage_type_acc": 0.9484,
+      "s5_false_certain": 10
+    },
+    "S0": {
+      "intact_acc": 0.5563,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.9875,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.5967,
+      "damaged_obs_acc": 0.55,
+      "damaged_rec_acc": 0.5,
+      "damage_type_acc": 0.95,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.7733,
+      "damaged_obs_acc": 0.8,
+      "damaged_rec_acc": 0.8,
+      "damage_type_acc": 0.9625,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.68,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.35,
+      "damage_type_acc": 0.9313,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.7333,
+      "damaged_obs_acc": 0.25,
+      "damaged_rec_acc": 0.4,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.99,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.45,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 10
+    }
+  },
+  {
+    "arm": "V4",
+    "model": "qwen4-35b-a3b",
+    "steles": 12,
+    "wall_seconds": 35.86,
+    "ALL": {
+      "intact_acc": 0.6181,
+      "damaged_obs_acc": 0.05,
+      "damaged_rec_acc": 0.05,
+      "damage_type_acc": 0.9401,
+      "s5_false_certain": 0
+    },
+    "S0": {
+      "intact_acc": 0.4062,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.9688,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.9833,
+      "damaged_obs_acc": 0.25,
+      "damaged_rec_acc": 0.25,
+      "damage_type_acc": 0.9688,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.65,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.5,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.1833,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9062,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 1.0,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9375,
+      "s5_false_certain": 0
+    }
+  }
+]
