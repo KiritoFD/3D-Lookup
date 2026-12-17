@@ -1,4 +1,5 @@
 import os
+import json
 import torch
 import random
 import argparse
@@ -96,15 +97,35 @@ def main(args):
         return
 
     prompt = '请对图中破损位置进行定位，并输出破损定位图。'
-    output_dict = inferencer(image=input_image, 
-                            text=prompt,
-                            und_only = False,
-                            gen_only = False,
-                            reflection_count = args.ref_count,
-                            debug_hsr_images=args.debug_hsr_images,
-                            think=False, **inference_hyper)
-
-    save_results(output_dict, args.save_path, original_size, args.img_path)
+    if args.ar_in_hsr == 'local':
+        hsr_output_dir = args.hsr_local_output_dir or str(Path(args.save_path) / 'hsr_local_rounds')
+        output_dict = inferencer.interleave_local_hsr(
+            input_image,
+            reflection_count=args.ref_count,
+            num_timesteps=args.num_timesteps,
+            max_think_token_n=args.max_new_tokens,
+            seed=args.seed,
+            hsr_local_roi_size=args.hsr_local_roi_size,
+            output_dir=hsr_output_dir,
+            stop_when_hsr_converged=not args.no_stop_on_hsr_converged,
+        )
+        save_results(output_dict, args.save_path, original_size, args.img_path, lossless=True)
+        (Path(args.save_path) / 'hsr_local_rounds.json').write_text(
+            json.dumps(output_dict['hsr_local_history'], ensure_ascii=False, indent=2),
+            encoding='utf-8',
+        )
+    else:
+        output_dict = inferencer(
+            image=input_image,
+            text=prompt,
+            und_only=False,
+            gen_only=False,
+            reflection_count=args.ref_count,
+            debug_hsr_images=args.debug_hsr_images,
+            think=False,
+            **inference_hyper,
+        )
+        save_results(output_dict, args.save_path, original_size, args.img_path)
 
     if torch.cuda.is_available():
         print(
@@ -204,5 +225,9 @@ if __name__ == '__main__':
     parser.add_argument('--mask-border', type=int, default=2)
     parser.add_argument('--mask-feather', type=int, default=6)
     parser.add_argument('--seed', type=int, default=seed)
+    parser.add_argument('--ar-in-hsr', choices=['full', 'local'], default='full')
+    parser.add_argument('--hsr-local-roi-size', type=int, choices=[512, 768, 1024], default=512)
+    parser.add_argument('--no-stop-on-hsr-converged', action='store_true')
+    parser.add_argument('--hsr-local-output-dir', type=str, default=None)
     args = parser.parse_args()
     main(args)

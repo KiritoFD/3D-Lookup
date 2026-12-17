@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "status": "approved",
+  "synthetic_ground_truth": true,
+  "image_size": [
+    1836,
+    1033
+  ],
+  "source_image": "corrupted.png",
+  "ground_truth": "ground_truth.png",
+  "text_protection_mask": "text_protection.png",
+  "text_protection_method": "adaptive local contrast glyph components expanded by 3px",
+  "seed": 42,
+  "tasks": [
+    {
+      "id": "background_000",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "mask": "masks/background_000.png",
+      "bbox_xyxy": [
+        247,
+        404,
+        266,
+        429
+      ],
+      "reference_bbox_xyxy": [
+        228,
+        508,
+        284,
+        564
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_001",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "mask": "masks/background_001.png",
+      "bbox_xyxy": [
+        242,
+        526,
+        269,
+        548
+      ],
+      "reference_bbox_xyxy": [
+        268,
+        628,
+        324,
+        684
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_002",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_002.png",
+      "bbox_xyxy": [
+        282,
+        645,
+        311,
+        668
+      ],
+      "reference_bbox_xyxy": [
+        348,
+        508,
+        404,
+        564
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_003",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "mask": "masks/background_003.png",
+      "bbox_xyxy": [
+        362,
+        526,
+        391,
+        547
+      ],
+      "reference_bbox_xyxy": [
+        468,
+        668,
+        524,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_004",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "mask": "masks/background_004.png",
+      "bbox_xyxy": [
+        485,
+        686,
+        508,
+        704
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        428,
+        604,
+        484
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_005",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_005.png",
+      "bbox_xyxy": [
+        564,
+        443,
+        589,
+        470
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_006",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_006.png",
+      "bbox_xyxy": [
+        601,
+        564,
+        632,
+        589
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_007",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "mask": "masks/background_007.png",
+      "bbox_xyxy": [
+        723,
+        531,
+        750,
+        546
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_008",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "mask": "masks/background_008.png",
+      "bbox_xyxy": [
+        966,
+        646,
+        987,
+        667
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_009",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "mask": "masks/background_009.png",
+      "bbox_xyxy": [
+        1044,
+        528,
+        1069,
+        545
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_010",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "mask": "masks/background_010.png",
+      "bbox_xyxy": [
+        1205,
+        684,
+        1229,
+        710
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_011",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_011.png",
+      "bbox_xyxy": [
+        1244,
+        524,
+        1269,
+        549
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_012",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "mask": "masks/background_012.png",
+      "bbox_xyxy": [
+        1523,
+        448,
+        1550,
+        466
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_013",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_013.png",
+      "bbox_xyxy": [
+        1523,
+        564,
+        1550,
+        589
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_014",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "mask": "masks/background_014.png",
+      "bbox_xyxy": [
+        724,
+        688,
+        748,
+        706
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_015",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_015.png",
+      "bbox_xyxy": [
+        1407,
+        564,
+        1426,
+        589
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_016",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "mask": "masks/background_016.png",
+      "bbox_xyxy": [
+        562,
+        771,
+        591,
+        783
+      ],
+      "reference_bbox_xyxy": [
+        588,
+        628,
+        644,
+        684
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_017",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_017.png",
+      "bbox_xyxy": [
+        1484,
+        685,
+        1509,
+        708
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_018",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "mask": "masks/background_018.png",
+      "bbox_xyxy": [
+        927,
+        327,
+        946,
+        346
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    },
+    {
+      "id": "background_019",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "mask": "masks/background_019.png",
+      "bbox_xyxy": [
+        364,
+        364,
+        389,
+        389
+      ],
+      "reference_bbox_xyxy": [
+        548,
+        668,
+        604,
+        724
+      ],
+      "status": "approved_synthetic_gt"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+arm,roi_count,flow_tokens,num_timesteps,total_seconds,mean_roi_seconds,peak_allocated_gib,peak_reserved_gib,output_chroma_fraction,changed_pixels_outside_edit_mask
+blue,20,24832,50,1070.147,53.507,18.467,20.121,0.0,0
+black_fill,20,24832,50,1076.141,53.807,18.467,20.121,0.0,0

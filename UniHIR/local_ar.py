@@ -278,13 +278,43 @@ def _exclusive_edit_masks(tasks, image_size, border, feather):
     return masks
 
 
-def _local_condition(inferencer, image_internal: Image.Image, task: ROITask):
+def _local_condition(inferencer, image_internal: Image.Image, task: ROITask, mask_hint=True):
     crop = _pad_crop(image_internal, task.crop_xyxy).convert("RGB")
     if crop.size != task.generation_size:
         raise RuntimeError(f"ROI crop shape mismatch: {crop.size} != {task.generation_size}")
+    if mask_hint is False or mask_hint == "unmarked":
+        return crop, crop.copy()
+    if mask_hint in ("blue", "blue_line", "black", "black_fill"):
+        overlay = Image.new("RGBA", crop.size)
+        draw = ImageDraw.Draw(overlay)
+        blue = (100, 150, 255, 220)
+        edge = (0, 0, 0, 220) if mask_hint in ("black", "black_fill") else blue
+        for box in task.boxes_local_px:
+            bounds = (box.x1, box.y1, box.x2, box.y2)
+            if mask_hint == "blue":
+                draw.rectangle(bounds, fill=blue, outline=(255, 255, 255, 220), width=2)
+            elif mask_hint == "black_fill":
+                draw.rectangle(bounds, fill=edge, outline=(255, 255, 255, 220), width=2)
+            else:
+                draw.rectangle(bounds, outline=edge, width=2)
+        return crop, Image.alpha_composite(crop.convert("RGBA"), overlay).convert("RGB")
+    if mask_hint is not True:
+        raise ValueError(f"Unknown ROI hint: {mask_hint}")
     annotations = [(box.x1, box.y1, box.x2, box.y2, box.char) for box in task.boxes_local_px]
     condition = inferencer.anno_render.create_comparison_image(crop, annotations)
     return crop, condition
+
+
+def _local_instruction(task: ROITask) -> str:
+    targets = "；".join(
+        f"({box.x1},{box.y1},{box.x2},{box.y2})应为“{box.char}”"
+        for box in task.boxes_local_px
+    )
+    return (
+        "图1是局部拓片。请直接根据文字目标及其ROI像素坐标修复对应残损字符，"
+        "参考框内残存笔画和周围完好碑字恢复目标字形与书风；不要在输出上画框、色块、灰底或额外字符。"
+        f"目标坐标与字符：{targets}。只修复这些字符的实际笔画缺损，保护其他完整文字与底纹。"
+    )
 
 
 def _match_source_palette(image: Image.Image, generated: Image.Image) -> Image.Image:
@@ -304,8 +334,9 @@ def _generate_roi(
     task: ROITask,
     num_timesteps: int,
     seed: int,
+    mask_hint=True,
 ):
-    crop, condition = _local_condition(inferencer, image_internal, task)
+    crop, condition = _local_condition(inferencer, image_internal, task, mask_hint)
     transform = ExactImageTransform(task.generation_size[0], 16)
     generated = inferencer.run_ar_conditioned_image(
         condition,
@@ -313,6 +344,8 @@ def _generate_roi(
         vae_transform=transform,
         num_timesteps=num_timesteps,
         seed=seed,
+        instruction=_local_instruction(task),
+        completion_instruction="我将依据坐标和文字目标恢复受损笔画，不添加框外字符，也不改动未标记区域。",
     ).convert("RGB")
     blended_source = _match_source_palette(crop, generated)
     return crop, condition, generated, blended_source
@@ -326,6 +359,7 @@ def run_ar(
     generation_size: tuple[int, int] | None = None,
     num_timesteps: int = 50,
     seed: int = 42,
+    mask_hint: bool | str = True,
 ):
     if roi is not None:
         if roi.original_size != image_internal.size:
@@ -335,7 +369,7 @@ def run_ar(
         cached_boxes = set(parse_text_merge(annotations, image_internal.size, inferencer.anno_render))
         if not set(roi.boxes_global_px).issubset(cached_boxes):
             raise ValueError("ROI annotations do not match the supplied cached text_merge")
-        return _generate_roi(inferencer, image_internal, roi, num_timesteps, seed)[2]
+        return _generate_roi(inferencer, image_internal, roi, num_timesteps, seed, mask_hint)[2]
 
     final_start = annotations.rfind("这张古籍图像")
     if final_start >= 0:
@@ -377,6 +411,7 @@ def run_cached_ar(
     seed: int = 42,
     mask_border: int = 2,
     mask_feather: int = 6,
+    mask_hint: bool = True,
 ):
     full_size = inferencer.vae_transform_gen.resize_transform(image_internal).size
     plan = plan_rois(
@@ -413,6 +448,7 @@ def run_cached_ar(
             task,
             num_timesteps,
             seed + index,
+            mask_hint,
         )
         x, y, _, _ = task.crop_xyxy
         mask = masks[task.roi_id]
@@ -425,6 +461,7 @@ def run_cached_ar(
             original.save(roi_dir / "original.png")
             condition.save(roi_dir / "annotated_condition.png")
             generated.save(roi_dir / "raw_generated_roi.png")
+            (roi_dir / "instruction.txt").write_text(_local_instruction(task), encoding="utf-8")
             if blended_source is not generated:
                 blended_source.save(roi_dir / "palette_matched_roi.png")
             mask.save(roi_dir / "edit_mask.png")

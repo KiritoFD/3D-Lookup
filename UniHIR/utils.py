@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import time
@@ -22,10 +23,10 @@ from modeling.expert_residency import ExpertResidencyManager
 from modeling.bagel import (
     BagelConfig, Bagel, Qwen2Config, Qwen2ForCausalLM, SiglipVisionConfig, SiglipVisionModel
 )
-VLM_THINK_SYSTEM_PROMPT = '''You should first think about the reasoning process in the mind and then provide the user with the answer. 
+VLM_THINK_SYSTEM_PROMPT = '''You should first think about the reasoning process in the mind and then provide the user with the answer.
 The reasoning process is enclosed within <think> </think> tags, i.e. <think> reasoning process here </think> answer here'''
 
-GEN_THINK_SYSTEM_PROMPT = '''You should first think about the planning process in the mind and then generate the image. 
+GEN_THINK_SYSTEM_PROMPT = '''You should first think about the planning process in the mind and then generate the image.
 The planning process is enclosed within <think> </think> tags, i.e. <think> planning process here </think> image here'''
 
 
@@ -97,8 +98,8 @@ class InterleaveInferencer:
         torch.save(latent.cpu(), temporary_path)
         os.replace(temporary_path, cache_path)
         return latent
-        
-    def init_gen_context(self): 
+
+    def init_gen_context(self):
         gen_context = {
             'kv_lens': [0],
             'ropes': [0],
@@ -115,16 +116,16 @@ class InterleaveInferencer:
         ropes = gen_context['ropes']
         generation_input, kv_lens, ropes = self.model.prepare_prompts(
             curr_kvlens=kv_lens,
-            curr_rope=ropes, 
+            curr_rope=ropes,
             prompts=[text],
-            tokenizer=self.tokenizer, 
+            tokenizer=self.tokenizer,
             new_token_ids=self.new_token_ids,
         )
-        past_key_values = self.model.forward_cache_update_text(past_key_values, **generation_input)        
+        past_key_values = self.model.forward_cache_update_text(past_key_values, **generation_input)
         gen_context['kv_lens'] = kv_lens
         gen_context['ropes'] = ropes
         gen_context['past_key_values'] = past_key_values
-        
+
         self._timing_report("update_context_text", _t0)
         return gen_context
 
@@ -135,35 +136,35 @@ class InterleaveInferencer:
         past_key_values = gen_context['past_key_values']
         kv_lens = gen_context['kv_lens']
         ropes =  gen_context['ropes']
-        
+
         if vae:
             ## update vae
             generation_input, kv_lens, ropes = self.model.prepare_vae_images(
                 curr_kvlens=kv_lens,
-                curr_rope=ropes, 
+                curr_rope=ropes,
                 images=[image],
-                transforms=self.vae_transform, 
+                transforms=self.vae_transform,
                 new_token_ids=self.new_token_ids,
             )
             if self.vae_cache_dir is not None:
                 generation_input['padded_latent'] = self._cached_vae_encode(generation_input['padded_images'])
             past_key_values = self.model.forward_cache_update_vae(self.vae_model, past_key_values, **generation_input)
-        
+
         if vit:
-            ## update vit 
+            ## update vit
             generation_input, kv_lens, ropes = self.model.prepare_vit_images(
                 curr_kvlens=kv_lens,
-                curr_rope=ropes, 
+                curr_rope=ropes,
                 images=[image],
-                transforms=self.vit_transform, 
+                transforms=self.vit_transform,
                 new_token_ids=self.new_token_ids,
             )
             past_key_values = self.model.forward_cache_update_vit(past_key_values, **generation_input)
-        
+
         gen_context['kv_lens'] = kv_lens
         gen_context['ropes'] = ropes
         gen_context['past_key_values'] = past_key_values
-        
+
         return gen_context
 
     @torch.no_grad()
@@ -173,13 +174,13 @@ class InterleaveInferencer:
         past_key_values = gen_context['past_key_values']
         kv_lens = gen_context['kv_lens']
         ropes =  gen_context['ropes']
-        
+
         if vae:
             ## update vae
             transform = vae_transform or self.vae_transform_gen
             generation_input, kv_lens, ropes = self.model.prepare_vae_images(
                 curr_kvlens=kv_lens,
-                curr_rope=ropes, 
+                curr_rope=ropes,
                 images=[image],
                 transforms=transform,
                 new_token_ids=self.new_token_ids,
@@ -198,22 +199,22 @@ class InterleaveInferencer:
             if self.vae_cache_dir is not None:
                 generation_input['padded_latent'] = self._cached_vae_encode(generation_input['padded_images'])
             past_key_values = self.model.forward_cache_update_vae(self.vae_model, past_key_values, **generation_input)
-        
+
         if vit:
-            ## update vit 
+            ## update vit
             generation_input, kv_lens, ropes = self.model.prepare_vit_images(
                 curr_kvlens=kv_lens,
-                curr_rope=ropes, 
+                curr_rope=ropes,
                 images=[image],
-                transforms=self.vit_transform, 
+                transforms=self.vit_transform,
                 new_token_ids=self.new_token_ids,
             )
             past_key_values = self.model.forward_cache_update_vit(past_key_values, **generation_input)
-        
+
         gen_context['kv_lens'] = kv_lens
         gen_context['ropes'] = ropes
         gen_context['past_key_values'] = past_key_values
-        
+
         return gen_context
 
     @torch.no_grad()
@@ -295,19 +296,19 @@ class InterleaveInferencer:
 
     @torch.no_grad()
     def gen_image(
-        self, 
-        image_shape, 
-        gen_context, 
+        self,
+        image_shape,
+        gen_context,
         cfg_text_scale=4.0,
         cfg_img_scale=1.5,
 
-        cfg_text_precontext=None, 
-        cfg_img_precontext=None, 
+        cfg_text_precontext=None,
+        cfg_img_precontext=None,
         cfg_interval=(0.4, 1.0),
         cfg_renorm_min=0.0,
         cfg_renorm_type="global",
-        
-        num_timesteps=50, 
+
+        num_timesteps=50,
         timestep_shift=3.0
     ):
         _t0 = self._timing_start()
@@ -316,10 +317,10 @@ class InterleaveInferencer:
         ropes = gen_context['ropes']
         generation_input = self.model.prepare_vae_latent(
             curr_kvlens=kv_lens,
-            curr_rope=ropes, 
-            image_sizes=[image_shape], 
+            curr_rope=ropes,
+            image_sizes=[image_shape],
             new_token_ids=self.new_token_ids,
-        ) 
+        )
         expected_tokens = (
             image_shape[0] * image_shape[1] // (self.model.latent_downsample ** 2)
         )
@@ -331,7 +332,7 @@ class InterleaveInferencer:
                 f"[ar-shape] flow_hw={image_shape} flow_tokens={actual_tokens}",
                 flush=True,
             )
-        
+
         # text cfg
         cfg_text_past_key_values = None
         generation_input_cfg_text = None
@@ -462,23 +463,32 @@ class InterleaveInferencer:
             print(f"[remote-vlm] draft failed ({exc!r}), falling back to local decode", flush=True)
             return None
 
-    def _remote_hsr_text(self, annotated_img, prompt):
+    def _remote_hsr_text(self, annotated_img, prompt, visual_boxes=True):
         """HSR reflection text from the 3090 VLM; None means fall back."""
         try:
             from modeling import external_vlm as remote
 
-            instruction = (
-                prompt
-                + "\n\n请严格按以下格式输出，不要输出其它解释："
-                "若检查后无需任何修改，只输出：经过检查，我没有发现需要修改的地方。"
-                "否则按下列小节输出，每节标题单独一行、节间空一行，"
-                "只列出需要修改的框，未修改的框不要复述；"
-                "框一律写成 <|box_start|>x1,y1,x2,y2,字符<|box_end|>（坐标 1-1000，沿用给定坐标、其余按图定位）：\n"
-                "以下的破损字符预测错误\n（逐行列出修正字符后的框，坐标不变）\n\n"
-                "以下的破损位置需要新增框\n（逐行列出新增框及预测字符）\n\n"
-                "以下的框需要删除\n（逐行列出确认为误检的原框）\n\n"
-                "以下框的位置有偏移\n（逐行列出矫正坐标后的框，字符与原框相同）"
+            response_format = (
+                "\n\n请严格按以下格式输出，不要输出其它解释："
+                "若无需修改，只输出：经过检查，我没有发现需要修改的地方。"
+                "否则按下列小节列出修改项：\n"
+                "以下的破损字符预测错误\n（框格式 <|box_start|>x1,y1,x2,y2,字符<|box_end|>）\n\n"
+                "以下的破损位置需要新增框\n（框格式 <|box_start|>x1,y1,x2,y2,字符<|box_end|>）\n\n"
+                "以下的框需要删除\n（列出要删除的原框）\n\n"
+                "以下框的位置有偏移\n（框格式 <|box_start|>x1,y1,x2,y2,字符<|box_end|>）"
             )
+            if visual_boxes:
+                response_format = (
+                    "\n\n图像中的蓝色框为当前字符框，请对照这些可视框与下列坐标检查。"
+                    + response_format
+                )
+            else:
+                response_format = (
+                    "\n\n当前图像是无叠加修复结果，没有蓝色框或标准字提示。"
+                    "只能依据下列文字坐标及字符检查框；不要从图像上寻找蓝色标记。"
+                    + response_format
+                )
+            instruction = prompt + response_format
             started = time.time()
             result = remote.chat(instruction, image=annotated_img, max_tokens=1024)
             text = result["text"]
@@ -522,11 +532,11 @@ class UniHIRInferencer(InterleaveInferencer):
     def merge_ocr_texts(self, original_text, correction_text):
         """
         整合两段OCR文本，根据修正文本更新原始文本
-        
+
         Args:
             original_text: 原始文本（第一段）
             correction_text: 修正文本（第二段）
-        
+
         Returns:
             整合后的新文本
         """
@@ -535,20 +545,20 @@ class UniHIRInferencer(InterleaveInferencer):
             metadata = f"这张古籍图像出自《{metadata_match.group(1)}》，刻经年代为{metadata_match.group(2)}。"
         else:
             metadata = ""
-        
+
         if '我没有发现需要修改的地方' in correction_text:
             return metadata + original_text if metadata else original_text
-        
+
         box_pattern = r'<\|box_start\|>(\d+),(\d+),(\d+),(\d+),([^<]+)<\|box_end\|>'
         original_boxes = {}
         original_boxes_order = []
-        
+
         for match in re.finditer(box_pattern, original_text):
             x1, y1, x2, y2, char = match.groups()
             coord_key = (int(x1), int(y1), int(x2), int(y2))
             original_boxes[coord_key] = char
             original_boxes_order.append(coord_key)
-        
+
         def coord_distance(coord1, coord2):
             x1_1, y1_1, x2_1, y2_1 = coord1
             x1_2, y1_2, x2_2, y2_2 = coord2
@@ -557,11 +567,11 @@ class UniHIRInferencer(InterleaveInferencer):
             center2_x = (x1_2 + x2_2) / 2
             center2_y = (y1_2 + y2_2) / 2
             return ((center1_x - center2_x) ** 2 + (center1_y - center2_y) ** 2) ** 0.5
-        
+
         def sort_boxes(boxes_dict):
             if not boxes_dict:
                 return []
-            
+
             box_centers = {}
             total_width = 0
             for coord in boxes_dict.keys():
@@ -570,18 +580,18 @@ class UniHIRInferencer(InterleaveInferencer):
                 center_y = (y1 + y2) / 2
                 box_centers[coord] = (center_x, center_y)
                 total_width += (x2 - x1)
-            
+
             avg_box_width = total_width / len(boxes_dict) if boxes_dict else 30
             coords_list = list(boxes_dict.keys())
             columns = [[coord] for coord in coords_list]
             column_threshold = avg_box_width * 0.5
-            
+
             merged = True
             while merged:
                 merged = False
                 new_columns = []
                 used = set()
-                
+
                 for i, col1 in enumerate(columns):
                     if i in used:
                         continue
@@ -591,26 +601,26 @@ class UniHIRInferencer(InterleaveInferencer):
                     for j, col2 in enumerate(columns[i+1:], start=i+1):
                         if j in used:
                             continue
-                        
+
                         avg_x2 = sum(box_centers[c][0] for c in col2) / len(col2)
                         if abs(avg_x1 - avg_x2) < column_threshold:
                             merged_col.extend(col2)
                             used.add(j)
                             merged = True
-                    
+
                     new_columns.append(merged_col)
                     used.add(i)
-                
+
                 columns = new_columns
 
             for column in columns:
                 column.sort(key=lambda c: box_centers[c][1])
             columns.sort(key=lambda col: -sum(box_centers[c][0] for c in col) / len(col))
-            
+
             sorted_coords = []
             for column in columns:
                 sorted_coords.extend(column)
-            
+
             return sorted_coords
 
         corrections = {}
@@ -621,7 +631,7 @@ class UniHIRInferencer(InterleaveInferencer):
                     x1, y1, x2, y2, new_char = match.groups()
                     coord_key = (int(x1), int(y1), int(x2), int(y2))
                     corrections[coord_key] = new_char
-        
+
 
         new_boxes = {}
         if '我没有发现破损位置需要新增框' not in correction_text and '以下的破损位置需要新增框' in correction_text:
@@ -635,24 +645,24 @@ class UniHIRInferencer(InterleaveInferencer):
         delete_coords = set()
         if '我没有发现需要删除的框' not in correction_text and '以下的框需要删除' in correction_text:
             delete_section = re.search(
-                r'以下的框需要删除[。\s]*\n(.*?)(?=\n\n+|\n[0-9１-９]）|$)', 
-                correction_text, 
+                r'以下的框需要删除[。\s]*\n(.*?)(?=\n\n+|\n[0-9１-９]）|$)',
+                correction_text,
                 re.DOTALL
             )
-            
+
             if delete_section:
                 delete_text = delete_section.group(1).strip()
-                
+
                 for match in re.finditer(box_pattern, delete_text):
                     x1, y1, x2, y2, _ = match.groups()
                     coord_key = (int(x1), int(y1), int(x2), int(y2))
                     delete_coords.add(coord_key)
-        
+
         position_corrections = {}
         if '以下框的位置有偏移' in correction_text or '矫正后的结果如下' in correction_text:
             position_section = re.search(
-                r'(?:以下框的位置有偏移|矫正后的结果如下)[：:：]*\s*\n(.*?)(?:\n\n+|$)', 
-                correction_text, 
+                r'(?:以下框的位置有偏移|矫正后的结果如下)[：:：]*\s*\n(.*?)(?:\n\n+|$)',
+                correction_text,
                 re.DOTALL
             )
             if position_section:
@@ -664,32 +674,32 @@ class UniHIRInferencer(InterleaveInferencer):
 
                     best_match = None
                     min_distance = float('inf')
-                    
+
                     for old_coord, old_char in original_boxes.items():
                         if old_char == char and old_coord != new_coord:
                             distance = coord_distance(old_coord, new_coord)
                             if distance < min_distance:
                                 min_distance = distance
                                 best_match = old_coord
-                    
+
                     if best_match and min_distance < 100:
                         position_corrections[best_match] = new_coord
-        
+
         corrected_boxes = {}
-        
+
         for old_coord in original_boxes_order:
             char = original_boxes[old_coord]
-            
+
             if old_coord in position_corrections:
                 new_coord = position_corrections[old_coord]
                 corrected_boxes[new_coord] = char
             else:
                 corrected_boxes[old_coord] = char
-        
+
         for coord, new_char in corrections.items():
             if coord in corrected_boxes:
                 corrected_boxes[coord] = new_char
-        
+
         corrected_boxes.update(new_boxes)
         for old_coord in delete_coords:
             if old_coord in position_corrections:
@@ -697,14 +707,14 @@ class UniHIRInferencer(InterleaveInferencer):
                 corrected_boxes.pop(new_coord, None)
             else:
                 corrected_boxes.pop(old_coord, None)
-        
+
         sorted_coords = sort_boxes(corrected_boxes)
         final_text = metadata
         for coord in sorted_coords:
             x1, y1, x2, y2 = coord
             char = corrected_boxes[coord]
             final_text += f"<|box_start|>{x1},{y1},{x2},{y2},{char}<|box_end|>"
-        
+
         return final_text
 
     @torch.no_grad()
@@ -741,13 +751,13 @@ class UniHIRInferencer(InterleaveInferencer):
         with torch.autocast(device_type="cuda", enabled=True, dtype=torch.bfloat16):
             if think:
                 if understanding_output:
-                    system_prompt = VLM_THINK_SYSTEM_PROMPT 
+                    system_prompt = VLM_THINK_SYSTEM_PROMPT
                 else:
                     system_prompt = GEN_THINK_SYSTEM_PROMPT
                 gen_context = self.update_context_text(system_prompt, gen_context)
                 if cfg_img_context is not None:
                     cfg_img_context = self.update_context_text(system_prompt, cfg_img_context)
-            
+
             for input_term in input_lists:
                 if isinstance(input_term, str):
                     if cfg_text_scale > 1.0:
@@ -768,16 +778,16 @@ class UniHIRInferencer(InterleaveInferencer):
 
                 else:
                     raise ValueError(f"Unsupported input type: {type(input_term)}")
-            
+
             img = self.gen_image(
-                image_shapes, 
-                gen_context, 
-                cfg_text_precontext=cfg_text_context, 
+                image_shapes,
+                gen_context,
+                cfg_text_precontext=cfg_text_context,
                 cfg_img_precontext=cfg_img_context,
-                cfg_text_scale=cfg_text_scale, 
-                cfg_img_scale=cfg_img_scale, 
-                cfg_interval=cfg_interval, 
-                timestep_shift=timestep_shift, 
+                cfg_text_scale=cfg_text_scale,
+                cfg_img_scale=cfg_img_scale,
+                cfg_interval=cfg_interval,
+                timestep_shift=timestep_shift,
                 num_timesteps=num_timesteps,
                 cfg_renorm_min=cfg_renorm_min,
                 cfg_renorm_type=cfg_renorm_type,
@@ -805,9 +815,9 @@ class UniHIRInferencer(InterleaveInferencer):
         output_dict['tmp_img'] = []
         output_dict['tmp_img_gen'] = []
         output_dict['text_step2'] = ''
-        
+
         with torch.autocast(device_type="cuda", enabled=True, dtype=torch.bfloat16):
-            
+
             input_term = self.vae_transform.resize_transform(pil_img2rgb(img))
             annotations = self.fusion_render.parse_ref_annotations(gen_text)
             annotated_img = self.fusion_render.create_comparison_image(original_img, annotations)
@@ -900,7 +910,7 @@ class UniHIRInferencer(InterleaveInferencer):
                 cfg_text_context = deepcopy(gen_context) if cfg_text_scale > 1.0 else None
                 cfg_img_context = deepcopy(gen_context) if cfg_img_scale > 1.0 else None
 
-            
+
             annotations = self.anno_render.parse_stepref_annotations(output_dict['text_merge'], original_img.size)
             character_img = self.anno_render.create_comparison_image(original_img, annotations)
             img = self.run_ar_conditioned_image(
@@ -917,11 +927,146 @@ class UniHIRInferencer(InterleaveInferencer):
         output_dict['final_image'] = img
 
         return output_dict
-    
+
+    @torch.no_grad()
+    def interleave_local_hsr(
+        self,
+        image,
+        *,
+        reflection_count=6,
+        num_timesteps=50,
+        max_think_token_n=1000,
+        do_sample=False,
+        text_temperature=0.3,
+        hsr_local_roi_size=512,
+        seed=42,
+        output_dir=None,
+        stop_when_hsr_converged=False,
+    ):
+        from local_ar import run_cached_ar
+
+        source = pil_img2rgb(image)
+        working = source.copy()
+        device_count = torch.cuda.device_count()
+        torch.manual_seed(seed)
+        for device in range(device_count):
+            torch.cuda.manual_seed(seed + device)
+
+        with torch.autocast(device_type="cuda", enabled=torch.cuda.is_available(), dtype=torch.bfloat16):
+            draft_context = self.init_gen_context()
+            draft_image = self.vae_transform.resize_transform(source)
+            draft_context = self.update_context_image(draft_image, draft_context, vae=True, vit=True)
+            draft = self.gen_image(
+                draft_image.size[::-1], draft_context,
+                cfg_text_scale=1.0, cfg_img_scale=1.0,
+                cfg_interval=(0.0, 1.0), timestep_shift=3.0,
+                num_timesteps=num_timesteps,
+            )
+            draft_context = self.update_context_image(
+                self.vae_transform.resize_transform(pil_img2rgb(draft)),
+                draft_context, vae=False, vit=True,
+            )
+            text_merge = (
+                self._remote_draft_text(source, draft)
+                if self._remote_draft else
+                self.gen_text(draft_context, do_sample=do_sample,
+                              temperature=text_temperature, max_length=max_think_token_n)
+            )
+
+        history = []
+        correction_log = []
+        output_root = Path(output_dir) if output_dir else None
+        if output_root:
+            output_root.mkdir(parents=True, exist_ok=True)
+        converged = False
+
+        for round_index in range(reflection_count):
+            started = time.perf_counter()
+            box_strings = self._BOX_PATTERN.findall(text_merge)
+            box_text = "".join(f"<|box_start|>{','.join(box)}<|box_end|>" for box in box_strings)
+            hsr_image = working.copy()
+            hsr_context = self.init_gen_context()
+            hsr_input = self.vae_transform.resize_transform(hsr_image)
+            with torch.autocast(device_type="cuda", enabled=torch.cuda.is_available(), dtype=torch.bfloat16):
+                hsr_context = self.update_context_image(hsr_input, hsr_context, vae=True, vit=True)
+                prompt = (
+                    "请对当前拓片修复结果的损坏字符框进行第 "
+                    f"{round_index + 1} 轮精修。输入图像已经过局部修复，不包含蓝色框或标准字提示叠图。"
+                    "请根据后附的框坐标逐个检查这些区域，"
+                    "删除误检框、修正错误字符、补充漏检框并校准坐标。"
+                    "仅输出发生的修正，若无需修改则明确说明。当前框："
+                    + box_text
+                )
+                hsr_context = self.update_context_text(prompt, hsr_context)
+                response = self._remote_hsr_text(hsr_image, prompt, visual_boxes=False) if self._remote_vlm else None
+                if response is None:
+                    response = self.gen_text(
+                        hsr_context, do_sample=do_sample,
+                        temperature=text_temperature, max_length=max_think_token_n,
+                    )
+
+            if "经过检查，我没有发现需要修改的地方。" in response or "我没有发现需要修改的地方" in response:
+                converged = True
+                merged_text = text_merge
+            else:
+                merged_text = self.merge_ocr_texts(box_text, response).replace(" 》", "》")
+
+            round_dir = output_root / f"round_{round_index + 1:02d}" if output_root else None
+            debug_dir = round_dir / "roi_debug" if round_dir else None
+            local_internal, plan = run_cached_ar(
+                self,
+                working,
+                merged_text,
+                output_dir=str(debug_dir) if debug_dir else None,
+                mode="local",
+                roi_size=hsr_local_roi_size,
+                num_timesteps=num_timesteps,
+                seed=seed + round_index,
+                mask_hint=False,
+            )
+            working = local_internal.convert("RGB")
+            text_merge = merged_text
+            if round_dir:
+                invert_image(working).save(round_dir / "local_result.png")
+                (round_dir / "text_merge.txt").write_text(text_merge, encoding="utf-8")
+            record = {
+                "round": round_index + 1,
+                "response": response,
+                "boxes": len(plan.boxes),
+                "rois": len(plan.tasks),
+                "flow_tokens": plan.estimated_tokens,
+                "seconds": round(time.perf_counter() - started, 2),
+                "converged": converged,
+            }
+            history.append(record)
+            correction_log.append(f"第{round_index + 1}次 HSR 精修\n{response}")
+            print(
+                f"[hsr-local-no-prompt] round={round_index + 1}/{reflection_count} "
+                f"boxes={record['boxes']} rois={record['rois']} "
+                f"tokens={record['flow_tokens']} seconds={record['seconds']}",
+                flush=True,
+            )
+            if converged and stop_when_hsr_converged:
+                break
+
+        if output_root:
+            (output_root / "rounds.json").write_text(
+                json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            invert_image(working).save(output_root / "final_local.png")
+
+        return {
+            "final_image": working,
+            "text_step1": text_merge,
+            "text_step2": "\n\n".join(correction_log),
+            "text_merge": text_merge,
+            "hsr_local_history": history,
+        }
+
     def __call__(
-        self, 
-        image: Optional[Image.Image] = None, 
-        text: Optional[str] = None, 
+        self,
+        image: Optional[Image.Image] = None,
+        text: Optional[str] = None,
         **kargs
     ) -> Dict[str, Any]:
         output_dict = {'image': None, 'text': None}
@@ -935,7 +1080,7 @@ class UniHIRInferencer(InterleaveInferencer):
             input_list.append(image)
         if text is not None:
             input_list.append(text)
-        
+
         output_dict = self.interleave_inference(input_list, **kargs)
 
         return output_dict
@@ -969,7 +1114,7 @@ def load_model(model_path, max_mem_per_gpu="20GiB", max_mem_cpu="200GiB", vae_de
     config = BagelConfig(
         visual_gen=True,
         visual_und=True,
-        llm_config=llm_config, 
+        llm_config=llm_config,
         vit_config=vit_config,
         vae_config=vae_config,
         vit_max_num_patch_per_side=70,
@@ -1076,7 +1221,7 @@ def load_model(model_path, max_mem_per_gpu="20GiB", max_mem_cpu="200GiB", vae_de
     vae_model = vae_model.to(vae_device).to(torch.bfloat16)
     model = model.eval()
     print('Model loaded and set to evaluation mode')
-    
+
     return model, tokenizer, vae_model, vae_transform, vae_transform_gen, vit_transform, new_token_ids
 
 def invert_image(image):

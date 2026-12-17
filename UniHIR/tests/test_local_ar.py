@@ -9,6 +9,8 @@ from local_ar import (
     ROITask,
     _edit_mask,
     _exclusive_edit_masks,
+    _local_condition,
+    _local_instruction,
     _match_source_palette,
     _pad_crop,
     parse_text_merge,
@@ -170,6 +172,54 @@ def test_local_generation_keeps_color_for_color_sources():
     source = Image.new('RGB', (16, 16), (30, 80, 140))
     generated = Image.new('RGB', (16, 16), (100, 150, 255))
     assert _match_source_palette(source, generated).getpixel((8, 8)) == (100, 150, 255)
+
+
+def test_local_text_condition_names_character_without_rendering_gray_glyph():
+    box = ROIBox(20, 30, 50, 60, '佛')
+    task = ROITask('roi', (128, 128), (0, 0, 128, 128), (128, 128), (box,), (box,))
+    instruction = _local_instruction(task)
+    assert '不要在输出上画框、色块、灰底或额外字符' in instruction
+    assert '(20,30,50,60)应为“佛”' in instruction
+
+
+def test_local_condition_can_use_unmarked_crop_without_blue_or_gray_hints():
+    task = plan_rois(
+        (512, 512), '<|box_start|>195,195,254,277,佛<|box_end|>',
+        roi_size=512,
+    ).tasks[0]
+
+    class Renderer:
+        def create_comparison_image(self, image, annotations):
+            overlay = Image.new('RGB', image.size, (100, 150, 255))
+            return Image.composite(overlay, image, Image.new('L', image.size, 255))
+
+    class Inferencer:
+        anno_render = Renderer()
+
+    image = Image.new('RGB', (512, 512), (80, 80, 80))
+    _, condition = _local_condition(Inferencer(), image, task, mask_hint=False)
+    assert ImageChops.difference(condition, image).getbbox() is None
+
+
+@pytest.mark.parametrize(
+    ('hint', 'expected'),
+    [('blue', (97, 140, 231)), ('black_fill', (11, 11, 11))],
+)
+def test_fill_hint_color_changes_without_changing_box_geometry(hint, expected):
+    task = plan_rois(
+        (512, 512), '<|box_start|>195,195,254,277,佛<|box_end|>',
+        roi_size=512,
+    ).tasks[0]
+    class Renderer:
+        def create_comparison_image(self, image, annotations):
+            return image.copy()
+    class Inferencer:
+        anno_render = Renderer()
+    image = Image.new('RGB', (512, 512), (80, 80, 80))
+    _, condition = _local_condition(Inferencer(), image, task, mask_hint=hint)
+    box = task.boxes_local_px[0]
+    pixel = condition.getpixel(((box.x1 + box.x2) // 2, (box.y1 + box.y2) // 2))
+    assert all(abs(pixel[index] - expected[index]) < 25 for index in range(3))
 
 
 def test_cached_ar_result_is_saved_losslessly_as_png(tmp_path):

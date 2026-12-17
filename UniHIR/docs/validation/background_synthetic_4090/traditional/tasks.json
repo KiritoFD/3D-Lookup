@@ -1,0 +1,325 @@
+{
+  "method": "traditional",
+  "tasks": [
+    {
+      "id": "background_000",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "crop_xyxy": [
+        0,
+        160,
+        512,
+        672
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 407
+    },
+    {
+      "id": "background_001",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "crop_xyxy": [
+        0,
+        281,
+        512,
+        793
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 208
+    },
+    {
+      "id": "background_002",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        40,
+        400,
+        552,
+        912
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 523
+    },
+    {
+      "id": "background_003",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "crop_xyxy": [
+        120,
+        280,
+        632,
+        792
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 541
+    },
+    {
+      "id": "background_004",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "crop_xyxy": [
+        240,
+        439,
+        752,
+        951
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 178
+    },
+    {
+      "id": "background_005",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        320,
+        200,
+        832,
+        712
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 531
+    },
+    {
+      "id": "background_006",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        360,
+        320,
+        872,
+        832
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 611
+    },
+    {
+      "id": "background_007",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "crop_xyxy": [
+        480,
+        282,
+        992,
+        794
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 249
+    },
+    {
+      "id": "background_008",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "crop_xyxy": [
+        720,
+        400,
+        1232,
+        912
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 373
+    },
+    {
+      "id": "background_009",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "crop_xyxy": [
+        800,
+        280,
+        1312,
+        792
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 357
+    },
+    {
+      "id": "background_010",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "crop_xyxy": [
+        961,
+        441,
+        1473,
+        953
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 261
+    },
+    {
+      "id": "background_011",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        1000,
+        280,
+        1512,
+        792
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 489
+    },
+    {
+      "id": "background_012",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "crop_xyxy": [
+        1280,
+        201,
+        1792,
+        713
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 227
+    },
+    {
+      "id": "background_013",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        1280,
+        320,
+        1792,
+        832
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 531
+    },
+    {
+      "id": "background_014",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "crop_xyxy": [
+        480,
+        441,
+        992,
+        953
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 203
+    },
+    {
+      "id": "background_015",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        1160,
+        320,
+        1672,
+        832
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 371
+    },
+    {
+      "id": "background_016",
+      "category": "crack",
+      "instruction": "连接裂纹两侧的底纹走向，只修复非文字裂缝，不补造字形。",
+      "crop_xyxy": [
+        320,
+        521,
+        832,
+        1033
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 162
+    },
+    {
+      "id": "background_017",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        1240,
+        440,
+        1752,
+        952
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 451
+    },
+    {
+      "id": "background_018",
+      "category": "surface_loss",
+      "instruction": "浅色石面缺失，延续相邻颗粒底纹与局部明暗，不添加文字。",
+      "crop_xyxy": [
+        680,
+        80,
+        1192,
+        592
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 277
+    },
+    {
+      "id": "background_019",
+      "category": "stain",
+      "instruction": "修复局部底纹污染，匹配同一区域石材颗粒，不添加笔画。",
+      "crop_xyxy": [
+        120,
+        120,
+        632,
+        632
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "masked_pixels": 557
+    }
+  ]
+}

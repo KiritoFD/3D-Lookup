@@ -14,9 +14,9 @@ from modeling import external_vlm
 SURVEY_PROMPT = """
 Inspect this rubbing image for up to 20 clearly damaged NON-TEXT stone-surface regions inside the inscription field.
 Do not return any character, stroke, or text box. Exclude the outer white page margin and uncertain page boundary.
-Prefer interior background abrasion, stains, small cracks, and missing stone texture between/around characters.
+Prefer interior background abrasion/noise, missing black-base texture, small cracks, and gaps between/around characters.
 For every region return a rough normalized [x1,y1,x2,y2] box (0..1000), one category from
-surface_loss, stain, or crack, a concise Chinese repair instruction that explicitly forbids
+stain_noise, background_loss, crack, edge_break, or mixed, a concise Chinese repair instruction that explicitly forbids
 new characters/strokes, and a normalized [x1,y1,x2,y2] reference box on nearby intact stone texture.
 Return JSON only: {"regions":[{"category":"surface_loss","bbox_1000":[...],
 "instruction":"...","reference_bbox_1000":[...]}]}
@@ -39,19 +39,24 @@ def _pixel_box(coords, image_size):
 
 def _text_protection(image):
     gray = np.asarray(image.convert("L"))
-    ink = cv2.adaptiveThreshold(
-        gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 41, 9
-    )
+    height, width = gray.shape
+    interior = gray[height // 5:height * 4 // 5, width // 5:width * 4 // 5]
+    background = cv2.medianBlur(gray, 31)
+    if float(np.median(interior)) < 127:
+        contrast = gray.astype(np.int16) - background.astype(np.int16)
+    else:
+        contrast = background.astype(np.int16) - gray.astype(np.int16)
+    ink = np.where(contrast >= 32, 255, 0).astype(np.uint8)
     ink = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
     count, _, stats, _ = cv2.connectedComponentsWithStats(ink, 8)
     protection = np.zeros_like(ink)
     for index in range(1, count):
         x, y, width, height, area = stats[index]
-        if 10 <= width <= 100 and 14 <= height <= 110 and area >= 18:
+        if 3 <= width <= 120 and 5 <= height <= 120 and area >= 2:
             cv2.rectangle(
                 protection,
-                (max(0, x - 2), max(0, y - 2)),
-                (min(gray.shape[1] - 1, x + width + 1), min(gray.shape[0] - 1, y + height + 1)),
+                (max(0, x - 3), max(0, y - 3)),
+                (min(gray.shape[1] - 1, x + width + 2), min(gray.shape[0] - 1, y + height + 2)),
                 255,
                 -1,
             )
@@ -100,7 +105,7 @@ def survey_background(image_path: str | Path, output_dir: str | Path, max_region
     tasks, rejected = [], []
     for index, region in enumerate(regions):
         category = region["category"]
-        if category not in {"surface_loss", "stain", "crack"}:
+        if category not in {"stain_noise", "background_loss", "crack", "edge_break", "mixed"}:
             raise ValueError(f"unknown background damage category: {category}")
         box = _pixel_box(region["bbox_1000"], image.size)
         reference = _pixel_box(region["reference_bbox_1000"], image.size)
@@ -141,7 +146,7 @@ def survey_background(image_path: str | Path, output_dir: str | Path, max_region
         "image_size": list(image.size),
         "source_image": str(image_path.resolve()),
         "text_protection_mask": protection_path.name,
-        "text_protection_method": "Otsu dark-ink threshold dilated by 2px; manually review before repair",
+        "text_protection_method": "adaptive bright-rubbing glyph components boxed with 3px expansion; manually review before repair",
         "tasks": tasks,
         "rejected": rejected,
         "vlm_usage": response.get("usage", {}),

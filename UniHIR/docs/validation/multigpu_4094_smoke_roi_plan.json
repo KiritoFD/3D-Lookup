@@ -1,0 +1,96 @@
+{
+  "original_size": [
+    1836,
+    1033
+  ],
+  "mode": "local",
+  "estimated_tokens": 2048,
+  "tasks": [
+    {
+      "roi_id": "page_roi_000",
+      "original_size": [
+        1836,
+        1033
+      ],
+      "crop_xyxy": [
+        0,
+        147,
+        512,
+        659
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "padding_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "local",
+      "edit_mask_path": "page_roi_000/edit_mask.png",
+      "boxes_global_px": [
+        [
+          69,
+          375,
+          134,
+          432,
+          "施"
+        ]
+      ],
+      "boxes_local_px": [
+        [
+          69,
+          228,
+          134,
+          285,
+          "施"
+        ]
+      ]
+    },
+    {
+      "roi_id": "page_roi_001",
+      "original_size": [
+        1836,
+        1033
+      ],
+      "crop_xyxy": [
+        1324,
+        341,
+        1836,
+        853
+      ],
+      "generation_size": [
+        512,
+        512
+      ],
+      "padding_ltrb": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "local",
+      "edit_mask_path": "page_roi_001/edit_mask.png",
+      "boxes_global_px": [
+        [
+          1731,
+          574,
+          1788,
+          620,
+          "二"
+        ]
+      ],
+      "boxes_local_px": [
+        [
+          407,
+          233,
+          464,
+          279,
+          "二"
+        ]
+      ]
+    }
+  ]
+}

@@ -43,10 +43,10 @@ def make_set(image_path: str | Path, output_dir: str | Path, count: int = 20, se
         index = len(tasks)
         mask = Image.new("L", source.size, 0)
         draw = ImageDraw.Draw(mask)
-        left = x1 + int(rng.integers(5, 10))
-        top = y1 + int(rng.integers(5, 10))
-        right = x2 - int(rng.integers(5, 10))
-        bottom = y2 - int(rng.integers(5, 10))
+        radius_x = int(rng.integers(9, 16))
+        radius_y = int(rng.integers(8, 14))
+        left, right = cx - radius_x, cx + radius_x
+        top, bottom = cy - radius_y, cy + radius_y
         shape = int(rng.integers(0, 3))
         if shape == 0:
             draw.ellipse((left, top, right, bottom), fill=255)
@@ -68,19 +68,7 @@ def make_set(image_path: str | Path, output_dir: str | Path, count: int = 20, se
         mask_array[protection > 0] = 0
         if np.count_nonzero(mask_array) < 80:
             continue
-        selected.append((0.0, cx, cy, x1, y1, x2, y2))
         mask = Image.fromarray(mask_array)
-        mask_name = f"masks/background_{index:03d}.png"
-        mask.save(output_dir / mask_name)
-
-        damaged = np.asarray(corrupted).copy()
-        local = source_array[y1:y2, x1:x2]
-        median = np.median(local, axis=(0, 1)).astype(np.uint8)
-        fill = median if category != "crack" else np.maximum(median.astype(np.int16) - 55, 0).astype(np.uint8)
-        alpha = mask_array > 0
-        damaged[alpha] = fill
-        corrupted = Image.fromarray(damaged)
-
         reference_candidate = next((
             candidate for candidate in candidates
             if candidate[0] == 0.0
@@ -90,13 +78,18 @@ def make_set(image_path: str | Path, output_dir: str | Path, count: int = 20, se
             and all((candidate[1] - old[1]) ** 2 + (candidate[2] - old[2]) ** 2 > 64 ** 2 for old in selected)
         ), None)
         if reference_candidate is None:
-            mask_path = output_dir / mask_name
-            mask_path.unlink()
-            tasks.pop()
-            selected.pop()
             continue
         _, _, _, ref_x1, ref_y1, ref_x2, ref_y2 = reference_candidate
         reference = (ref_x1, ref_y1, ref_x2, ref_y2)
+        selected.append((0.0, cx, cy, x1, y1, x2, y2))
+        mask_name = f"masks/background_{index:03d}.png"
+        mask.save(output_dir / mask_name)
+        damaged = np.asarray(corrupted).copy()
+        local = source_array[y1:y2, x1:x2]
+        median = np.median(local, axis=(0, 1)).astype(np.uint8)
+        fill = median if category != "crack" else np.maximum(median.astype(np.int16) - 55, 0).astype(np.uint8)
+        damaged[mask_array > 0] = fill
+        corrupted = Image.fromarray(damaged)
         tasks.append({
             "id": f"background_{index:03d}",
             "category": category,
@@ -124,10 +117,10 @@ def make_set(image_path: str | Path, output_dir: str | Path, count: int = 20, se
         "status": "approved",
         "synthetic_ground_truth": True,
         "image_size": list(source.size),
-        "source_image": str((output_dir / "corrupted.png").resolve()),
+        "source_image": "corrupted.png",
         "ground_truth": "ground_truth.png",
         "text_protection_mask": protection_path.name,
-        "text_protection_method": "Otsu dark-ink threshold dilated by 2px",
+        "text_protection_method": "adaptive local contrast glyph components expanded by 3px",
         "seed": seed,
         "tasks": tasks,
     }

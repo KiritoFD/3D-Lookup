@@ -28,6 +28,21 @@ UNIHIR_SDPA_BACKENDS=efficient,math UNIHIR_SDPA_QUERY_CHUNK=128 UNIHIR_TIMING=1 
 
 Use `--ar-mode auto` (default) to compare local Flow tokens plus a provisional 1,024-token-equivalent per ROI call against the actual transformed full-page token count plus one call. This coarse call-cost prior is deliberately explicit until enough 4090 profiles exist to fit the timing model. Use `--ar-mode full` for the same cached annotations through the shared full-page generator. Use `--ar-mode local` only when intentionally forcing ROI generation for a sparse-page experiment.
 
+## Iterative local-HSR mode (no visual character hints)
+
+```bash
+UNIHIR_SDPA_BACKENDS=efficient,math UNIHIR_SDPA_QUERY_CHUNK=128 \
+  .venv/bin/python infer.py \
+  --img_path examples/FS_12_159_2_damaged_original.jpg \
+  --model_path UniHIR --residency expert \
+  --ref_count 6 --ar-in-hsr local --hsr-local-roi-size 512 \
+  --no-stop-on-hsr-converged --num_timesteps 50 --seed 42 \
+  --hsr-local-output-dir results/hsr_local_no_blue/rounds \
+  --save_path results/hsr_local_no_blue
+```
+
+This experimental path performs a complete local redraw of every box after each HSR update. HSR sees the previous local result without blue boxes; local AR sees an unmarked ROI crop and receives target characters with ROI-pixel coordinates as text. Each round's `text_merge.txt`, `local_result.png`, `roi_plan.json`, unmarked condition crop, generation, and blended ROI are saved for audit. The earlier gray-tile six-round image is retained as a failed negative result only.
+
 For a sparse cached annotation set, force local explicitly:
 
 ```bash
