@@ -42,17 +42,25 @@ def ledger_to_external_records(
     records: list[ExternalRepairRecord] = []
     for s in slots:
         dmg = str(s.get("damage_type") or "intact")
-        if dmg == "intact":
-            continue
         obs = s.get("observed_character")
-        rec = s.get("recovered_character") or obs
         cands = s.get("candidate_characters") or []
-        if isinstance(rec, str) and len(rec.strip()) == 1 and rec.strip() != "□":
+        has_recovered = isinstance(s.get("recovered_character"), str) and len(s.get("recovered_character").strip()) == 1 and s.get("recovered_character").strip() != "□"
+        has_observed = isinstance(obs, str) and len(obs.strip()) == 1 and obs.strip() != "□"
+        if dmg == "intact" and has_observed and isinstance(s.get("recovered_character"), str) and obs.strip() == s["recovered_character"].strip():
+            continue
+        if has_recovered:
             status = "accepted"
-            target = rec.strip()
+            target = s["recovered_character"].strip()
+        elif dmg != "intact" and has_observed:
+            # Partial-stroke damage with a readable observed glyph can be
+            # submitted directly; erased slots need retrieval completion.
+            status = "accepted"
+            target = obs.strip()
         elif len(cands) > 1:
             status = "ambiguous_hold"
             target = None
+        elif dmg == "intact":
+            continue
         else:
             status = "skipped"
             target = None

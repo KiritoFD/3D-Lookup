@@ -24,7 +24,9 @@ The RTX 4090 BAGEL-fixed arm completed (PyTorch 2.5.1+cu124, expert residency, 5
 |---|---:|---:|---:|---:|---:|
 | Traditional Telea | 8.29 s | 10.975 dB | 0.2260 | 0 | 15.33 GiB |
 | BAGEL fixed instruction | 1,119.35 s | 10.786 dB | 0.2170 | 0 | 17.95 GiB |
-| BAGEL caption | not completed | — | — | — | — |
+| BAGEL caption | not completed in the v5 run | — | — | — | — |
+
+Additional remote synthetic experiments (`exp36h`, 6 cases: char/bg × small/medium/large) show the same ordering more strongly: Telea mean masked PSNR 12.078 dB vs Phase-B local 8.568 dB vs global-context 8.620 dB vs full-page 7.957 dB. Full-page masked compositing guarantees outside-mask pixels (0 changed) but keeps the full generation's interior PSNR; it costs ~715 s/case vs ~100 s for local ROI. Telea winning on these synthetic flat-fill damages is expected and must not be generalized to real character restoration. The 20-region v5 BAGEL-fixed result above remains the separate caption-protocol baseline.
 
 The first BAGEL-caption attempt did not produce a summary row; treat it as incomplete, not a result. The synthetic protocol and artifacts are retained so the caption arm can be resumed independently without regenerating masks or rerunning the traditional/fixed arms.
 

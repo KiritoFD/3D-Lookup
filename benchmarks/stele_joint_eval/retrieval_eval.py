@@ -64,14 +64,69 @@ def _build_multi_gap_regex(segments: list[str], gaps: list[int], target_idx: int
 class JointRetriever(BM25GramRetriever):
     """CPU 2/3/4-gram + BM25 + multi-gap wildcard + full-corpus uniqueness & edit-distance rerank."""
 
-    def _collect_all_candidate_chunks(self, query: str) -> list[dict]:
-        """Use n-gram postings to retrieve ALL chunks with sufficient overlap, then BM25 score."""
-        hits = self.search_text(query, top_k=max(100, self.num_docs // 200))
-        return hits
+    def _exact_candidate_ids(self, segments: list[str]) -> set[int] | None:
+        """Return docs containing the rarest gram of every literal segment.
+
+        Any exact multi-gap match must contain every literal segment verbatim,
+        so intersecting the rarest-gram postings of all segments is a complete
+        candidate set for exact matches. This avoids missing a unique answer
+        outside an arbitrary BM25 top-k cutoff while keeping the set small.
+        """
+        candidate_sets: list[set[int]] = []
+        for segment in segments:
+            grams: list[str] = []
+            for size in (4, 3, 2):
+                grams = [segment[i:i + size] for i in range(len(segment) - size + 1)]
+                if grams:
+                    break
+            if not grams:
+                continue
+            rarest = min(grams, key=lambda gram: len(self.postings.get(gram, [])))
+            candidate_sets.append({doc_idx for doc_idx, _ in self.postings.get(rarest, [])})
+        if not candidate_sets:
+            return None
+        result = candidate_sets[0]
+        for other in candidate_sets[1:]:
+            result &= other
+            if not result:
+                break
+        return result
+
+    def _collect_all_candidate_chunks(self, query: str, limit: int = 60) -> list[dict]:
+        """Use n-gram postings to retrieve a bounded candidate set, then BM25 score."""
+        return self.search_text(query, top_k=limit)
 
     def search_with_status(self, query: str, top_k: int = 5, target_gap_index: int = 0) -> dict:
         segments, gaps = parse_multi_gap_query(query)
-        hits = self._collect_all_candidate_chunks(query)
+        if not gaps:
+            return {
+                "status": "no_match",
+                "unique_answer": None,
+                "candidates": [],
+                "source_ids": [],
+                "hits": [],
+            }
+
+        exact_ids = self._exact_candidate_ids(segments)
+        hits = self._collect_all_candidate_chunks(query, limit=max(60, top_k * 12))
+        if exact_ids:
+            known = {h["chunk_id"] for h in hits}
+            bm25_scores = {h["chunk_id"]: h["score"] for h in hits}
+            for doc_idx in sorted(exact_ids):
+                doc = self.docs[doc_idx]
+                if doc["chunk_id"] in known:
+                    continue
+                hits.append({
+                    "chunk_id": doc["chunk_id"],
+                    "doc_id": doc["doc_id"],
+                    "title": doc["title"],
+                    "juan": doc["juan"],
+                    "edition": doc["edition"],
+                    "score": bm25_scores.get(doc["chunk_id"], 0.0),
+                    "matched_fill": "",
+                    "snippet": doc["text"][:112],
+                    "_doc_idx": doc_idx,
+                })
         if not hits:
             return {
                 "status": "no_match",
@@ -87,7 +142,10 @@ class JointRetriever(BM25GramRetriever):
         gap_len = gaps[target_gap_index] if target_gap_index < len(gaps) else 0
 
         for h in hits:
-            norm_snip = to_simplified(compact(h["snippet"]))
+            if "_doc_idx" in h:
+                norm_snip = self.docs[h["_doc_idx"]]["norm_text"]
+            else:
+                norm_snip = to_simplified(compact(h["snippet"]))
             m = pat.search(norm_snip) if pat is not None else None
             if m is not None and f"g{target_gap_index}" in m.groupdict():
                 h["exact_flank"] = True
@@ -95,6 +153,10 @@ class JointRetriever(BM25GramRetriever):
                 h["matched_fill"] = m.group(f"g{target_gap_index}")
                 h["all_fills"] = [m.group(f"g{i}") for i in range(len(gaps))]
                 h["match_span"] = [m.start(), m.end()]
+                if "_doc_idx" in h:
+                    doc = self.docs[h.pop("_doc_idx")]
+                    start = max(0, m.start() - 16)
+                    h["snippet"] = doc["text"][start:start + 112]
             else:
                 h["exact_flank"] = False
                 dist = 0
@@ -105,6 +167,8 @@ class JointRetriever(BM25GramRetriever):
                 h["edit_dist"] = dist
 
         hits.sort(key=lambda x: (not x.get("exact_flank", False), x.get("edit_dist", 99), -x["score"]))
+        for h in hits:
+            h.pop("_doc_idx", None)
 
         # Traverse ALL exact-flank matches before deciding uniqueness (never stop at top-15!)
         exact_fills: list[str] = []

@@ -98,8 +98,18 @@ def test_locate_slots_on_synthetic_stele(tmp_path: Path):
     )
     img = Image.open(pub / "S0_00" / "ortho_2d.png")
     slots = locate_slots(img)
-    assert len(slots) >= 4
-    assert all("bbox" in s and len(s["bbox"]) == 4 for s in slots)
+    gt_slots = json.loads((gt / "S0_00" / "gt.json").read_text(encoding="utf-8"))["slots"]
+    assert len(slots) == len(gt_slots)
+
+    def iou(a, b):
+        x0, y0 = max(a[0], b[0]), max(a[1], b[1])
+        x1, y1 = min(a[2], b[2]), min(a[3], b[3])
+        inter = max(0, x1 - x0) * max(0, y1 - y0)
+        union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+        return inter / max(1, union)
+
+    best = [max(iou(g["bbox"], s["bbox"]) for s in slots) for g in gt_slots]
+    assert sum(best) / len(best) > 0.75
 
 
 def test_external_understanding_build_text_merge():
@@ -116,3 +126,10 @@ def test_external_understanding_build_text_merge():
     assert records[1].repair_status == "ambiguous_hold"
     merged = build_text_merge(records)
     assert merged == "<|box_start|>100,100,200,200,玄<|box_end|>"
+
+    recovered_intact = ledger_to_external_records(
+        [{"bbox": [0, 0, 10, 10], "damage_type": "intact", "observed_character": None, "recovered_character": "死"}],
+        (1000, 1000),
+    )
+    assert len(recovered_intact) == 1
+    assert recovered_intact[0].repair_status == "accepted"

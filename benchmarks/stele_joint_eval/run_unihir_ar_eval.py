@@ -40,6 +40,35 @@ def _compute_image_metrics(pred_img: Image.Image, clean_img: Image.Image, dmg_ma
     }
 
 
+def _complete_slots_with_retrieval(slots: list[dict], retriever) -> list[dict]:
+    """Fill erased slots from unique retrieval answers; hold ambiguous slots."""
+    from benchmarks.stele_joint_eval.run_visual_eval import _build_query_from_ledger
+
+    ordered = sorted(slots, key=lambda s: s.get("slot_id", 0))
+    for position, slot in enumerate(ordered):
+        observed = slot.get("observed_character")
+        if slot.get("damage_type") == "intact" and isinstance(observed, str) and len(observed.strip()) == 1:
+            continue
+        recovered = slot.get("recovered_character")
+        if isinstance(recovered, str) and len(recovered.strip()) == 1:
+            continue
+        observed = slot.get("observed_character")
+        if slot.get("damage_type") != "erased" and isinstance(observed, str) and len(observed.strip()) == 1:
+            continue
+        query = _build_query_from_ledger(ordered, position)
+        if not (1 <= query.count("□") <= 4):
+            continue
+        lo = max(0, position - 8)
+        gap_index = ordered[lo:position]
+        target_gap = sum(1 for s in gap_index if not s.get("observed_character"))
+        ret = retriever.search_with_status(query, top_k=5, target_gap_index=target_gap)
+        if ret.get("status") == "unique" and ret.get("unique_answer"):
+            slot["recovered_character"] = ret["unique_answer"][:1]
+            slot["evidence_type"] = "retrieval_unique"
+            slot["source_ids"] = ret.get("source_ids", [])
+    return ordered
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", required=True)
@@ -51,10 +80,20 @@ def main():
     parser.add_argument("--steles", nargs="*", default=["S0_00", "S1_00", "S2_00", "S3_00", "S4_00", "S5_00"])
     parser.add_argument("--residency", default="expert", choices=["expert", "legacy"])
     parser.add_argument("--num-timesteps", type=int, default=20)
+    parser.add_argument("--chunks", default="")
+    parser.add_argument("--complete-with-retrieval", action="store_true")
     args = parser.parse_args()
 
     from external_understanding import run_external_ar  # noqa: E402
     from utils import UniHIRInferencer, invert_image, load_model  # noqa: E402
+
+    retriever = None
+    if args.complete_with_retrieval:
+        if not args.chunks:
+            raise ValueError("--chunks is required with --complete-with-retrieval")
+        from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever
+
+        retriever = JointRetriever(Path(args.chunks))
 
     model, tok, vae, vt, vtg, vitt, ntid = load_model(args.model_path, residency=args.residency)
     inf = UniHIRInferencer(model, vae, tok, vt, vtg, vitt, ntid)
@@ -85,13 +124,30 @@ def main():
 
             if arm == "C0":
                 try:
-                    res = inf(internal_img, num_timesteps=args.num_timesteps, reflection_count=2)
+                    prompt = "请对图中破损位置进行定位，并输出破损定位图。"
+                    res = inf(
+                        image=internal_img, text=prompt,
+                        reflection_count=6, debug_hsr_images=False, think=False,
+                        max_think_token_n=10000, do_sample=False,
+                        cfg_text_scale=1.0, cfg_img_scale=1.0,
+                        cfg_interval=[0.0, 1.0], timestep_shift=3.0,
+                        num_timesteps=args.num_timesteps,
+                        cfg_renorm_min=0.0, cfg_renorm_type="global",
+                    )
                     repaired = invert_image(res["final_image"]).resize(src_img.size, Image.Resampling.LANCZOS)
-                    accepted = len(res.get("text_merge", ""))
+                    accepted = int(bool(res.get("text_merge")))
                 except Exception as exc:
-                    print(f"[track-c] C0 {sid} native failure ({type(exc).__name__}: {exc}), falling back to src_img", flush=True)
+                    print(f"[track-c] C0 {sid} native failure ({type(exc).__name__}: {exc})", flush=True)
                     repaired = src_img.copy()
-                    accepted = -1
+                    accepted = 0
+                    m = _compute_image_metrics(repaired, clean_img, dmg_mask, stroke_mask)
+                    m.update({"stele_id": sid, "accepted_slots": accepted, "failed": 1})
+                    rows.append(m)
+                    repaired.save(arm_img_dir / f"{sid}_repaired.png")
+                    gc.collect()
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    continue
             else:
                 if arm == "C4":
                     slots = [
@@ -107,6 +163,8 @@ def main():
                     l_arm = arm_to_ledger[arm]
                     l_path = ledger_dir / f"{sid}_{l_arm}.json"
                     slots = json.loads(l_path.read_text(encoding="utf-8"))["slots"]
+                    if retriever is not None:
+                        slots = _complete_slots_with_retrieval(slots, retriever)
 
                 res = run_external_ar(
                     inf, internal_img, slots, mode=args.ar_mode,
@@ -126,15 +184,17 @@ def main():
                 torch.cuda.empty_cache()
 
         wall = round(time.perf_counter() - t0, 2)
+        ok_rows = [r for r in rows if not r.get("failed")]
         summary = {
             "arm": arm,
             "ar_mode": args.ar_mode,
             "steles": len(rows),
+            "failed_steles": sum(int(r.get("failed", 0)) for r in rows),
             "wall_seconds": wall,
-            "mean_dmg_psnr": round(sum(r["dmg_psnr"] for r in rows) / max(1, len(rows)), 2),
-            "mean_outside_mae": round(sum(r["outside_mae"] for r in rows) / max(1, len(rows)), 3),
-            "mean_stroke_pres_mae": round(sum(r["stroke_pres_mae"] for r in rows) / max(1, len(rows)), 3),
-            "total_accepted_slots": sum(r["accepted_slots"] for r in rows),
+            "mean_dmg_psnr": round(sum(r["dmg_psnr"] for r in ok_rows) / len(ok_rows), 2) if ok_rows else None,
+            "mean_outside_mae": round(sum(r["outside_mae"] for r in ok_rows) / len(ok_rows), 3) if ok_rows else None,
+            "mean_stroke_pres_mae": round(sum(r["stroke_pres_mae"] for r in ok_rows) / len(ok_rows), 3) if ok_rows else None,
+            "total_accepted_slots": sum(r["accepted_slots"] for r in ok_rows),
         }
         summaries.append(summary)
         print(f"[track-c] SUMMARY {arm}: {json.dumps(summary, ensure_ascii=False)}", flush=True)
