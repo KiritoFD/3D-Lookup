@@ -60,3 +60,25 @@ Living index for the local-AR and background-repair work. Experiment state and c
 4. Verify saved-image pixels outside the union of edit masks, not only the in-memory composite.
 5. Real damaged pages have no pixel-perfect restoration GT; report visual review separately from synthetic masked PSNR/SSIM.
 6. Keep failed generations as negative controls; never present short-step shape-smoke output as a restoration result.
+
+## E. BAGEL (UniHIR) 能力边界与转局部 / 3D-Lookup 选型结论
+
+基于前述全部消融（Full AR、黑框消融、Phase A/B、P0/P1、Tiled AR、`R1–R6` 与 $\hat{z}_0$ 轨迹），对当前冻结 BAGEL 模型的真实能力与后续改造路线作如下总结：
+
+### 1. 原版 BAGEL 的真实能力边界
+
+- **强项 — 理解与推理（`und` + SigLIP ViT）**：擅长整页碑帖的 DGL（破损定位）和 HSR（逐字竖排 OCR、框精修、文献出处/年代推理）。
+- **强项 — 潜空间编解码（VAE `ae.safetensors`）**：小/中/大尺度区域的重建 PSNR 稳定在 **29.5 ~ 30.4 dB**，不是生成瓶颈。
+- **专一且受限 — 生成分支（`gen` expert, Rectified Flow）**：
+  - 唯一稳定掌握的任务是在**整页视野**下读取「损坏原图 + 蓝色半透明块 + 标准黑字渲染」+ 固定短指令，擦除蓝块并将标准字转换为整页一致的碑帖白字（该转换主要发生在采样前 20% 步数：`Traj_z0hat_step10` 与 `R1 1024×576` 均实现 100% 蓝框消除）。
+  - **已证伪的非能力**：不认黑框/空框/纯文字改字（`D_wrong_char` `MAE = 2.389`）；不能脱离整页视野单独做局部 Tile 生成（`T1/T2`/`R3`/`R5` 均 0% 消除，退化为恒等自编码重建）；不能直接只输出子集 latent token（`R6` 发生跨列内容漂移 `intact_mae = 61.246`）；无独立于蓝框的背景去噪能力（`bg_only` 均值差异 `4.902`，小/中平滑背景不及 `Telea`）。
+
+### 2. 转局部 + 接入 3D-Lookup 的复用与训练选型
+
+| 模块 | 定位 | 说明 |
+|---|---|---|
+| `und` + ViT（DGL / HSR） | **直接复用** | 整页 OCR 与文脉初筛，与 `stele3d`（`hypothesis_verify` / `trace_stroke`）合并为统一 `RegionRecord` |
+| VAE（`ae.safetensors`） | **直接复用** | 30 dB 级别重建精度可直接作为新局部模型的潜空间编解码器 |
+| 低分/低步数 Full AR（`R1 1024×576` / 10–15 步） | **粗稿参考** | 约 140s 产出全局风格与结构粗稿，不承担高精局部生成 |
+| `M_latent` / `M_pixel` / `Telea` 路由 | **直接复用** | 保证 Mask 外零改动，小平滑背景直接走 `Telea`（0.01s） |
+| 局部高清修复 + 3D 几何/Caption 控制 | **新建轻量模型（推荐）** | 停止在冻结 BAGEL `gen` 上做局部切片改造；待多碑刻与 `stele3d` 配对数据到位后，训练原生支持通道拼接（`I_damaged` + `M` + `relief_local` + `trace_stroke` + 标准字）与结构化 3D Caption 的 1–2B 轻量局部 Inpainting/Flow 模型（单 ROI 耗时可从 40–90s 降至 1–3s） |
