@@ -1,0 +1,57 @@
+[
+  {
+    "arm": "V0_unihir_und",
+    "model": "UniHIR-und",
+    "steles": 24,
+    "wall_seconds": 73.42,
+    "ALL": {
+      "intact_acc": 0.3036,
+      "damaged_obs_acc": 0.025,
+      "damaged_rec_acc": 0.025,
+      "damage_type_acc": null,
+      "s5_false_certain": 0
+    },
+    "S0": {
+      "intact_acc": 0.2812,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": null,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.3,
+      "damaged_obs_acc": 0.125,
+      "damaged_rec_acc": 0.125,
+      "damage_type_acc": null,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.3167,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": null,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.3583,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": null,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.275,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": null,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.2917,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": null,
+      "s5_false_certain": 0
+    }
+  }
+]
