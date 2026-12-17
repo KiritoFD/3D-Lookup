@@ -49,21 +49,29 @@
 - `unique_in_corpus_gap1` / `gap3`：`exact_acc = 1.0000` / `1.0000`
 - `ambiguous_gap1` / `gap3`：`exact_acc = 1.0000` / `0.9667`
 
-## 3. Track C：UniHIR 下游 AR 接口替换评测（4094 GPU 2，6 张核心碑刻 `S0_00..S5_00`）
+## 3. Track C：UniHIR 下游 AR 接口替换评测（4094，6 张核心碑刻 `S0_00..S5_00`，50 步生产口径）
 
-| Arm | 条件来源 | AR 模式 | Accepted Slots | Wall (s) | `mean_dmg_psnr` | `mean_outside_mae` | `mean_stroke_pres_mae` |
+VLM-agent 账本（27B）经检索补全后直接驱动 AR（擦除槽位仅检索唯一答案时提交、歧义 hold、部分残笔用观测字），绕过 UniHIR 原生 DGL+HSR 感知专家。`full` 与 `local_phase_b` 同账本、同种子、50 Flow 步：
+
+| Arm | 条件来源 | AR 模式 | Accepted | Wall (s) | `mean_dmg_psnr` | `mean_outside_mae` | `mean_stroke_pres_mae` |
 |---|---|---|---:|---:|---:|---:|---:|
-| `C0` | UniHIR 原生 DGL+HSR | `full` (50步) | -6 (6/6 失败) | 917.33 | 12.24 | 0.000 | 0.000 |
-| `C1` | 外接 `27B A2` (2D) | `full` (20步) | 0 | 1.80 | 12.24 | 0.000 | 0.000 |
-| `C2` | 外接 `27B A4` (2D+3D) | `full` (20步) | 0 | 1.70 | 12.24 | 0.000 | 0.000 |
-| `C3` | 外接 `27B A5` (+检索) | `full` (20步) | 1 | 118.05 | 12.00 | 0.547 | 2.016 |
-| `C4` | GT 上限 | `full` (20步) | 10 | 299.86 | 10.45 | 2.712 | 9.953 |
-| **`C4_local`** | **GT 上限** | **`local_phase_b`** (20步) | **10** | **180.76** | **12.20** | **0.074** | **0.092** |
+| `C1` | 外接 `27B A2` (2D) | `full` | 3 | 1947.2 | 11.38 | 1.067 | 3.913 |
+| `C1` | 外接 `27B A2` (2D) | `local_phase_b` | 3 | 219.4 | 12.23 | 0.013 | 0.000 |
+| `C2` | 外接 `27B A4` (2D+3D) | `full` | 1 | 991.2 | 11.91 | 0.538 | 1.962 |
+| `C2` | 外接 `27B A4` (2D+3D) | `local_phase_b` | 1 | 112.2 | 12.23 | 0.004 | 0.000 |
+| `C3` | 外接 `27B A5` (+检索) | `full` | 2 | 1901.0 | 11.64 | 1.081 | 3.961 |
+| `C3` | 外接 `27B A5` (+检索) | `local_phase_b` | 2 | 154.2 | 12.23 | 0.009 | 0.000 |
+| `C4` | GT 上限 | `full` | 10 | 4671.2 | 10.28 | 2.698 | 9.898 |
+| **`C4`** | **GT 上限** | **`local_phase_b`** | **10** | **374.2** | **12.20** | **0.074** | **0.090** |
+
+注：`mean_*` 为 6 张碑刻均值，含 accepted=0 碑刻（输出=输入，PSNR 为受损图对干净图），故臂间 PSNR 被稀释；逐碑看，发生生成的碑刻上 `full` 的 outside_mae 约 3.1–3.5 而 `local_phase_b` 约 0.03–0.24。`full` 用 SDPA chunk=256（512 在整页合成碑上 OOM、128 每张约 13 分钟），`local_phase_b` 用 chunk=512。每臂生成图数 = 有 accepted 槽位的碑刻数，其余直接跳过生成。
+
+旧 20 步结果保留为协议说明：C0 原生 DGL+HSR 6/6 失败（HSR 异常框/OOM），旧 C1/C2 的 0 accepted 是无操作基线（输入 PSNR 12.24），不能当作 AR 修复结果引用。汇总文件：`track_c_vlm_agent_matrix50.json`。
 
 ### 关键结论
 1. **逐列高清 + 局部 2D/3D 查勘**：将 `35B` 完好字准确率从 `25.21%` 提升至 `94.15%`（`steles_test_60` 达 `95.68%`），`27B` 从 `29.53%` 提升至 `91.50%`；局部 3D 使 `S2` 墨污遮挡字位观测准确率从 `0%` 分别跃升至 `80%`（35B）、`70%`（27B）与 `90%`（`test_60`）。
 2. **多缺位检索与安全边界**：`A5` 将 `damaged_rec_acc` 翻倍（`0.22 -> 0.44` / `0.20 -> 0.42`）；但开放检索也推高了 `S5` 越界自信错误（`s5_false_certain` 增至 8–10），后续需对 `out_of_corpus` 强制保持 `uncertain`。
-3. **下游 UniHIR AR 替换**：原生 `C0` 在 6 张碑刻上均发生 HSR 异常框（如 `x1 < x0`）或联合驻留 OOM；外接结构化账本可跳过 DGL+HSR 直接驱动 AR，且 `local_phase_b` 相比 `full` 将非损毁区 `outside_mae` 从 `2.712` 降至 `0.074`（降幅 36.6×）、`stroke_pres_mae` 从 `9.953` 降至 `0.092`（降幅 108×），`dmg_psnr` 提升 `1.75 dB` 且耗时缩短 `39.7%`。
+3. **下游 UniHIR AR 替换**：原生 `C0` 在 6 张碑刻上均发生 HSR 异常框（如 `x1 < x0`）或联合驻留 OOM；外接结构化账本（检索补全后）可跳过 DGL+HSR 直接驱动 AR。50 步下 `local_phase_b` 在全部四臂上都优于 `full`：以 GT `C4` 为例，`outside_mae` 从 `2.698` 降至 `0.074`（36×）、`stroke_pres_mae` 从 `9.898` 降至 `0.090`（110×）、`dmg_psnr` 提升 `1.92 dB`，且耗时 374 s vs 4671 s（full 整页在 chunk=256 下每张约 13 分钟）。VLM 账本臂实际提交槽位较少（C1=3、C2=1、C3=2），瓶颈在上游感知/检索唯一答案覆盖率，不在 AR 接口。
 
 ## 4. 检索与定位优化（后续复测）
 
@@ -79,8 +87,9 @@ Track B 复测（27B 账本，同一合并语料）：B1 recall@5 0.98→1.00、
 
 自动格位 Track A 复测（27B，core-only，与预设格位同集）：A1 `intact_acc=0.8858`（预设格位 0.9025），A5 `intact_acc=0.8955, damaged_rec_acc=0.44`（预设格位 0.9136 / 0.42）。新定位器已基本消除旧版因格漂移导致的崩溃（旧自动格位 intact 约 0.05）。
 
-## 5. 进行中的闭环复测（12h 预算）
+## 5. 闭环复测完成情况（12h 预算内）
 
-- Track A `--auto-slots`（27B，A1/A5，core-only）正在 4094 GPU 3 服务上复测新定位器。
-- Track C 正在 GPU 2 上以 50 步重跑 C1–C4（full），随后同口径跑 `local_phase_b`；C1–C3 启用账本检索补全：擦除槽位仅在检索唯一答案时提交，歧义保持 hold，部分残笔用观测字提交。
-- 旧 C1/C2 的 0 accepted 是无操作基线（输入原图 PSNR），不能当作 AR 修复结果引用；新结果完成后替换本节第 3 节表格并保留旧数为协议说明。
+- Track A `--auto-slots`（27B，A1/A5，core-only，24 张）：已完成，见 4.2（A5 intact 0.8955、damaged_rec 0.44，与预设格位基本一致）。
+- Track C 完整矩阵：C1–C4 ×（`full` / `local_phase_b`）× 50 步已全部完成（见第 3 节新表）；C1–C3 启用账本检索补全，实际提交槽位 C1=3、C2=1、C3=2、C4(GT)=10。
+- 远端合成实验已归档到 `results/remote_experiments/`（p0_caption、p0_boundary、tiled_ar、r1_r5 汇总）并写入 `UniHIR/docs/repair_experiments/background_branch.md`：caption 措辞是弱控制量；Phase-B 必须先膨胀 mask（bilinear 无膨胀边界跳变 118–177）；tiling 约 2× 快于整页但不及 ROI-local。
+- 仍未完成/不做：v5 的 20 区 BAGEL-caption 臂（单 ROI caption 敏感性已完成，见上）；真实整页迭代 HSR 的重复框解析问题（已有负结果记录，不再重跑六轮）；扩到 60 张碑刻的 Track C（当前核心 6 张结论已足够支撑 local vs full 的排序判断）。

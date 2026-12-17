@@ -28,7 +28,11 @@ The RTX 4090 BAGEL-fixed arm completed (PyTorch 2.5.1+cu124, expert residency, 5
 
 Additional remote synthetic experiments (`exp36h`, 6 cases: char/bg × small/medium/large) show the same ordering more strongly: Telea mean masked PSNR 12.078 dB vs Phase-B local 8.568 dB vs global-context 8.620 dB vs full-page 7.957 dB. Full-page masked compositing guarantees outside-mask pixels (0 changed) but keeps the full generation's interior PSNR; it costs ~715 s/case vs ~100 s for local ROI. Telea winning on these synthetic flat-fill damages is expected and must not be generalized to real character restoration. The 20-region v5 BAGEL-fixed result above remains the separate caption-protocol baseline.
 
-The first BAGEL-caption attempt did not produce a summary row; treat it as incomplete, not a result. The synthetic protocol and artifacts are retained so the caption arm can be resumed independently without regenerating masks or rerunning the traditional/fixed arms.
+The first BAGEL-caption attempt (20-region v5) did not produce a summary row; treat it as incomplete, not a result. A separate single-ROI caption-sensitivity suite did complete on 4094 (`results/p0_caption/`, 4 boxes 依/汝/所/說): original instruction 93.0 s; detailed caption 38.7 s (in-mask MAE vs original 2.68, max diff 57); structured caption 38.1 s (MAE 3.06); wrong-char caption 38.5 s (MAE 2.39). Caption wording changes the output non-trivially but no arm dominates, and the wrong-char control is not clearly worse — caption conditioning is a weak lever compared with mask/roi choice.
+
+Boundary suite (`results/p0_boundary/`, small crack / medium blotch / large patch): Telea interior PSNR 11.8/10.9/8.8 dB with boundary jump 3.0/1.9/0.6 and ring MAE 0; VAE roundtrip alone caps PSNR at ~30 dB; Phase-B bilinear (no dilation) fails badly (boundary jump 118–177) while Phase-B dilated matches Phase-A (~9.2 dB, jump 0.4–21). Conclusion: mask dilation before compositing is mandatory; undilated bilinear writeback is disqualified.
+
+Tiled AR (`results/tiled_ar_exp1/`): T0 full page 764.7 s; T1 512/no-overlap 340.3 s (PSNR vs T0 15.19); T2 512/128 overlap/center blend 403.4 s (15.14); T3 768/128/center 386.9 s (17.82). Tiling is ~2x faster than full-page but not a substitute for ROI-local AR when only a few slots are accepted.
 
 ## 4. Constraints before real-page use
 

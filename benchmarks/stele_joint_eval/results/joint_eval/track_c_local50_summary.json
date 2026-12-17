@@ -1,0 +1,46 @@
+[
+  {
+    "arm": "C1",
+    "ar_mode": "local_phase_b",
+    "steles": 6,
+    "failed_steles": 0,
+    "wall_seconds": 219.36,
+    "mean_dmg_psnr": 12.23,
+    "mean_outside_mae": 0.013,
+    "mean_stroke_pres_mae": 0.0,
+    "total_accepted_slots": 3
+  },
+  {
+    "arm": "C2",
+    "ar_mode": "local_phase_b",
+    "steles": 6,
+    "failed_steles": 0,
+    "wall_seconds": 112.17,
+    "mean_dmg_psnr": 12.23,
+    "mean_outside_mae": 0.004,
+    "mean_stroke_pres_mae": 0.0,
+    "total_accepted_slots": 1
+  },
+  {
+    "arm": "C3",
+    "ar_mode": "local_phase_b",
+    "steles": 6,
+    "failed_steles": 0,
+    "wall_seconds": 154.17,
+    "mean_dmg_psnr": 12.23,
+    "mean_outside_mae": 0.009,
+    "mean_stroke_pres_mae": 0.0,
+    "total_accepted_slots": 2
+  },
+  {
+    "arm": "C4",
+    "ar_mode": "local_phase_b",
+    "steles": 6,
+    "failed_steles": 0,
+    "wall_seconds": 374.15,
+    "mean_dmg_psnr": 12.2,
+    "mean_outside_mae": 0.074,
+    "mean_stroke_pres_mae": 0.09,
+    "total_accepted_slots": 10
+  }
+]

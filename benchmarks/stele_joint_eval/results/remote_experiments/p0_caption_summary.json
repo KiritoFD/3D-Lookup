@@ -1,0 +1,31 @@
+{
+  "roi_id": "page_roi_000",
+  "boxes": 4,
+  "target_chars": "依、汝、所、說",
+  "arms": [
+    {
+      "arm": "A_original",
+      "seconds": 93.02,
+      "mae_vs_A_in_mask": 0.0,
+      "max_diff_vs_A_in_mask": 0.0
+    },
+    {
+      "arm": "B_detailed",
+      "seconds": 38.66,
+      "mae_vs_A_in_mask": 2.679,
+      "max_diff_vs_A_in_mask": 57.0
+    },
+    {
+      "arm": "C_structured",
+      "seconds": 38.11,
+      "mae_vs_A_in_mask": 3.064,
+      "max_diff_vs_A_in_mask": 58.0
+    },
+    {
+      "arm": "D_wrong_char",
+      "seconds": 38.47,
+      "mae_vs_A_in_mask": 2.389,
+      "max_diff_vs_A_in_mask": 47.0
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "arm": "C4",
+    "ar_mode": "full",
+    "steles": 6,
+    "failed_steles": 0,
+    "wall_seconds": 4671.23,
+    "mean_dmg_psnr": 10.28,
+    "mean_outside_mae": 2.698,
+    "mean_stroke_pres_mae": 9.898,
+    "total_accepted_slots": 10
+  }
+]
