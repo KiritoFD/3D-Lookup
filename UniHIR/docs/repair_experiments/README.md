@@ -27,6 +27,14 @@ Living index for the local-AR and background-repair work. Experiment state and c
 - Evidence: [iteration status and failure analysis](iterative_local_hsr.md), [round 6 full page](../validation/hsr_local_noblue_v2/round_06.png), [unmarked ROI condition](../validation/hsr_local_noblue_v2/round_06_roi_000/annotated_condition.png).
 - Decision: do not treat the iterative feedback path as a quality improvement. Any next local-quality iteration must change the generation/edit architecture, not merely the mask color.
 
+### A4. Full-page box-color ablation, Phase A/B latent inpainting, P0 & P1 summary
+
+- Full AR blue vs black fill (`FS_12_159_2.jpg`, 128 boxes, 50 steps): `full_blue` (764.73 s) removed all boxes naturally; `full_black_fill` (758.49 s) failed to erase black boxes and left 128 white-background boxes after inversion.
+- Local AR Phase A (`roi_size=768, context=96`, trained prompt + tone alignment) + Phase B (`M_latent` MaxPool+1-token dilation + `M_pixel` composite): 1015.32 s, 18.39 GiB peak, 479,850 changed pixels, zero edge-box artifacts and zero outside-mask changes.
+- P0 Caption sensitivity (4 arms, fixed image/mask/seed): `D_wrong_char` stayed visually identical to `A_original` (`MAE = 2.389`), confirming the frozen model does not follow text character overrides over the visual glyph hint.
+- P1 2-GPU LoRA + `MaskAdapter` smoke (160 steps on `FS_12_138_2.jpg`, evaluated on held-out `FS_12_159_2.jpg` without blue boxes): `large_patch` (10,201 px) improved from `4.765 dB` to `10.927 dB` (vs Telea `8.825 dB`), `boundary_jump` dropped from `99.406` to `4.137`. P2 training is paused until multi-stele 3D paired data is sufficient.
+- Pipeline & 3D-Lookup integration design: [local_and_3d_pipeline_design.md](local_and_3d_pipeline_design.md).
+
 ## B. Background-repair branch
 
 - Separate task manifest, full text-protection mask, reviewed damage mask, damage class, caption, and reference texture.

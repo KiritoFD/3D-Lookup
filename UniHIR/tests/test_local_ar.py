@@ -325,3 +325,58 @@ def test_latent_flow_inpainting_preserves_unmasked_tokens_exactly():
     )[0]
     assert torch.allclose(out[4:], known[4:], atol=1e-6)
     assert not torch.allclose(out[:4], known[:4], atol=1e-3)
+
+
+def test_latent_inpaint_mask_dilates_one_token_beyond_maxpool():
+    from types import SimpleNamespace
+    from utils import InterleaveInferencer
+
+    dummy = SimpleNamespace(model=SimpleNamespace(latent_downsample=16))
+    mask = Image.new('L', (128, 128), 0)
+    # Single pixel at (32, 32) -> token (2, 2) in 8x8 grid
+    mask.putpixel((32, 32), 255)
+    dilated = InterleaveInferencer._build_latent_inpaint_mask(dummy, mask, (128, 128), mode='dilated')
+    grid = dilated.reshape(8, 8)
+    # 3x3 neighborhood around (2, 2) should be 1.0, outside should be 0.0
+    assert grid[1:4, 1:4].min().item() == 1.0
+    assert grid.sum().item() == 9.0
+
+
+def test_p1_lora_and_mask_adapter_start_at_exact_identity(tmp_path):
+    import torch
+    from torch import nn
+    from types import SimpleNamespace
+    from p1_lora import attach_p1_adapters, load_p1_adapters, save_p1_adapters
+
+    class FakeAttn(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.q_proj_moe_gen = nn.Linear(16, 16)
+            self.v_proj_moe_gen = nn.Linear(16, 16)
+            self.o_proj_moe_gen = nn.Linear(16, 16, bias=False)
+            self.q_proj = nn.Linear(16, 16)
+
+    class FakeModel(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.hidden_size = 16
+            self.vae2llm = nn.Linear(4, 16)
+            self.language_model = nn.Module()
+            self.language_model.model = nn.Module()
+            layer = nn.Module()
+            layer.self_attn = FakeAttn()
+            self.language_model.model.layers = nn.ModuleList([layer])
+
+    fake_model = FakeModel()
+
+    x = torch.randn(4, 16)
+    base_out = fake_model.language_model.model.layers[0].self_attn.q_proj_moe_gen(x)
+    params = attach_p1_adapters(fake_model, rank=4, alpha=8.0)
+    assert len(params) == 6 + 4  # 3 LoRA pairs + 2 linear layers in MaskAdapter
+    assert torch.allclose(fake_model.language_model.model.layers[0].self_attn.q_proj_moe_gen(x), base_out)
+    assert torch.allclose(fake_model.mask_adapter(torch.ones(4, 1)), torch.zeros(4, 16))
+    assert not fake_model.language_model.model.layers[0].self_attn.q_proj.weight.requires_grad
+
+    ckpt = save_p1_adapters(fake_model, tmp_path / "p1.safetensors")
+    loaded = load_p1_adapters(fake_model, ckpt, rank=4, alpha=8.0)
+    assert loaded == len(params)

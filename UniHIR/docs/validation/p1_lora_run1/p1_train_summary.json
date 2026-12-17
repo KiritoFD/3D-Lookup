@@ -1,0 +1,53 @@
+{
+  "steps": 160,
+  "world_size": 2,
+  "lora_rank": 16,
+  "checkpoint": "/root/Test/results/p1_lora_run1/p1_lora_adapter.safetensors",
+  "pre_eval": [
+    {
+      "step": "step_0000",
+      "scale": "small_crack",
+      "interior_psnr": 9.113,
+      "boundary_jump": 46.98,
+      "ring_mae": 34.819
+    },
+    {
+      "step": "step_0000",
+      "scale": "medium_blotch",
+      "interior_psnr": 7.642,
+      "boundary_jump": 110.164,
+      "ring_mae": 10.596
+    },
+    {
+      "step": "step_0000",
+      "scale": "large_patch",
+      "interior_psnr": 4.765,
+      "boundary_jump": 99.406,
+      "ring_mae": 8.381
+    }
+  ],
+  "post_eval": [
+    {
+      "step": "step_0160",
+      "scale": "small_crack",
+      "interior_psnr": 9.375,
+      "boundary_jump": 0.931,
+      "ring_mae": 9.234
+    },
+    {
+      "step": "step_0160",
+      "scale": "medium_blotch",
+      "interior_psnr": 9.873,
+      "boundary_jump": 4.292,
+      "ring_mae": 7.236
+    },
+    {
+      "step": "step_0160",
+      "scale": "large_patch",
+      "interior_psnr": 10.927,
+      "boundary_jump": 4.137,
+      "ring_mae": 9.59
+    }
+  ],
+  "final_loss_mean_last16": 0.13032
+}

@@ -237,6 +237,7 @@ class InterleaveInferencer:
         reference_image=None,
         inpaint_source_image=None,
         inpaint_mask_image=None,
+        inpaint_mask_mode="dilated",
     ):
         transform = vae_transform or self.vae_transform_gen
         transformed = transform.resize_transform(condition)
@@ -268,14 +269,14 @@ class InterleaveInferencer:
                     )
                 if cfg_text_scale > 1.0:
                     cfg_text_context = deepcopy(context)
-                prompt = instruction or "请参考图2中的蓝色mask及其中对应的文字内容，对图1中破损区域的字体进行修复。修复时需确保字体风格与图1中其他完好字体保持一致，同时不得影响其他完好字体的内容和样式。"
-                context = self.update_context_text(prompt, context)
-                if cfg_img_context is not None:
-                    cfg_img_context = self.update_context_text(prompt, cfg_img_context)
-                context = self.update_context_text(
-                    completion_instruction or "我将根据图中破损图片以及破损定位图，对破损图片的破损区域进行字体风格一致的修复，最终输出风格一致的完好图片",
-                    context,
-                )
+                prompt = "请参考图2中的蓝色mask及其中对应的文字内容，对图1中破损区域的字体进行修复。修复时需确保字体风格与图1中其他完好字体保持一致，同时不得影响其他完好字体的内容和样式。" if instruction is None else instruction
+                if prompt:
+                    context = self.update_context_text(prompt, context)
+                    if cfg_img_context is not None:
+                        cfg_img_context = self.update_context_text(prompt, cfg_img_context)
+                comp_prompt = "我将根据图中破损图片以及破损定位图，对破损图片的破损区域进行字体风格一致的修复，最终输出风格一致的完好图片" if completion_instruction is None else completion_instruction
+                if comp_prompt:
+                    context = self.update_context_text(comp_prompt, context)
                 inpaint_known_latent = None
                 inpaint_mask = None
                 if inpaint_source_image is not None and inpaint_mask_image is not None:
@@ -285,7 +286,9 @@ class InterleaveInferencer:
                             f"inpaint source size mismatch: {source_resized.size} != {transformed.size}"
                         )
                     inpaint_known_latent = self._encode_patchified_vae_latent(source_resized, transform)
-                    inpaint_mask = self._build_latent_inpaint_mask(inpaint_mask_image, transformed.size[::-1])
+                    inpaint_mask = self._build_latent_inpaint_mask(
+                        inpaint_mask_image, transformed.size[::-1], mode=inpaint_mask_mode
+                    )
                 generated = self.gen_image(
                     transformed.size[::-1],
                     context,
@@ -323,16 +326,25 @@ class InterleaveInferencer:
         latent = padded_latent[0, :, :h * p, :w * p].reshape(self.model.latent_channel, h, p, w, p)
         return torch.einsum("chpwq->hwpqc", latent).reshape(-1, p * p * self.model.latent_channel)
 
-    def _build_latent_inpaint_mask(self, mask_image, image_shape):
+    def _build_latent_inpaint_mask(self, mask_image, image_shape, mode="dilated"):
         H, W = image_shape
-        h = H // self.model.latent_downsample
-        w = W // self.model.latent_downsample
+        downsample = self.model.latent_downsample
+        h = H // downsample
+        w = W // downsample
         mask_l = mask_image.convert("L")
         if mask_l.size != (W, H):
             mask_l = mask_l.resize((W, H), Image.Resampling.BILINEAR)
-        small = mask_l.resize((w, h), Image.Resampling.BILINEAR)
-        arr = np.asarray(small, dtype=np.float32) / 255.0
-        return torch.from_numpy(arr.reshape(h * w, 1)).clamp(0.0, 1.0)
+        if mode == "bilinear":
+            small = mask_l.resize((w, h), Image.Resampling.BILINEAR)
+            arr = np.asarray(small, dtype=np.float32) / 255.0
+            return torch.from_numpy(arr.reshape(h * w, 1)).clamp(0.0, 1.0)
+        if mode != "dilated":
+            raise ValueError(f"Unknown latent inpaint mask mode: {mode!r}")
+        arr = (np.asarray(mask_l, dtype=np.float32) > 0).astype(np.float32)
+        tensor = torch.from_numpy(arr).unsqueeze(0).unsqueeze(0)
+        pooled = torch.nn.functional.max_pool2d(tensor, kernel_size=downsample, stride=downsample)
+        dilated = torch.nn.functional.max_pool2d(pooled, kernel_size=3, stride=1, padding=1)
+        return dilated.reshape(h * w, 1).clamp(0.0, 1.0)
 
     @torch.no_grad()
     def gen_image(
@@ -1193,7 +1205,7 @@ def load_model(model_path, max_mem_per_gpu="20GiB", max_mem_cpu="200GiB", vae_de
     if residency not in ("legacy", "expert"):
         raise ValueError(f"residency must be 'legacy' or 'expert', got {residency!r}")
     if residency == "expert":
-        expert_device = device_ids[0]
+        expert_device = torch.cuda.current_device()
         print(f'Expert residency: single-GPU mode on cuda:{expert_device}, quant_group_size={quant_group_size}')
         load_checkpoint_in_model(
             model,

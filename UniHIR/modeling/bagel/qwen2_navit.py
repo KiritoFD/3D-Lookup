@@ -927,6 +927,7 @@ class Qwen2Model(Qwen2PreTrainedModel):
         if self.use_moe:
             self.norm_moe_gen = Qwen2RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
         self.rotary_emb = Qwen2RotaryEmbedding(config=config)
+        self.gradient_checkpointing = False
 
         # Initialize weights and apply final processing
         self.post_init()
@@ -1019,6 +1020,26 @@ class Qwen2Model(Qwen2PreTrainedModel):
                 )
 
         for decoder_layer in self.layers:
+            if self.gradient_checkpointing and packed_query_sequence.requires_grad and not update_past_key_values:
+                def _layer_fn(seq, layer=decoder_layer):
+                    out_seq, _ = layer(
+                        packed_query_sequence=seq,
+                        query_lens=query_lens,
+                        packed_query_position_embeddings=packed_query_position_embeddings,
+                        packed_query_indexes=packed_query_indexes,
+                        past_key_values=past_key_values,
+                        key_values_lens=key_values_lens,
+                        packed_key_value_indexes=packed_key_value_indexes,
+                        update_past_key_values=False,
+                        is_causal=is_causal,
+                        **extra_inputs,
+                    )
+                    return out_seq
+
+                packed_query_sequence = torch.utils.checkpoint.checkpoint(
+                    _layer_fn, packed_query_sequence, use_reentrant=False
+                )
+                continue
             packed_query_sequence, past_key_values = decoder_layer(
                 packed_query_sequence=packed_query_sequence,
                 query_lens=query_lens,
