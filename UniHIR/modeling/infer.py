@@ -80,7 +80,9 @@ class AnnotationRenderer:
                  text_bold=False,  # 文字是否加粗
                  bold_strength=1,  # 加粗强度 (1-3)
                  text_stroke_width=0,  # 文字描边宽度
-                 text_stroke_color=(0, 0, 0)):  # 文字描边颜色
+                 text_stroke_color=(0, 0, 0),  # 文字描边颜色
+                 fill_opacity=None,  # None 时沿用 opacity
+                 outline_color=(255, 255, 255)):  # 框线颜色 RGB
         """
         初始化渲染器
         Args:
@@ -103,6 +105,8 @@ class AnnotationRenderer:
         self.bold_strength = max(1, min(3, bold_strength))
         self.text_stroke_width = text_stroke_width
         self.text_stroke_color = text_stroke_color
+        self.fill_opacity = opacity if fill_opacity is None else fill_opacity
+        self.outline_color = outline_color
         
         font_list = [
             "./font/KaiXinSongA.ttf",
@@ -353,8 +357,8 @@ class AnnotationRenderer:
                 print(f"  跳过无效边界框: {x1},{y1},{x2},{y2}")
                 continue
             
-            mask_color_with_alpha = (*self.mask_color, self.opacity)
-            outline_color = (255, 255, 255, self.opacity)
+            mask_color_with_alpha = (*self.mask_color, self.fill_opacity)
+            outline_color = (*self.outline_color, self.opacity)
             
             if self.mask_shape == 'circle':
                 center_x = (x1 + x2) // 2

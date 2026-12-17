@@ -738,6 +738,8 @@ class Bagel(PreTrainedModel):
         cfg_img_key_values_lens: Optional[torch.IntTensor] = None,
         cfg_img_packed_key_value_indexes: Optional[torch.LongTensor] = None,
         cfg_type: str = "parallel",
+        inpaint_known_latent: Optional[torch.Tensor] = None,
+        inpaint_mask: Optional[torch.Tensor] = None,
     ):
         self._set_expert_residency("gen")
         packed_text_ids, packed_text_indexes, packed_init_noises, packed_vae_position_ids, packed_vae_token_indexes, packed_seqlens, packed_position_ids, packed_indexes, key_values_lens, packed_key_value_indexes = self._move_inference_tensors(
@@ -755,6 +757,12 @@ class Bagel(PreTrainedModel):
             cfg_img_packed_key_value_indexes = self._move_inference_tensors(cfg_img_packed_key_value_indexes)[0] if isinstance(cfg_img_packed_key_value_indexes, torch.Tensor) else cfg_img_packed_key_value_indexes
             del _device
         x_t = packed_init_noises # 就是一个噪声
+        init_noise = packed_init_noises
+        known_latent = None
+        latent_mask = None
+        if inpaint_known_latent is not None and inpaint_mask is not None:
+            known_latent = inpaint_known_latent.to(device=x_t.device, dtype=x_t.dtype)
+            latent_mask = inpaint_mask.to(device=x_t.device, dtype=x_t.dtype)
         timesteps = torch.linspace(1, 0, num_timesteps, device=x_t.device)
         timesteps = timestep_shift * timesteps / (1 + (timestep_shift - 1) * timesteps)
         steps = torch.stack((timesteps[:-1], timesteps[:-1] - timesteps[1:]), dim=1).tolist()
@@ -800,6 +808,10 @@ class Bagel(PreTrainedModel):
             )
 
             x_t = x_t - v_t.to(x_t.device) * dt # velocity pointing from data to noise
+            if known_latent is not None and latent_mask is not None:
+                t_next = max(0.0, t - dt)
+                known_t = (1.0 - t_next) * known_latent + t_next * init_noise
+                x_t = latent_mask * x_t + (1.0 - latent_mask) * known_t
 
         unpacked_latent = x_t.split((packed_seqlens - 2).tolist())
         return unpacked_latent

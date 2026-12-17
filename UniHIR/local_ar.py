@@ -4,9 +4,11 @@ import math
 import re
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 from data.transforms import ExactImageTransform
+from modeling.infer import AnnotationRenderer
 
 
 BOX_PATTERN = re.compile(r"<\|box_start\|>(\d+),(\d+),(\d+),(\d+),(.)<\|box_end\|>")
@@ -328,6 +330,35 @@ def _match_source_palette(image: Image.Image, generated: Image.Image) -> Image.I
     return generated
 
 
+def _align_roi_tone(
+    source: Image.Image,
+    generated: Image.Image,
+    edit_mask: Image.Image,
+) -> Image.Image:
+    """Align generated ROI brightness/contrast to source using unmasked pixels."""
+    src_arr = np.asarray(source.convert("RGB"), dtype=np.float32)
+    gen_arr = np.asarray(generated.convert("RGB"), dtype=np.float32)
+    keep = np.asarray(edit_mask.convert("L")) == 0
+    if keep.sum() < 64:
+        return generated
+    aligned = gen_arr.copy()
+    for ch in range(3):
+        src_vals = src_arr[:, :, ch][keep]
+        gen_vals = gen_arr[:, :, ch][keep]
+        gen_std = float(gen_vals.std())
+        if gen_std < 1e-3:
+            aligned[:, :, ch] = np.clip(gen_arr[:, :, ch] - float(gen_vals.mean()) + float(src_vals.mean()), 0, 255)
+        else:
+            scale = float(src_vals.std()) / gen_std
+            scale = min(max(scale, 0.5), 2.0)
+            aligned[:, :, ch] = np.clip(
+                (gen_arr[:, :, ch] - float(gen_vals.mean())) * scale + float(src_vals.mean()),
+                0,
+                255,
+            )
+    return Image.fromarray(aligned.astype(np.uint8))
+
+
 def _generate_roi(
     inferencer,
     image_internal: Image.Image,
@@ -335,20 +366,62 @@ def _generate_roi(
     num_timesteps: int,
     seed: int,
     mask_hint=True,
+    latent_inpaint: bool = False,
+    edit_mask: Image.Image | None = None,
 ):
     crop, condition = _local_condition(inferencer, image_internal, task, mask_hint)
     transform = ExactImageTransform(task.generation_size[0], 16)
+    use_trained_prompt = mask_hint is True
+    inpaint_kwargs = {}
+    if latent_inpaint and edit_mask is not None:
+        inpaint_kwargs = {
+            "inpaint_source_image": crop,
+            "inpaint_mask_image": edit_mask,
+        }
     generated = inferencer.run_ar_conditioned_image(
         condition,
         generation_size=task.generation_size,
         vae_transform=transform,
         num_timesteps=num_timesteps,
         seed=seed,
-        instruction=_local_instruction(task),
-        completion_instruction="我将依据坐标和文字目标恢复受损笔画，不添加框外字符，也不改动未标记区域。",
+        instruction=None if use_trained_prompt else _local_instruction(task),
+        completion_instruction=(
+            None
+            if use_trained_prompt
+            else "我将依据坐标和文字目标恢复受损笔画，不添加框外字符，也不改动未标记区域。"
+        ),
+        **inpaint_kwargs,
     ).convert("RGB")
     blended_source = _match_source_palette(crop, generated)
     return crop, condition, generated, blended_source
+
+
+def _make_full_renderer(inferencer, hint_style: str = "blue"):
+    if hint_style == "blue":
+        return inferencer.anno_render
+    if hint_style == "black_fill":
+        return AnnotationRenderer(
+            opacity=220,
+            font_size=42,
+            mask_color=(0, 0, 0),
+            text_color=(255, 255, 255),
+            mask_shape="square",
+            text_bold=True,
+            bold_strength=1,
+        )
+    if hint_style == "black_outline":
+        return AnnotationRenderer(
+            opacity=220,
+            font_size=42,
+            mask_color=(0, 0, 0),
+            text_color=(0, 0, 0),
+            mask_shape="square",
+            text_bold=True,
+            bold_strength=1,
+            fill_opacity=0,
+            outline_color=(0, 0, 0),
+        )
+    raise ValueError(f"Unknown full AR hint_style: {hint_style!r}")
 
 
 def run_ar(
@@ -360,6 +433,7 @@ def run_ar(
     num_timesteps: int = 50,
     seed: int = 42,
     mask_hint: bool | str = True,
+    hint_style: str = "blue",
 ):
     if roi is not None:
         if roi.original_size != image_internal.size:
@@ -374,8 +448,9 @@ def run_ar(
     final_start = annotations.rfind("这张古籍图像")
     if final_start >= 0:
         annotations = annotations[final_start:]
-    parsed = inferencer.anno_render.parse_stepref_annotations(annotations, image_internal.size)
-    condition = inferencer.anno_render.create_comparison_image(image_internal, parsed)
+    renderer = _make_full_renderer(inferencer, hint_style)
+    parsed = renderer.parse_stepref_annotations(annotations, image_internal.size)
+    condition = renderer.create_comparison_image(image_internal, parsed)
     transform = None
     if generation_size is not None:
         if generation_size[0] != generation_size[1]:
@@ -396,8 +471,16 @@ def run_full_cached_ar(
     text_merge: str,
     num_timesteps: int = 50,
     seed: int | None = None,
+    hint_style: str = "blue",
 ):
-    return run_ar(inferencer, image_internal, text_merge, num_timesteps=num_timesteps, seed=seed)
+    return run_ar(
+        inferencer,
+        image_internal,
+        text_merge,
+        num_timesteps=num_timesteps,
+        seed=seed,
+        hint_style=hint_style,
+    )
 
 
 def run_cached_ar(
@@ -412,12 +495,17 @@ def run_cached_ar(
     mask_border: int = 2,
     mask_feather: int = 6,
     mask_hint: bool = True,
+    context: int = 48,
+    tone_align: bool = True,
+    hint_style: str = "blue",
+    latent_inpaint: bool = False,
 ):
     full_size = inferencer.vae_transform_gen.resize_transform(image_internal).size
     plan = plan_rois(
         image_internal.size,
         text_merge,
         roi_size,
+        context=context,
         mode=mode,
         full_generation_size=full_size,
         annotation_renderer=inferencer.anno_render,
@@ -430,7 +518,9 @@ def run_cached_ar(
         )
 
     if plan.mode == "full":
-        generated = run_full_cached_ar(inferencer, image_internal, text_merge, num_timesteps, seed)
+        generated = run_full_cached_ar(
+            inferencer, image_internal, text_merge, num_timesteps, seed, hint_style=hint_style
+        )
         if root:
             generated.save(root / "raw_generated_full.png")
             generated.save(root / "full_composite.png")
@@ -442,6 +532,7 @@ def run_cached_ar(
     )
 
     for index, task in enumerate(plan.tasks):
+        mask = masks[task.roi_id]
         original, condition, generated, blended_source = _generate_roi(
             inferencer,
             image_internal,
@@ -449,9 +540,12 @@ def run_cached_ar(
             num_timesteps,
             seed + index,
             mask_hint,
+            latent_inpaint=latent_inpaint,
+            edit_mask=mask,
         )
         x, y, _, _ = task.crop_xyxy
-        mask = masks[task.roi_id]
+        if tone_align and mask_hint is True:
+            blended_source = _align_roi_tone(original, blended_source, mask)
         blended = Image.composite(blended_source, original, mask)
         composite.paste(blended_source, (x, y), mask)
 
@@ -461,7 +555,8 @@ def run_cached_ar(
             original.save(roi_dir / "original.png")
             condition.save(roi_dir / "annotated_condition.png")
             generated.save(roi_dir / "raw_generated_roi.png")
-            (roi_dir / "instruction.txt").write_text(_local_instruction(task), encoding="utf-8")
+            if mask_hint is not True:
+                (roi_dir / "instruction.txt").write_text(_local_instruction(task), encoding="utf-8")
             if blended_source is not generated:
                 blended_source.save(roi_dir / "palette_matched_roi.png")
             mask.save(roi_dir / "edit_mask.png")

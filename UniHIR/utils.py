@@ -235,6 +235,8 @@ class InterleaveInferencer:
         instruction=None,
         completion_instruction=None,
         reference_image=None,
+        inpaint_source_image=None,
+        inpaint_mask_image=None,
     ):
         transform = vae_transform or self.vae_transform_gen
         transformed = transform.resize_transform(condition)
@@ -274,6 +276,16 @@ class InterleaveInferencer:
                     completion_instruction or "我将根据图中破损图片以及破损定位图，对破损图片的破损区域进行字体风格一致的修复，最终输出风格一致的完好图片",
                     context,
                 )
+                inpaint_known_latent = None
+                inpaint_mask = None
+                if inpaint_source_image is not None and inpaint_mask_image is not None:
+                    source_resized = transform.resize_transform(inpaint_source_image.convert("RGB"))
+                    if source_resized.size != transformed.size:
+                        raise ValueError(
+                            f"inpaint source size mismatch: {source_resized.size} != {transformed.size}"
+                        )
+                    inpaint_known_latent = self._encode_patchified_vae_latent(source_resized, transform)
+                    inpaint_mask = self._build_latent_inpaint_mask(inpaint_mask_image, transformed.size[::-1])
                 generated = self.gen_image(
                     transformed.size[::-1],
                     context,
@@ -286,6 +298,8 @@ class InterleaveInferencer:
                     num_timesteps=num_timesteps,
                     cfg_renorm_min=cfg_renorm_min,
                     cfg_renorm_type=cfg_renorm_type,
+                    inpaint_known_latent=inpaint_known_latent,
+                    inpaint_mask=inpaint_mask,
                 )
 
         if generated.size != transformed.size:
@@ -293,6 +307,32 @@ class InterleaveInferencer:
         if self._timing:
             print(f"[ar-shape] flow_hw={transformed.size[::-1]} output={generated.size}", flush=True)
         return generated
+
+    def _encode_patchified_vae_latent(self, image, vae_transform):
+        tensor = vae_transform(image).unsqueeze(0)
+        if self.vae_cache_dir is not None:
+            padded_latent = self._cached_vae_encode(tensor)
+        else:
+            vae_dtype = next(self.vae_model.parameters()).dtype
+            vae_device = next(self.vae_model.parameters()).device
+            padded_latent = self.vae_model.encode(tensor.to(device=vae_device, dtype=vae_dtype))
+        H, W = tensor.shape[-2:]
+        h = H // self.model.latent_downsample
+        w = W // self.model.latent_downsample
+        p = self.model.latent_patch_size
+        latent = padded_latent[0, :, :h * p, :w * p].reshape(self.model.latent_channel, h, p, w, p)
+        return torch.einsum("chpwq->hwpqc", latent).reshape(-1, p * p * self.model.latent_channel)
+
+    def _build_latent_inpaint_mask(self, mask_image, image_shape):
+        H, W = image_shape
+        h = H // self.model.latent_downsample
+        w = W // self.model.latent_downsample
+        mask_l = mask_image.convert("L")
+        if mask_l.size != (W, H):
+            mask_l = mask_l.resize((W, H), Image.Resampling.BILINEAR)
+        small = mask_l.resize((w, h), Image.Resampling.BILINEAR)
+        arr = np.asarray(small, dtype=np.float32) / 255.0
+        return torch.from_numpy(arr.reshape(h * w, 1)).clamp(0.0, 1.0)
 
     @torch.no_grad()
     def gen_image(
@@ -309,7 +349,9 @@ class InterleaveInferencer:
         cfg_renorm_type="global",
 
         num_timesteps=50,
-        timestep_shift=3.0
+        timestep_shift=3.0,
+        inpaint_known_latent=None,
+        inpaint_mask=None,
     ):
         _t0 = self._timing_start()
         past_key_values = gen_context['past_key_values']
@@ -377,6 +419,8 @@ class InterleaveInferencer:
             cfg_img_packed_query_indexes=cfg_img_inputs.get('cfg_packed_query_indexes'),
             cfg_img_key_values_lens=cfg_img_inputs.get('cfg_key_values_lens'),
             cfg_img_packed_key_value_indexes=cfg_img_inputs.get('cfg_packed_key_value_indexes'),
+            inpaint_known_latent=inpaint_known_latent,
+            inpaint_mask=inpaint_mask,
         )
 
         image = self.decode_image(unpacked_latent[0], image_shape)

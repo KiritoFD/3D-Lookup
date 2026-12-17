@@ -244,3 +244,84 @@ def test_local_cli_requires_cached_annotations():
 def test_cached_ar_cli_rejects_smoke_length_as_final_output():
     with pytest.raises(ValueError, match='locked to 50 timesteps'):
         main(SimpleNamespace(ar_mode='local', annotations_file='cached.txt', num_timesteps=1))
+
+
+def test_align_roi_tone_matches_unmasked_background_and_contrast():
+    import numpy as np
+    from local_ar import _align_roi_tone
+
+    rng = np.random.default_rng(0)
+    src_arr = np.clip(rng.normal(120, 20, (64, 64, 3)), 0, 255).astype(np.uint8)
+    # Shifted brightness/contrast in generated image
+    gen_arr = np.clip(src_arr.astype(np.float32) * 0.5 + 80.0, 0, 255).astype(np.uint8)
+    mask = Image.new('L', (64, 64), 0)
+    mask.paste(255, (16, 16, 48, 48))
+
+    aligned = _align_roi_tone(Image.fromarray(src_arr), Image.fromarray(gen_arr), mask)
+    aligned_arr = np.asarray(aligned, dtype=np.float32)
+    keep = np.asarray(mask) == 0
+    assert abs(float(aligned_arr[keep].mean()) - float(src_arr[keep].mean())) < 2.0
+    assert abs(float(aligned_arr[keep].std()) - float(src_arr[keep].std())) < 2.0
+
+
+def test_generate_roi_uses_trained_prompt_when_mask_hint_is_true():
+    from local_ar import _generate_roi
+
+    task = plan_rois(
+        (512, 512), '<|box_start|>195,195,254,277,佛<|box_end|>', roi_size=512
+    ).tasks[0]
+    captured = {}
+
+    class Renderer:
+        def create_comparison_image(self, image, annotations):
+            return image.copy()
+
+    class FakeInferencer:
+        anno_render = Renderer()
+
+        def run_ar_conditioned_image(self, condition, **kwargs):
+            captured.update(kwargs)
+            return condition.copy()
+
+    image = Image.new('RGB', (512, 512), (80, 80, 80))
+    _generate_roi(FakeInferencer(), image, task, num_timesteps=50, seed=42, mask_hint=True)
+    assert captured['instruction'] is None
+    assert captured['completion_instruction'] is None
+
+
+def test_latent_flow_inpainting_preserves_unmasked_tokens_exactly():
+    import torch
+    from modeling.bagel.bagel import Bagel
+
+    class DummyBagel:
+        _set_expert_residency = lambda self, mode: None
+        _move_inference_tensors = lambda self, *args: args
+        _forward_flow = lambda self, x_t, **kwargs: torch.ones_like(x_t) * 0.5
+        generate_image = Bagel.generate_image
+
+    dummy = DummyBagel()
+    n_tokens, dim = 16, 4
+    init_noise = torch.randn(n_tokens, dim)
+    known = torch.randn(n_tokens, dim)
+    mask = torch.zeros(n_tokens, 1)
+    mask[:4] = 1.0
+
+    out = dummy.generate_image(
+        packed_text_ids=torch.zeros(2, dtype=torch.long),
+        packed_text_indexes=torch.zeros(2, dtype=torch.long),
+        packed_init_noises=init_noise.clone(),
+        packed_vae_position_ids=torch.zeros(n_tokens, dtype=torch.long),
+        packed_vae_token_indexes=torch.arange(n_tokens),
+        packed_seqlens=torch.tensor([n_tokens + 2], dtype=torch.int),
+        packed_position_ids=torch.zeros(n_tokens + 2, dtype=torch.long),
+        packed_indexes=torch.arange(n_tokens + 2),
+        past_key_values=None,
+        key_values_lens=torch.tensor([0], dtype=torch.int),
+        packed_key_value_indexes=torch.zeros(0, dtype=torch.long),
+        num_timesteps=5,
+        timestep_shift=1.0,
+        inpaint_known_latent=known,
+        inpaint_mask=mask,
+    )[0]
+    assert torch.allclose(out[4:], known[4:], atol=1e-6)
+    assert not torch.allclose(out[:4], known[:4], atol=1e-3)
