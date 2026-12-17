@@ -1,0 +1,56 @@
+[
+  {
+    "arm": "D_retrieval",
+    "total_questions": 360,
+    "wall_seconds": 5.55,
+    "mean_search_calls": 1.0,
+    "all_gap1": {
+      "count": 180,
+      "char_acc": 0.7056,
+      "exact_acc": 0.7056,
+      "recall@5": 0.9222
+    },
+    "all_gap3": {
+      "count": 180,
+      "char_acc": 0.687,
+      "exact_acc": 0.6722,
+      "recall@5": 0.9222
+    },
+    "ambiguous_gap1": {
+      "count": 60,
+      "char_acc": 1.0,
+      "exact_acc": 1.0,
+      "recall@5": 1.0
+    },
+    "ambiguous_gap3": {
+      "count": 60,
+      "char_acc": 0.9778,
+      "exact_acc": 0.9667,
+      "recall@5": 1.0
+    },
+    "out_of_corpus_gap1": {
+      "count": 60,
+      "char_acc": 0.1167,
+      "exact_acc": 0.1167,
+      "recall@5": 0.7667
+    },
+    "out_of_corpus_gap3": {
+      "count": 60,
+      "char_acc": 0.0833,
+      "exact_acc": 0.05,
+      "recall@5": 0.7667
+    },
+    "unique_in_corpus_gap1": {
+      "count": 60,
+      "char_acc": 1.0,
+      "exact_acc": 1.0,
+      "recall@5": 1.0
+    },
+    "unique_in_corpus_gap3": {
+      "count": 60,
+      "char_acc": 1.0,
+      "exact_acc": 1.0,
+      "recall@5": 1.0
+    }
+  }
+]

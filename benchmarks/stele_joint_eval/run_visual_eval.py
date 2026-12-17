@@ -201,7 +201,7 @@ def score_stele(cat: str, gt_slots: list[dict], pred_slots: dict[int, dict]) -> 
                 damaged_obs_ok += 1
             if rec == gt_ch:
                 damaged_rec_ok += 1
-            if cat == "S5" and rec and rec != gt_ch:
+            if cat == "S5" and rec:
                 false_certain_s5 += 1
 
     return {

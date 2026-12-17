@@ -1,0 +1,42 @@
+[
+  {
+    "arm": "C1",
+    "ar_mode": "full",
+    "steles": 6,
+    "wall_seconds": 1.8,
+    "mean_dmg_psnr": 12.24,
+    "mean_outside_mae": 0.0,
+    "mean_stroke_pres_mae": 0.0,
+    "total_accepted_slots": 0
+  },
+  {
+    "arm": "C2",
+    "ar_mode": "full",
+    "steles": 6,
+    "wall_seconds": 1.7,
+    "mean_dmg_psnr": 12.24,
+    "mean_outside_mae": 0.0,
+    "mean_stroke_pres_mae": 0.0,
+    "total_accepted_slots": 0
+  },
+  {
+    "arm": "C3",
+    "ar_mode": "full",
+    "steles": 6,
+    "wall_seconds": 118.05,
+    "mean_dmg_psnr": 12.0,
+    "mean_outside_mae": 0.547,
+    "mean_stroke_pres_mae": 2.016,
+    "total_accepted_slots": 1
+  },
+  {
+    "arm": "C4",
+    "ar_mode": "full",
+    "steles": 6,
+    "wall_seconds": 299.86,
+    "mean_dmg_psnr": 10.45,
+    "mean_outside_mae": 2.712,
+    "mean_stroke_pres_mae": 9.953,
+    "total_accepted_slots": 10
+  }
+]

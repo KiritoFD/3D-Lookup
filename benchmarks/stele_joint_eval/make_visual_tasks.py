@@ -131,19 +131,24 @@ def build_one_stele(
     z = base - groove
 
     # 2D simulated rubbing (dark ink background, white carved characters)
-    rubbing = np.full((H, W), 28.0, dtype=np.float32) + rng.normal(0, 6.0, (H, W))
-    rubbing[glyph_mask] = 228.0 + rng.normal(0, 10.0, int(glyph_mask.sum()))
+    clean_rubbing = np.full((H, W), 28.0, dtype=np.float32) + rng.normal(0, 6.0, (H, W))
+    clean_rubbing[glyph_mask] = 228.0 + rng.normal(0, 10.0, int(glyph_mask.sum()))
+    rubbing = clean_rubbing.copy()
+    dmg_mask = np.zeros((H, W), dtype=np.uint8)
 
-    # Choose 2-3 target slots in the middle for damage
-    target_indices = [rows + 1, rows + 2] if rows * cols >= 20 else [2, 3]
+    # Randomize target damage slots (avoiding fixed-slot bias)
+    n_slots = rows * cols
+    n_dmg = 2 if n_slots <= 24 else 3
+    target_indices = sorted(int(x) for x in rng.choice(n_slots, size=n_dmg, replace=False))
     bg_damage = []
 
     if category == "S0":
         # Intact chars + non-text crack/stain noise
-        cy, cx = int(H * 0.15), int(W * 0.2)
+        cy, cx = int(H * float(rng.uniform(0.15, 0.85))), int(W * float(rng.uniform(0.15, 0.85)))
         rr, cc = np.ogrid[:H, :W]
         stain = ((rr - cy) ** 2 + (cc - cx) ** 2) <= (H * 0.04) ** 2
         rubbing[stain] = np.clip(rubbing[stain] + 95.0, 0, 255)
+        dmg_mask[stain] = 255
         bg_damage.append({"bbox": [cx - 25, cy - 25, cx + 25, cy + 25], "damage_type": "stain"})
     elif category == "S1":
         # Partial stroke damage in both 2D & 3D
@@ -152,6 +157,7 @@ def build_one_stele(
             ym = (y0 + y1) // 2
             rubbing[y0:ym, x0:x1] = 32.0 + rng.normal(0, 8.0, (ym - y0, x1 - x0))
             z[y0:ym, x0:x1] = base[y0:ym, x0:x1] - 0.15 * groove[y0:ym, x0:x1]
+            dmg_mask[y0:ym, x0:x1] = 255
             slots[tid]["damage_type"] = "abrasion"
             slots[tid]["observability"] = "partial"
     elif category == "S2":
@@ -159,6 +165,7 @@ def build_one_stele(
         for tid in target_indices:
             x0, y0, x1, y1 = slots[tid]["bbox"]
             rubbing[y0:y1, x0:x1] = 26.0 + rng.normal(0, 9.0, (y1 - y0, x1 - x0))
+            dmg_mask[y0:y1, x0:x1] = 255
             slots[tid]["damage_type"] = "ink_obscured"
             slots[tid]["observability"] = "3d_only"
     elif category in ("S3", "S5"):
@@ -167,6 +174,7 @@ def build_one_stele(
             x0, y0, x1, y1 = slots[tid]["bbox"]
             rubbing[y0:y1, x0:x1] = 30.0 + rng.normal(0, 7.0, (y1 - y0, x1 - x0))
             z[y0:y1, x0:x1] = base[y0:y1, x0:x1]
+            dmg_mask[y0:y1, x0:x1] = 255
             slots[tid]["damage_type"] = "erased"
             slots[tid]["observability"] = "none"
     elif category == "S4":
@@ -176,11 +184,14 @@ def build_one_stele(
             xm = (x0 + x1) // 2
             rubbing[y0:y1, x0:x1] = 30.0 + rng.normal(0, 8.0, (y1 - y0, x1 - x0))
             z[y0:y1, x0:xm] = base[y0:y1, x0:xm]
+            dmg_mask[y0:y1, x0:x1] = 255
             slots[tid]["damage_type"] = "spall"
             slots[tid]["observability"] = "3d_partial"
 
     rubbing_u8 = np.clip(rubbing, 0, 255).astype(np.uint8)
+    clean_u8 = np.clip(clean_rubbing, 0, 255).astype(np.uint8)
     ortho_rgb = Image.fromarray(np.stack([rubbing_u8, rubbing_u8, rubbing_u8], axis=-1), mode="RGB")
+    clean_rgb = Image.fromarray(np.stack([clean_u8, clean_u8, clean_u8], axis=-1), mode="RGB")
 
     s_pub = public_dir / stele_id
     s_gt = gt_dir / stele_id
@@ -191,6 +202,9 @@ def build_one_stele(
     _render_depth_map(z).save(s_pub / "depth_3d.png")
     _render_normal_map(z).save(s_pub / "normal_3d.png")
     _render_raking_light(z).save(s_pub / "oblique_3d.png")
+    clean_rgb.save(s_gt / "clean_2d.png")
+    Image.fromarray((glyph_mask.astype(np.uint8) * 255), mode="L").save(s_gt / "stroke_mask.png")
+    Image.fromarray(dmg_mask, mode="L").save(s_gt / "damage_mask.png")
 
     public_meta = {
         "stele_id": stele_id,

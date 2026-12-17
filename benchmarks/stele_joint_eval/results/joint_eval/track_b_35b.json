@@ -1,0 +1,42 @@
+[
+  {
+    "ledger_arm": "A1",
+    "damaged_slots": 50,
+    "recall@5": 0.98,
+    "unique_precision": 0.8,
+    "unique_count": 30,
+    "s3_recovery_acc": 0.6,
+    "wall_seconds": 13.94,
+    "arm": "B1_col"
+  },
+  {
+    "ledger_arm": "A2",
+    "damaged_slots": 50,
+    "recall@5": 0.94,
+    "unique_precision": 0.8276,
+    "unique_count": 29,
+    "s3_recovery_acc": 0.6,
+    "wall_seconds": 13.95,
+    "arm": "B2_2d_lookup"
+  },
+  {
+    "ledger_arm": "A4",
+    "damaged_slots": 50,
+    "recall@5": 0.92,
+    "unique_precision": 0.8889,
+    "unique_count": 27,
+    "s3_recovery_acc": 0.6,
+    "wall_seconds": 13.73,
+    "arm": "B3_2d3d_lookup"
+  },
+  {
+    "ledger_arm": "ORACLE",
+    "damaged_slots": 50,
+    "recall@5": 1.0,
+    "unique_precision": 0.74,
+    "unique_count": 50,
+    "s3_recovery_acc": 0.7,
+    "wall_seconds": 13.34,
+    "arm": "B4_oracle_ctx"
+  }
+]

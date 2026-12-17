@@ -60,3 +60,59 @@ def test_build_one_stele_and_score(tmp_path: Path):
     sc = score_stele("S2", gt_obj["slots"], preds)
     assert sc["intact_ok"] == sc["intact_n"]
     assert sc["damaged_rec_ok"] == sc["damaged_n"]
+
+
+def test_multi_gap_query_and_search(tmp_path: Path):
+    from benchmarks.stele_joint_eval.retrieval_eval import parse_multi_gap_query
+
+    segs, gaps = parse_multi_gap_query("天地□黃宇宙□□荒")
+    assert segs == ["天地", "黄宇宙", "荒"]
+    assert gaps == [1, 2]
+
+    chunks = tmp_path / "chunks.jsonl"
+    rows = [
+        {
+            "chunk_id": "d3_c0", "doc_id": "d3", "title": "千字文", "juan": "1",
+            "edition": "e3", "url": "", "text": "天地玄黃宇宙洪荒日月盈昃", "norm_text": "天地玄黄宇宙洪荒日月盈昃",
+        },
+    ]
+    chunks.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+    ret = JointRetriever(chunks)
+    res = ret.search_with_status("天地□黃宇宙□荒", target_gap_index=1)
+    assert res["status"] == "unique"
+    assert res["unique_answer"] == "洪"
+
+
+def test_locate_slots_on_synthetic_stele(tmp_path: Path):
+    from PIL import Image
+    from benchmarks.stele_joint_eval.lookup_tools import locate_slots
+
+    font_path = Path("UniHIR/font/KaiXinSongA.ttf")
+    if not font_path.is_file():
+        return
+    pub = tmp_path / "public"
+    gt = tmp_path / "private_gt"
+    passage = "天地玄黃宇宙洪荒日月盈昃辰宿列張寒來暑往秋收冬藏"
+    build_one_stele(
+        "S0_00", "S0", True, passage, {"doc_id": "d0", "title": "测试"}, str(font_path), pub, gt, seed=7, rows=6, cols=4, grid_h=384
+    )
+    img = Image.open(pub / "S0_00" / "ortho_2d.png")
+    slots = locate_slots(img)
+    assert len(slots) >= 4
+    assert all("bbox" in s and len(s["bbox"]) == 4 for s in slots)
+
+
+def test_external_understanding_build_text_merge():
+    from UniHIR.external_understanding import ledger_to_external_records, build_text_merge
+
+    slots = [
+        {"bbox": [0, 0, 100, 100], "damage_type": "intact", "observed_character": "天", "recovered_character": "天"},
+        {"bbox": [100, 100, 200, 200], "damage_type": "missing", "observed_character": None, "recovered_character": "玄"},
+        {"bbox": [200, 200, 300, 300], "damage_type": "missing", "observed_character": None, "recovered_character": None, "candidate_characters": ["宇", "宙"]},
+    ]
+    records = ledger_to_external_records(slots, (1000, 1000))
+    assert len(records) == 2
+    assert records[0].repair_status == "accepted"
+    assert records[1].repair_status == "ambiguous_hold"
+    merged = build_text_merge(records)
+    assert merged == "<|box_start|>100,100,200,200,玄<|box_end|>"

@@ -1,0 +1,58 @@
+[
+  {
+    "arm": "A5",
+    "model": "qwen4-35b-a3b",
+    "steles": 24,
+    "wall_seconds": 57.19,
+    "tool_calls": 70,
+    "ALL": {
+      "intact_acc": 0.0501,
+      "damaged_obs_acc": 0.04,
+      "damaged_rec_acc": 0.04,
+      "damage_type_acc": 0.2878,
+      "s5_false_certain": 3
+    },
+    "S0": {
+      "intact_acc": 0.0,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.4062,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.1864,
+      "damaged_obs_acc": 0.2,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.3906,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.0508,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.2734,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.0678,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.2422,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.0,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.2344,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.0,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.1797,
+      "s5_false_certain": 3
+    }
+  }
+]

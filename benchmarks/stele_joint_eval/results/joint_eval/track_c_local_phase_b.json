@@ -1,0 +1,12 @@
+[
+  {
+    "arm": "C4",
+    "ar_mode": "local_phase_b",
+    "steles": 6,
+    "wall_seconds": 180.76,
+    "mean_dmg_psnr": 12.2,
+    "mean_outside_mae": 0.074,
+    "mean_stroke_pres_mae": 0.092,
+    "total_accepted_slots": 10
+  }
+]

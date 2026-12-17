@@ -1,0 +1,338 @@
+[
+  {
+    "arm": "A0",
+    "model": "/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf",
+    "steles": 24,
+    "wall_seconds": 451.1,
+    "tool_calls": 0,
+    "ALL": {
+      "intact_acc": 0.2953,
+      "damaged_obs_acc": 0.02,
+      "damaged_rec_acc": 0.02,
+      "damage_type_acc": 0.9115,
+      "s5_false_certain": 6
+    },
+    "S0": {
+      "intact_acc": 0.3516,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.9844,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.4831,
+      "damaged_obs_acc": 0.1,
+      "damaged_rec_acc": 0.1,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.0339,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.8516,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.3475,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.8906,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.2034,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.8984,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.3475,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 6
+    }
+  },
+  {
+    "arm": "A1",
+    "model": "/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf",
+    "steles": 24,
+    "wall_seconds": 594.14,
+    "tool_calls": 108,
+    "ALL": {
+      "intact_acc": 0.9025,
+      "damaged_obs_acc": 0.04,
+      "damaged_rec_acc": 0.04,
+      "damage_type_acc": 0.9492,
+      "s5_false_certain": 3
+    },
+    "S0": {
+      "intact_acc": 1.0,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 0.9922,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.9746,
+      "damaged_obs_acc": 0.2,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.8305,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.839,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9609,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.9237,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.839,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9766,
+      "s5_false_certain": 3
+    }
+  },
+  {
+    "arm": "A2",
+    "model": "/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf",
+    "steles": 24,
+    "wall_seconds": 49.16,
+    "tool_calls": 42,
+    "ALL": {
+      "intact_acc": 0.9136,
+      "damaged_obs_acc": 0.04,
+      "damaged_rec_acc": 0.04,
+      "damage_type_acc": 0.9531,
+      "s5_false_certain": 3
+    },
+    "S0": {
+      "intact_acc": 1.0,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 1.0,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.9746,
+      "damaged_obs_acc": 0.2,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9766,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.9322,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9766,
+      "s5_false_certain": 3
+    }
+  },
+  {
+    "arm": "A3",
+    "model": "/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf",
+    "steles": 24,
+    "wall_seconds": 50.2,
+    "tool_calls": 42,
+    "ALL": {
+      "intact_acc": 0.915,
+      "damaged_obs_acc": 0.2,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.9479,
+      "s5_false_certain": 3
+    },
+    "S0": {
+      "intact_acc": 1.0,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 1.0,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.9746,
+      "damaged_obs_acc": 0.3,
+      "damaged_rec_acc": 0.3,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.7,
+      "damaged_rec_acc": 0.7,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9531,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.9322,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.8644,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9688,
+      "s5_false_certain": 3
+    }
+  },
+  {
+    "arm": "A4",
+    "model": "/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf",
+    "steles": 24,
+    "wall_seconds": 61.93,
+    "tool_calls": 42,
+    "ALL": {
+      "intact_acc": 0.9136,
+      "damaged_obs_acc": 0.2,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.9479,
+      "s5_false_certain": 3
+    },
+    "S0": {
+      "intact_acc": 1.0,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 1.0,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.9746,
+      "damaged_obs_acc": 0.3,
+      "damaged_rec_acc": 0.3,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.7,
+      "damaged_rec_acc": 0.7,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9453,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.9322,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.0,
+      "damage_type_acc": 0.9766,
+      "s5_false_certain": 3
+    }
+  },
+  {
+    "arm": "A5",
+    "model": "/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf",
+    "steles": 24,
+    "wall_seconds": 69.57,
+    "tool_calls": 58,
+    "ALL": {
+      "intact_acc": 0.9136,
+      "damaged_obs_acc": 0.2,
+      "damaged_rec_acc": 0.42,
+      "damage_type_acc": 0.9479,
+      "s5_false_certain": 10
+    },
+    "S0": {
+      "intact_acc": 1.0,
+      "damaged_obs_acc": null,
+      "damaged_rec_acc": null,
+      "damage_type_acc": 1.0,
+      "s5_false_certain": 0
+    },
+    "S1": {
+      "intact_acc": 0.9746,
+      "damaged_obs_acc": 0.3,
+      "damaged_rec_acc": 0.3,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S2": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.7,
+      "damaged_rec_acc": 0.7,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S3": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.4,
+      "damage_type_acc": 0.9453,
+      "s5_false_certain": 0
+    },
+    "S4": {
+      "intact_acc": 0.9322,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.2,
+      "damage_type_acc": 0.9219,
+      "s5_false_certain": 0
+    },
+    "S5": {
+      "intact_acc": 0.8559,
+      "damaged_obs_acc": 0.0,
+      "damaged_rec_acc": 0.5,
+      "damage_type_acc": 0.9766,
+      "s5_false_certain": 10
+    }
+  }
+]
