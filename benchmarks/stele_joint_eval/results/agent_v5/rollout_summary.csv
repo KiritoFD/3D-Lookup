@@ -1,0 +1,17 @@
+run,model,arm,calls,wall_s,visual_init_acc,visual_final_acc,align_cov,manual_sub,manual_ok,manual_prec,manual_cov,col_sub,col_ok,col_prec,col_cov,hsr_prec,hsr_cov,gate,tools,force_all,recheck
+27b_base,27b,base,148,340.3,0.911,0.9203,0.9067,11,7,0.6364,0.3043,5,5,1.0,0.2632,0.8235,0.1085,balanced,autocontrast,,False
+27b_deep,27b,deep,140,207.9,0.911,0.9157,0.9067,11,7,0.6364,0.3043,6,6,1.0,0.3158,0.8125,0.1008,balanced,"unsharp,autocontrast,gamma,unsharp",,True
+27b_edge,27b,edge,90,173.9,0.9151,0.922,0.9026,9,7,0.7778,0.3043,7,6,0.8571,0.3158,0.8,0.093,balanced,edge,False,False
+27b_full_crop,27b,crop,493,352.0,0.8899,0.8421,0.9026,35,12,0.3429,0.5217,27,9,0.3333,0.4737,0.5464,0.4109,balanced,autocontrast,True,False
+27b_full_recheck,27b,recheck,500,359.5,0.8899,0.8375,0.9026,34,10,0.2941,0.4348,27,8,0.2963,0.4211,0.4906,0.4031,balanced,"unsharp,autocontrast",True,True
+27b_panel,27b,panel,90,180.8,0.9151,0.9048,0.9026,9,4,0.4444,0.1739,4,3,0.75,0.1579,0.8,0.062,balanced,panel,False,False
+27b_recheck,27b,recheck,135,194.2,0.911,0.9134,0.9067,9,7,0.7778,0.3043,5,5,1.0,0.2632,0.7692,0.0775,balanced,"autocontrast,unsharp,unsharp",,True
+27b_unsharp,27b,unsharp,90,175.2,0.911,0.9112,0.9067,8,6,0.75,0.2609,6,6,1.0,0.3158,0.75,0.0698,balanced,unsharp,,False
+35b_base,35b,base,138,321.3,0.9045,0.9161,0.9067,2,1,0.5,0.0435,1,0,0.0,0.0,0.5833,0.0543,balanced,autocontrast,,False
+35b_deep,35b,deep,140,290.0,0.9045,0.9159,0.9067,2,1,0.5,0.0435,1,0,0.0,0.0,0.6667,0.062,balanced,"unsharp,autocontrast,gamma,unsharp",,True
+35b_edge,35b,edge,80,241.4,0.9043,0.9138,0.9067,2,1,0.5,0.0435,1,0,0.0,0.0,0.6364,0.0543,balanced,edge,False,False
+35b_full_crop,35b,crop,493,582.2,0.9073,0.8808,0.8458,39,5,0.1282,0.2174,32,3,0.0938,0.1579,0.2967,0.4806,balanced,autocontrast,True,False
+35b_full_recheck,35b,recheck,500,690.2,0.9173,0.8568,0.8479,24,3,0.125,0.1304,21,2,0.0952,0.1053,0.3046,0.3566,balanced,"unsharp,autocontrast",True,True
+35b_panel,35b,panel,80,314.0,0.9043,0.9182,0.9067,3,1,0.3333,0.0435,2,0,0.0,0.0,0.8182,0.0698,balanced,panel,False,False
+35b_recheck,35b,recheck,135,296.8,0.9045,0.9093,0.9067,1,1,1.0,0.0435,0,0,,0.0,0.7778,0.0543,balanced,"autocontrast,unsharp,unsharp",,True
+35b_unsharp,35b,unsharp,80,244.4,0.9045,0.9114,0.9067,1,1,1.0,0.0435,0,0,,0.0,0.8,0.062,balanced,unsharp,,False

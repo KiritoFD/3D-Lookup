@@ -267,8 +267,8 @@ def main():
               f"damaged={sum(c['status'] != 'intact' for c in chars)} ({time.time()-t:.1f}s)", flush=True)
 
         for idx, c in enumerate(chars):
-            before = [chars[j]["char"] for j in range(idx - 1, -1, -1) if chars[j]["char"]][:3][::-1]
-            after = [chars[j]["char"] for j in range(idx + 1, len(chars)) if chars[j]["char"]][:3]
+            before = [chars[j]["char"] for j in range(idx - 1, -1, -1) if chars[j]["char"]][:5][::-1]
+            after = [chars[j]["char"] for j in range(idx + 1, len(chars)) if chars[j]["char"]][:5]
             ocr_neighbors[tuple(c["bbox"])] = (before, after)
 
         # Tile-scale status is unreliable (most tiles report 0 damaged); the
@@ -354,28 +354,78 @@ def main():
         retriever = JointRetriever(Path(args.chunks))
         print("[agent2] retriever indexed", flush=True)
     if retriever is not None:
+        from benchmarks.text_recovery.corpus_builder import to_simplified
+
+        by_chunk = {d["chunk_id"]: d for d in retriever.docs}
+
+        def fuzzy_anchor_answer(before, after):
+            """BM25 over flank text, then read the char after the anchor span.
+
+            Tolerates neighbour OCR errors that kill exact multi-gap matching:
+            take top hits for the concatenated flanks, locate the longest
+            suffix of `before` in each hit's norm_text, and read the next
+            char (checked against the `after` prefix). Unique iff all
+            verifying hits agree on one character.
+            """
+            query_text = "".join(before[-5:]) + "".join(after[:5])
+            hits = retriever.search_text(query_text, top_k=5)
+            answers = {}
+            for h in hits:
+                doc = by_chunk.get(h["chunk_id"])
+                if doc is None:
+                    continue
+                txt = doc.get("norm_text") or ""
+                for alen in (5, 4, 3, 2):
+                    anchor = to_simplified("".join(before[-alen:])) if len(before) >= alen else ""
+                    if not anchor or anchor not in txt:
+                        continue
+                    i = txt.index(anchor) + len(anchor)
+                    if i >= len(txt):
+                        continue
+                    nxt = txt[i:i + 1 + min(2, len(after))]
+                    want = to_simplified("".join(after[:2])) if after else ""
+                    if want and not nxt[1:].startswith(want[:len(nxt) - 1]):
+                        continue
+                    answers[nxt[0]] = answers.get(nxt[0], 0) + 1
+                    break
+            if len(answers) == 1:
+                return next(iter(answers))
+            return None
+
         for s in deduped:
             before, after = ocr_neighbors.get(tuple(s["bbox"]), ([], []))
             s["prev_char"] = before[-1] if before else None
             s["next_char"] = after[0] if after else None
             s["retrieval_status"] = None
-            if before and after:
-                # Wider flanks: single-char neighbours from agent OCR are often
-                # wrong; up to 3 chars each side makes exact matching selective.
-                query = "".join(before) + "□" + "".join(after)
+            if not (before and after):
+                continue
+            ans = None
+            source_ids = []
+            # Exact multi-gap at decreasing widths (long flanks are selective
+            # but brittle to neighbour OCR errors; short flanks are robust
+            # but ambiguous), then the fuzzy anchor fallback.
+            for w in (5, 3, 2):
+                query = "".join(before[-w:]) + "□" + "".join(after[:w])
                 s["retrieval_query"] = query
                 ret = retriever.search_with_status(query, top_k=5, target_gap_index=0)
                 s["retrieval_status"] = ret.get("status")
                 if ret.get("status") == "unique" and ret.get("unique_answer"):
                     ans = ret["unique_answer"][:1]
-                    if ans != s["recovered_character"]:
-                        s["vlm_recovered"] = s["recovered_character"]
-                    s["recovered_character"] = ans
-                    s["confidence"] = max(s["confidence"], 0.85)
-                    s["evidence_type"] = "retrieval_unique"
-                    s["source_ids"] = ret.get("source_ids", [])
-                else:
-                    s["candidate_characters"] = sorted({h["matched_fill"] for h in ret.get("hits", []) if h.get("matched_fill")})[:5]
+                    source_ids = ret.get("source_ids", [])
+                    break
+                s["candidate_characters"] = sorted({h["matched_fill"] for h in ret.get("hits", []) if h.get("matched_fill")})[:5]
+            if ans is None:
+                fuzzy = fuzzy_anchor_answer(before, after)
+                if fuzzy:
+                    ans = fuzzy[:1]
+                    s["retrieval_status"] = "fuzzy_unique"
+            if ans:
+                if ans != s["recovered_character"]:
+                    s["vlm_recovered"] = s["recovered_character"]
+                s["recovered_character"] = ans
+                s["confidence"] = max(s["confidence"], 0.85)
+                s["evidence_type"] = "retrieval_unique"
+                s["source_ids"] = source_ids
 
     # Three-state disposition. Over-reporting damage is harmless PROVIDED the
     # harness can say "no character here": only slots cleared to submit may
@@ -385,9 +435,10 @@ def main():
     # conf>=0.8 with turn-1/tile OCR agreement on the same character.
     for s in deduped:
         rec = s.get("recovered_character")
+        # Submit gate is retrieval-unique ONLY: offline rescoring showed
+        # crop-judge confidence and turn1 agreement are not correctness
+        # evidence on real rubbings (v2c agree-submit was 1/41 correct).
         if s.get("evidence_type") == "retrieval_unique" and rec:
-            s["disposition"] = "submit"
-        elif rec and s.get("confidence", 0) >= 0.8 and s.get("turn1_char") == rec:
             s["disposition"] = "submit"
         elif s.get("damage_type") == "erased" and not s.get("observed_character"):
             s["disposition"] = "blank"

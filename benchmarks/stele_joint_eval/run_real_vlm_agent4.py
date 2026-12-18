@@ -277,16 +277,51 @@ def main():
     for c, j in zip(sequence, judged):
         c["judge"] = j
         c["char_tile"] = c["char"]
-        # Confident crop readings correct the sequence (loop input).
+
+    # Box permutation BEFORE relabeling: tile OCR boxes can lag the char
+    # list by one cell (box i contains glyph i+1), which put retrieval
+    # answers on neighbouring glyphs. The crop judge read the glyph inside
+    # each ORIGINAL box, so reassign each position the box whose judged
+    # glyph equals its tile char. Only then relabel remaining misreads.
+    glyph_src = {}
+    for idx, c in enumerate(sequence):
+        g = c["judge"]["observed"] or c["judge"]["recovered"]
+        if g and c["judge"]["conf"] >= 0.6:
+            glyph_src.setdefault(g, []).append(idx)
+    orig_boxes = [list(c["bbox"]) for c in sequence]
+    new_boxes = [list(b) for b in orig_boxes]
+    claimed = set()
+    permuted = set()
+    for i, c in enumerate(sequence):
+        if not c["char"]:
+            continue
+        g = c["judge"]["observed"] or c["judge"]["recovered"]
+        if g == c["char"] or c["judge"]["conf"] < 0.6:
+            continue
+        for s in glyph_src.get(c["char"], []):
+            if abs(s - i) <= 3 and s not in claimed:
+                new_boxes[i] = orig_boxes[s]
+                claimed.add(s)
+                permuted.add(i)
+                break
+    for i, c in enumerate(sequence):
+        c["bbox"] = new_boxes[i]
+
+    n_relabel = 0
+    for i, c in enumerate(sequence):
+        if i in permuted:
+            continue
+        j = c["judge"]
         new_char = None
         if j["status"] == "intact" and j["conf"] >= 0.7 and j["recovered"] and j["recovered"] != c["char"]:
             new_char = j["recovered"]
         elif j["conf"] >= 0.7 and j["observed"] and j["observed"] != c["char"] and j["status"] != "erased":
             new_char = j["observed"]
         if new_char:
-            corrections.append({"idx": sequence.index(c), "from": c["char"], "to": new_char, "source": "crop_judge"})
+            corrections.append({"idx": i, "from": c["char"], "to": new_char, "source": "crop_judge"})
             c["char"] = new_char
-    print(f"[agent4] crop confirm done; sequence corrections from crop judge: {len(corrections)}, calls={STATS['calls']}", flush=True)
+            n_relabel += 1
+    print(f"[agent4] crop confirm done; box permutations={len(permuted)} relabels={n_relabel}, calls={STATS['calls']}", flush=True)
 
     # ---- Phase 3: retrieval <-> OCR correction loop -------------------------
     retriever = None

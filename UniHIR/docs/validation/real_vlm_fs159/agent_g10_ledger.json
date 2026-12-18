@@ -1,0 +1,5974 @@
+{
+  "slots": [
+    {
+      "bbox": [
+        1735,
+        467,
+        1804,
+        506
+      ],
+      "seq_idx": 7,
+      "damage_type": "partial",
+      "observed_character": "工",
+      "judge_recovered": "工",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "工"
+      ],
+      "disposition": "hold",
+      "guessed_character": "工",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 0
+    },
+    {
+      "bbox": [
+        1735,
+        506,
+        1804,
+        545
+      ],
+      "seq_idx": 8,
+      "damage_type": "partial",
+      "observed_character": "土",
+      "judge_recovered": "土",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "土"
+      ],
+      "disposition": "hold",
+      "guessed_character": "土",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 1
+    },
+    {
+      "bbox": [
+        1735,
+        545,
+        1804,
+        584
+      ],
+      "seq_idx": 9,
+      "damage_type": "partial",
+      "observed_character": "立",
+      "judge_recovered": "立",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "立"
+      ],
+      "disposition": "hold",
+      "guessed_character": "立",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 2
+    },
+    {
+      "bbox": [
+        1735,
+        584,
+        1804,
+        623
+      ],
+      "seq_idx": 10,
+      "damage_type": "partial",
+      "observed_character": "一",
+      "judge_recovered": "一",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "一"
+      ],
+      "disposition": "hold",
+      "guessed_character": "一",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 3
+    },
+    {
+      "bbox": [
+        1735,
+        623,
+        1804,
+        662
+      ],
+      "seq_idx": 11,
+      "damage_type": "partial",
+      "observed_character": "舞",
+      "judge_recovered": "舞",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "舞"
+      ],
+      "disposition": "hold",
+      "guessed_character": "舞",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 4
+    },
+    {
+      "bbox": [
+        1735,
+        662,
+        1804,
+        701
+      ],
+      "seq_idx": 12,
+      "damage_type": "partial",
+      "observed_character": "昭",
+      "judge_recovered": "昭",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "昭"
+      ],
+      "disposition": "hold",
+      "guessed_character": "昭",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 5
+    },
+    {
+      "bbox": [
+        1668,
+        584,
+        1735,
+        623
+      ],
+      "seq_idx": 26,
+      "damage_type": "partial",
+      "observed_character": "其",
+      "judge_recovered": "其",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "其"
+      ],
+      "disposition": "hold",
+      "guessed_character": "其",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 6
+    },
+    {
+      "bbox": [
+        1668,
+        662,
+        1735,
+        701
+      ],
+      "seq_idx": 29,
+      "damage_type": "partial",
+      "observed_character": "為",
+      "judge_recovered": "為",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "為"
+      ],
+      "disposition": "hold",
+      "guessed_character": "為",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 7
+    },
+    {
+      "bbox": [
+        1623,
+        680,
+        1670,
+        729
+      ],
+      "seq_idx": 52,
+      "damage_type": "partial",
+      "observed_character": "具",
+      "judge_recovered": "具",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "具"
+      ],
+      "disposition": "hold",
+      "guessed_character": "具",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 8
+    },
+    {
+      "bbox": [
+        1600,
+        662,
+        1668,
+        701
+      ],
+      "seq_idx": 51,
+      "damage_type": "partial",
+      "observed_character": "具",
+      "judge_recovered": "具",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "具"
+      ],
+      "disposition": "hold",
+      "guessed_character": "具",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 9
+    },
+    {
+      "bbox": [
+        1600,
+        701,
+        1668,
+        740
+      ],
+      "seq_idx": 54,
+      "damage_type": "partial",
+      "observed_character": "畏",
+      "judge_recovered": "畏",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "畏"
+      ],
+      "disposition": "hold",
+      "guessed_character": "畏",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 10
+    },
+    {
+      "bbox": [
+        1572,
+        736,
+        1619,
+        785
+      ],
+      "seq_idx": 72,
+      "damage_type": "partial",
+      "observed_character": "三",
+      "judge_recovered": "三",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "三"
+      ],
+      "disposition": "hold",
+      "guessed_character": "三",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 11
+    },
+    {
+      "bbox": [
+        1572,
+        835,
+        1619,
+        884
+      ],
+      "seq_idx": 76,
+      "damage_type": "partial",
+      "observed_character": "解",
+      "judge_recovered": "解",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "解"
+      ],
+      "disposition": "hold",
+      "guessed_character": "解",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 12
+    },
+    {
+      "bbox": [
+        1533,
+        467,
+        1600,
+        506
+      ],
+      "seq_idx": 61,
+      "damage_type": "partial",
+      "observed_character": "法",
+      "judge_recovered": "法",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": "身",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "身"
+      ],
+      "disposition": "hold",
+      "guessed_character": "身",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 13
+    },
+    {
+      "bbox": [
+        1533,
+        623,
+        1600,
+        662
+      ],
+      "seq_idx": 64,
+      "damage_type": "partial",
+      "observed_character": "十",
+      "judge_recovered": "十",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "十"
+      ],
+      "disposition": "hold",
+      "guessed_character": "十",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 14
+    },
+    {
+      "bbox": [
+        1533,
+        662,
+        1600,
+        701
+      ],
+      "seq_idx": 67,
+      "damage_type": "partial",
+      "observed_character": "無",
+      "judge_recovered": "無",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "無"
+      ],
+      "disposition": "hold",
+      "guessed_character": "無",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 15
+    },
+    {
+      "bbox": [
+        1533,
+        701,
+        1600,
+        740
+      ],
+      "seq_idx": 71,
+      "damage_type": "partial",
+      "observed_character": "畏",
+      "judge_recovered": "畏",
+      "judge_conf": 0.98,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "畏"
+      ],
+      "disposition": "hold",
+      "guessed_character": "畏",
+      "recovered_character": null,
+      "confidence": 0.98,
+      "slot_id": 16
+    },
+    {
+      "bbox": [
+        1521,
+        884,
+        1568,
+        934
+      ],
+      "seq_idx": 77,
+      "damage_type": "partial",
+      "observed_character": "境",
+      "judge_recovered": "境",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "境"
+      ],
+      "disposition": "hold",
+      "guessed_character": "境",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 17
+    },
+    {
+      "bbox": [
+        1498,
+        61,
+        1572,
+        106
+      ],
+      "seq_idx": 80,
+      "damage_type": "partial",
+      "observed_character": "諸",
+      "judge_recovered": "諸",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "諸"
+      ],
+      "disposition": "hold",
+      "guessed_character": "諸",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 18
+    },
+    {
+      "bbox": [
+        1465,
+        623,
+        1533,
+        662
+      ],
+      "seq_idx": 94,
+      "damage_type": "partial",
+      "observed_character": "當",
+      "judge_recovered": "當",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": "学",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "学"
+      ],
+      "disposition": "hold",
+      "guessed_character": "学",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 19
+    },
+    {
+      "bbox": [
+        1465,
+        662,
+        1533,
+        701
+      ],
+      "seq_idx": 95,
+      "damage_type": "partial",
+      "observed_character": "所",
+      "judge_recovered": "所",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": "境",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "境"
+      ],
+      "disposition": "hold",
+      "guessed_character": "境",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 20
+    },
+    {
+      "bbox": [
+        1465,
+        701,
+        1533,
+        740
+      ],
+      "seq_idx": 97,
+      "damage_type": "partial",
+      "observed_character": "所",
+      "judge_recovered": "所",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": "但",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "但"
+      ],
+      "disposition": "hold",
+      "guessed_character": "但",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 21
+    },
+    {
+      "bbox": [
+        1397,
+        623,
+        1465,
+        662
+      ],
+      "seq_idx": 112,
+      "damage_type": "partial",
+      "observed_character": "當",
+      "judge_recovered": "當",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "當"
+      ],
+      "disposition": "hold",
+      "guessed_character": "當",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 22
+    },
+    {
+      "bbox": [
+        1397,
+        662,
+        1465,
+        701
+      ],
+      "seq_idx": 113,
+      "damage_type": "partial",
+      "observed_character": "智",
+      "judge_recovered": "智",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "智"
+      ],
+      "disposition": "hold",
+      "guessed_character": "智",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 23
+    },
+    {
+      "bbox": [
+        1397,
+        701,
+        1465,
+        740
+      ],
+      "seq_idx": 116,
+      "damage_type": "partial",
+      "observed_character": "復",
+      "judge_recovered": "復",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "復"
+      ],
+      "disposition": "hold",
+      "guessed_character": "復",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 24
+    },
+    {
+      "bbox": [
+        1330,
+        623,
+        1397,
+        662
+      ],
+      "seq_idx": 135,
+      "damage_type": "partial",
+      "observed_character": "好",
+      "judge_recovered": "好",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "好"
+      ],
+      "disposition": "hold",
+      "guessed_character": "好",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 25
+    },
+    {
+      "bbox": [
+        1330,
+        662,
+        1397,
+        701
+      ],
+      "seq_idx": 136,
+      "damage_type": "partial",
+      "observed_character": "十",
+      "judge_recovered": "十",
+      "judge_conf": 0.99,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "十"
+      ],
+      "disposition": "hold",
+      "guessed_character": "十",
+      "recovered_character": null,
+      "confidence": 0.99,
+      "slot_id": 26
+    },
+    {
+      "bbox": [
+        1330,
+        701,
+        1397,
+        740
+      ],
+      "seq_idx": 139,
+      "damage_type": "partial",
+      "observed_character": "力",
+      "judge_recovered": "力",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "力"
+      ],
+      "disposition": "hold",
+      "guessed_character": "力",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 27
+    },
+    {
+      "bbox": [
+        1298,
+        683,
+        1379,
+        732
+      ],
+      "seq_idx": 160,
+      "damage_type": "partial",
+      "observed_character": "十",
+      "judge_recovered": "十",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "十"
+      ],
+      "disposition": "hold",
+      "guessed_character": "十",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 28
+    },
+    {
+      "bbox": [
+        1262,
+        662,
+        1330,
+        701
+      ],
+      "seq_idx": 159,
+      "damage_type": "partial",
+      "observed_character": "是",
+      "judge_recovered": "是",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "是"
+      ],
+      "disposition": "hold",
+      "guessed_character": "是",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 29
+    },
+    {
+      "bbox": [
+        1250,
+        680,
+        1280,
+        701
+      ],
+      "seq_idx": 504,
+      "damage_type": "partial",
+      "observed_character": "入",
+      "judge_recovered": "入",
+      "judge_conf": 0.75,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "入"
+      ],
+      "disposition": "hold",
+      "guessed_character": "入",
+      "recovered_character": null,
+      "confidence": 0.75,
+      "slot_id": 30
+    },
+    {
+      "bbox": [
+        1160,
+        106,
+        1200,
+        151
+      ],
+      "seq_idx": 196,
+      "damage_type": "partial",
+      "observed_character": "不",
+      "judge_recovered": "不",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "不"
+      ],
+      "disposition": "hold",
+      "guessed_character": "不",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 31
+    },
+    {
+      "bbox": [
+        1160,
+        241,
+        1200,
+        287
+      ],
+      "seq_idx": 201,
+      "damage_type": "partial",
+      "observed_character": "非",
+      "judge_recovered": "非",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "非"
+      ],
+      "disposition": "hold",
+      "guessed_character": "非",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 32
+    },
+    {
+      "bbox": [
+        1067,
+        506,
+        1137,
+        545
+      ],
+      "seq_idx": 220,
+      "damage_type": "partial",
+      "observed_character": "空",
+      "judge_recovered": "空",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "空"
+      ],
+      "disposition": "hold",
+      "guessed_character": "空",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 33
+    },
+    {
+      "bbox": [
+        1067,
+        584,
+        1137,
+        623
+      ],
+      "seq_idx": 222,
+      "damage_type": "partial",
+      "observed_character": "擊",
+      "judge_recovered": "擊",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "擊"
+      ],
+      "disposition": "hold",
+      "guessed_character": "擊",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 34
+    },
+    {
+      "bbox": [
+        1067,
+        623,
+        1137,
+        662
+      ],
+      "seq_idx": 223,
+      "damage_type": "partial",
+      "observed_character": "系",
+      "judge_recovered": "系",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "系"
+      ],
+      "disposition": "hold",
+      "guessed_character": "系",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 35
+    },
+    {
+      "bbox": [
+        1028,
+        785,
+        1098,
+        838
+      ],
+      "seq_idx": 245,
+      "damage_type": "partial",
+      "observed_character": "壹",
+      "judge_recovered": "壹",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "壹"
+      ],
+      "disposition": "hold",
+      "guessed_character": "壹",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 36
+    },
+    {
+      "bbox": [
+        997,
+        545,
+        1067,
+        584
+      ],
+      "seq_idx": 241,
+      "damage_type": "partial",
+      "observed_character": "中",
+      "judge_recovered": "中",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "中"
+      ],
+      "disposition": "hold",
+      "guessed_character": "中",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 37
+    },
+    {
+      "bbox": [
+        958,
+        680,
+        1028,
+        732
+      ],
+      "seq_idx": 260,
+      "damage_type": "partial",
+      "observed_character": "加",
+      "judge_recovered": "加",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "加"
+      ],
+      "disposition": "hold",
+      "guessed_character": "加",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 38
+    },
+    {
+      "bbox": [
+        927,
+        467,
+        997,
+        506
+      ],
+      "seq_idx": 257,
+      "damage_type": "partial",
+      "observed_character": "享",
+      "judge_recovered": "享",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "享"
+      ],
+      "disposition": "hold",
+      "guessed_character": "享",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 39
+    },
+    {
+      "bbox": [
+        888,
+        891,
+        958,
+        944
+      ],
+      "seq_idx": 284,
+      "damage_type": "partial",
+      "observed_character": "經",
+      "judge_recovered": "經",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "經"
+      ],
+      "disposition": "hold",
+      "guessed_character": "經",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 40
+    },
+    {
+      "bbox": [
+        888,
+        944,
+        958,
+        997
+      ],
+      "seq_idx": 285,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [],
+      "disposition": "blank",
+      "guessed_character": null,
+      "recovered_character": null,
+      "confidence": 0.1,
+      "slot_id": 41
+    },
+    {
+      "bbox": [
+        857,
+        467,
+        927,
+        506
+      ],
+      "seq_idx": 276,
+      "damage_type": "partial",
+      "observed_character": "中",
+      "judge_recovered": "中",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "中"
+      ],
+      "disposition": "hold",
+      "guessed_character": "中",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 42
+    },
+    {
+      "bbox": [
+        818,
+        891,
+        888,
+        944
+      ],
+      "seq_idx": 297,
+      "damage_type": "partial",
+      "observed_character": "傅",
+      "judge_recovered": "傅",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": "佛",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "佛"
+      ],
+      "disposition": "hold",
+      "guessed_character": "佛",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 43
+    },
+    {
+      "bbox": [
+        787,
+        506,
+        857,
+        545
+      ],
+      "seq_idx": 290,
+      "damage_type": "partial",
+      "observed_character": "身",
+      "judge_recovered": "身",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "身"
+      ],
+      "disposition": "hold",
+      "guessed_character": "身",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 44
+    },
+    {
+      "bbox": [
+        748,
+        891,
+        818,
+        944
+      ],
+      "seq_idx": 312,
+      "damage_type": "partial",
+      "observed_character": "未",
+      "judge_recovered": "未",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "未"
+      ],
+      "disposition": "hold",
+      "guessed_character": "未",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 45
+    },
+    {
+      "bbox": [
+        717,
+        350,
+        787,
+        389
+      ],
+      "seq_idx": 310,
+      "damage_type": "partial",
+      "observed_character": "吾",
+      "judge_recovered": "吾",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "吾"
+      ],
+      "disposition": "hold",
+      "guessed_character": "吾",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 46
+    },
+    {
+      "bbox": [
+        717,
+        467,
+        787,
+        506
+      ],
+      "seq_idx": 313,
+      "damage_type": "partial",
+      "observed_character": "来",
+      "judge_recovered": "来",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "来"
+      ],
+      "disposition": "hold",
+      "guessed_character": "来",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 47
+    },
+    {
+      "bbox": [
+        717,
+        506,
+        787,
+        545
+      ],
+      "seq_idx": 314,
+      "damage_type": "partial",
+      "observed_character": "不",
+      "judge_recovered": "不",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "不"
+      ],
+      "disposition": "hold",
+      "guessed_character": "不",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 48
+    },
+    {
+      "bbox": [
+        647,
+        467,
+        717,
+        506
+      ],
+      "seq_idx": 327,
+      "damage_type": "partial",
+      "observed_character": "集",
+      "judge_recovered": "集",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "集"
+      ],
+      "disposition": "hold",
+      "guessed_character": "集",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 49
+    },
+    {
+      "bbox": [
+        647,
+        506,
+        717,
+        545
+      ],
+      "seq_idx": 328,
+      "damage_type": "partial",
+      "observed_character": "康",
+      "judge_recovered": "康",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "康"
+      ],
+      "disposition": "hold",
+      "guessed_character": "康",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 50
+    },
+    {
+      "bbox": [
+        647,
+        584,
+        717,
+        623
+      ],
+      "seq_idx": 330,
+      "damage_type": "partial",
+      "observed_character": "悲",
+      "judge_recovered": "悲",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "悲"
+      ],
+      "disposition": "hold",
+      "guessed_character": "悲",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 51
+    },
+    {
+      "bbox": [
+        599,
+        467,
+        669,
+        506
+      ],
+      "seq_idx": 351,
+      "damage_type": "partial",
+      "observed_character": "此",
+      "judge_recovered": "此",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "此"
+      ],
+      "disposition": "hold",
+      "guessed_character": "此",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 52
+    },
+    {
+      "bbox": [
+        599,
+        545,
+        669,
+        584
+      ],
+      "seq_idx": 352,
+      "damage_type": "partial",
+      "observed_character": "携",
+      "judge_recovered": "携",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "携"
+      ],
+      "disposition": "hold",
+      "guessed_character": "携",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 53
+    },
+    {
+      "bbox": [
+        580,
+        51,
+        660,
+        102
+      ],
+      "seq_idx": 337,
+      "damage_type": "partial",
+      "observed_character": "依",
+      "judge_recovered": "依",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "依"
+      ],
+      "disposition": "hold",
+      "guessed_character": "依",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 54
+    },
+    {
+      "bbox": [
+        580,
+        102,
+        660,
+        153
+      ],
+      "seq_idx": 339,
+      "damage_type": "partial",
+      "observed_character": "名",
+      "judge_recovered": "名",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "名"
+      ],
+      "disposition": "hold",
+      "guessed_character": "名",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 55
+    },
+    {
+      "bbox": [
+        580,
+        891,
+        608,
+        944
+      ],
+      "seq_idx": 383,
+      "damage_type": "partial",
+      "observed_character": "妙",
+      "judge_recovered": "妙",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "妙"
+      ],
+      "disposition": "hold",
+      "guessed_character": "妙",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 56
+    },
+    {
+      "bbox": [
+        549,
+        41,
+        619,
+        102
+      ],
+      "seq_idx": 361,
+      "damage_type": "partial",
+      "observed_character": "妆",
+      "judge_recovered": "妆",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": "汝",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "汝"
+      ],
+      "disposition": "hold",
+      "guessed_character": "汝",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 57
+    },
+    {
+      "bbox": [
+        549,
+        102,
+        619,
+        164
+      ],
+      "seq_idx": 362,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "说",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "说"
+      ],
+      "disposition": "submit",
+      "recovered_character": "说",
+      "evidence_type": "retrieval_align+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 58
+    },
+    {
+      "bbox": [
+        549,
+        164,
+        619,
+        225
+      ],
+      "seq_idx": 363,
+      "damage_type": "partial",
+      "observed_character": "者",
+      "judge_recovered": "者",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": "者",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "者"
+      ],
+      "disposition": "submit",
+      "recovered_character": "者",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 59
+    },
+    {
+      "bbox": [
+        529,
+        506,
+        599,
+        545
+      ],
+      "seq_idx": 370,
+      "damage_type": "partial",
+      "observed_character": "品",
+      "judge_recovered": "品",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": "义",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "义"
+      ],
+      "disposition": "hold",
+      "guessed_character": "义",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 60
+    },
+    {
+      "bbox": [
+        529,
+        623,
+        599,
+        662
+      ],
+      "seq_idx": 373,
+      "damage_type": "partial",
+      "observed_character": "且",
+      "judge_recovered": "且",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": "足",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "足"
+      ],
+      "disposition": "hold",
+      "guessed_character": "足",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 61
+    },
+    {
+      "bbox": [
+        479,
+        41,
+        549,
+        102
+      ],
+      "seq_idx": 384,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.5,
+      "judge_status": "erased",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [],
+      "disposition": "blank",
+      "guessed_character": null,
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 62
+    },
+    {
+      "bbox": [
+        479,
+        102,
+        549,
+        164
+      ],
+      "seq_idx": 385,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [],
+      "disposition": "blank",
+      "guessed_character": null,
+      "recovered_character": null,
+      "confidence": 0.1,
+      "slot_id": 63
+    },
+    {
+      "bbox": [
+        479,
+        164,
+        549,
+        225
+      ],
+      "seq_idx": 386,
+      "damage_type": "partial",
+      "observed_character": "不",
+      "judge_recovered": "不",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "不"
+      ],
+      "disposition": "hold",
+      "guessed_character": "不",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 64
+    },
+    {
+      "bbox": [
+        409,
+        41,
+        479,
+        102
+      ],
+      "seq_idx": 402,
+      "damage_type": "partial",
+      "observed_character": "佛",
+      "judge_recovered": "佛",
+      "judge_conf": 0.95,
+      "judge_status": "intact",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "佛"
+      ],
+      "disposition": "hold",
+      "guessed_character": "佛",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 65
+    },
+    {
+      "bbox": [
+        409,
+        102,
+        479,
+        164
+      ],
+      "seq_idx": 403,
+      "damage_type": "partial",
+      "observed_character": "王",
+      "judge_recovered": "王",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "王"
+      ],
+      "disposition": "hold",
+      "guessed_character": "王",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 66
+    },
+    {
+      "bbox": [
+        409,
+        164,
+        479,
+        225
+      ],
+      "seq_idx": 404,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [],
+      "disposition": "blank",
+      "guessed_character": null,
+      "recovered_character": null,
+      "confidence": 0.1,
+      "slot_id": 67
+    },
+    {
+      "bbox": [
+        409,
+        225,
+        479,
+        287
+      ],
+      "seq_idx": 405,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [],
+      "disposition": "blank",
+      "guessed_character": null,
+      "recovered_character": null,
+      "confidence": 0.1,
+      "slot_id": 68
+    },
+    {
+      "bbox": [
+        409,
+        287,
+        479,
+        348
+      ],
+      "seq_idx": 406,
+      "damage_type": "partial",
+      "observed_character": "子",
+      "judge_recovered": "子",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "子"
+      ],
+      "disposition": "hold",
+      "guessed_character": "子",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 69
+    },
+    {
+      "bbox": [
+        389,
+        350,
+        459,
+        389
+      ],
+      "seq_idx": 407,
+      "damage_type": "partial",
+      "observed_character": "寸",
+      "judge_recovered": "寸",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "寸"
+      ],
+      "disposition": "hold",
+      "guessed_character": "寸",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 70
+    },
+    {
+      "bbox": [
+        389,
+        467,
+        459,
+        506
+      ],
+      "seq_idx": 410,
+      "damage_type": "partial",
+      "observed_character": "在",
+      "judge_recovered": "在",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "在"
+      ],
+      "disposition": "hold",
+      "guessed_character": "在",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 71
+    },
+    {
+      "bbox": [
+        389,
+        506,
+        459,
+        545
+      ],
+      "seq_idx": 411,
+      "damage_type": "partial",
+      "observed_character": "在",
+      "judge_recovered": "在",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "在"
+      ],
+      "disposition": "hold",
+      "guessed_character": "在",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 72
+    },
+    {
+      "bbox": [
+        389,
+        623,
+        459,
+        662
+      ],
+      "seq_idx": 414,
+      "damage_type": "partial",
+      "observed_character": "此",
+      "judge_recovered": "此",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "此"
+      ],
+      "disposition": "hold",
+      "guessed_character": "此",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 73
+    },
+    {
+      "bbox": [
+        360,
+        680,
+        437,
+        729
+      ],
+      "seq_idx": 427,
+      "damage_type": "partial",
+      "observed_character": "师",
+      "judge_recovered": "师",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "师"
+      ],
+      "disposition": "hold",
+      "guessed_character": "师",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 74
+    },
+    {
+      "bbox": [
+        360,
+        828,
+        437,
+        877
+      ],
+      "seq_idx": 431,
+      "damage_type": "partial",
+      "observed_character": "生",
+      "judge_recovered": "生",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "生"
+      ],
+      "disposition": "hold",
+      "guessed_character": "生",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 75
+    },
+    {
+      "bbox": [
+        360,
+        877,
+        437,
+        927
+      ],
+      "seq_idx": 432,
+      "damage_type": "partial",
+      "observed_character": "生",
+      "judge_recovered": "生",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "生"
+      ],
+      "disposition": "hold",
+      "guessed_character": "生",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 76
+    },
+    {
+      "bbox": [
+        339,
+        41,
+        409,
+        102
+      ],
+      "seq_idx": 415,
+      "damage_type": "partial",
+      "observed_character": "佛",
+      "judge_recovered": "佛",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "佛"
+      ],
+      "disposition": "hold",
+      "guessed_character": "佛",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 77
+    },
+    {
+      "bbox": [
+        339,
+        102,
+        409,
+        164
+      ],
+      "seq_idx": 416,
+      "damage_type": "partial",
+      "observed_character": "去",
+      "judge_recovered": "去",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "去"
+      ],
+      "disposition": "hold",
+      "guessed_character": "去",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 78
+    },
+    {
+      "bbox": [
+        339,
+        164,
+        409,
+        225
+      ],
+      "seq_idx": 417,
+      "damage_type": "partial",
+      "observed_character": "无",
+      "judge_recovered": "无",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "无"
+      ],
+      "disposition": "hold",
+      "guessed_character": "无",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 79
+    },
+    {
+      "bbox": [
+        339,
+        287,
+        409,
+        348
+      ],
+      "seq_idx": 419,
+      "damage_type": "partial",
+      "observed_character": "等",
+      "judge_recovered": "等",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "等"
+      ],
+      "disposition": "hold",
+      "guessed_character": "等",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 80
+    },
+    {
+      "bbox": [
+        319,
+        389,
+        389,
+        428
+      ],
+      "seq_idx": 421,
+      "damage_type": "partial",
+      "observed_character": "一",
+      "judge_recovered": "一",
+      "judge_conf": 0.7,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "一"
+      ],
+      "disposition": "hold",
+      "guessed_character": "一",
+      "recovered_character": null,
+      "confidence": 0.7,
+      "slot_id": 81
+    },
+    {
+      "bbox": [
+        319,
+        506,
+        389,
+        545
+      ],
+      "seq_idx": 424,
+      "damage_type": "partial",
+      "observed_character": "去",
+      "judge_recovered": "去",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "去"
+      ],
+      "disposition": "hold",
+      "guessed_character": "去",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 82
+    },
+    {
+      "bbox": [
+        276,
+        778,
+        353,
+        828
+      ],
+      "seq_idx": 447,
+      "damage_type": "partial",
+      "observed_character": "及",
+      "judge_recovered": "及",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "及"
+      ],
+      "disposition": "hold",
+      "guessed_character": "及",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 83
+    },
+    {
+      "bbox": [
+        276,
+        828,
+        353,
+        877
+      ],
+      "seq_idx": 448,
+      "damage_type": "partial",
+      "observed_character": "请",
+      "judge_recovered": "请",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "请"
+      ],
+      "disposition": "hold",
+      "guessed_character": "请",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 84
+    },
+    {
+      "bbox": [
+        276,
+        877,
+        353,
+        927
+      ],
+      "seq_idx": 449,
+      "damage_type": "partial",
+      "observed_character": "告",
+      "judge_recovered": "告",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "告"
+      ],
+      "disposition": "hold",
+      "guessed_character": "告",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 85
+    },
+    {
+      "bbox": [
+        269,
+        102,
+        339,
+        164
+      ],
+      "seq_idx": 434,
+      "damage_type": "partial",
+      "observed_character": "量",
+      "judge_recovered": "量",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "量"
+      ],
+      "disposition": "hold",
+      "guessed_character": "量",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 86
+    },
+    {
+      "bbox": [
+        269,
+        164,
+        339,
+        225
+      ],
+      "seq_idx": 435,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [],
+      "disposition": "blank",
+      "guessed_character": null,
+      "recovered_character": null,
+      "confidence": 0.1,
+      "slot_id": 87
+    },
+    {
+      "bbox": [
+        249,
+        584,
+        319,
+        623
+      ],
+      "seq_idx": 444,
+      "damage_type": "partial",
+      "observed_character": "王",
+      "judge_recovered": "王",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "王"
+      ],
+      "disposition": "hold",
+      "guessed_character": "王",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 88
+    },
+    {
+      "bbox": [
+        199,
+        102,
+        269,
+        164
+      ],
+      "seq_idx": 451,
+      "damage_type": "partial",
+      "observed_character": "言",
+      "judge_recovered": "言",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "言"
+      ],
+      "disposition": "hold",
+      "guessed_character": "言",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 89
+    },
+    {
+      "bbox": [
+        199,
+        164,
+        269,
+        225
+      ],
+      "seq_idx": 452,
+      "damage_type": "partial",
+      "observed_character": "平",
+      "judge_recovered": "平",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "平"
+      ],
+      "disposition": "hold",
+      "guessed_character": "平",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 90
+    },
+    {
+      "bbox": [
+        199,
+        225,
+        269,
+        287
+      ],
+      "seq_idx": 453,
+      "damage_type": "partial",
+      "observed_character": "西",
+      "judge_recovered": "西",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "西"
+      ],
+      "disposition": "hold",
+      "guessed_character": "西",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 91
+    },
+    {
+      "bbox": [
+        192,
+        680,
+        269,
+        729
+      ],
+      "seq_idx": 463,
+      "damage_type": "partial",
+      "observed_character": "本",
+      "judge_recovered": "本",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": "利",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "利"
+      ],
+      "disposition": "hold",
+      "guessed_character": "利",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 92
+    },
+    {
+      "bbox": [
+        192,
+        729,
+        269,
+        778
+      ],
+      "seq_idx": 464,
+      "damage_type": "partial",
+      "observed_character": "未",
+      "judge_recovered": "未",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": "及",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "及"
+      ],
+      "disposition": "hold",
+      "guessed_character": "及",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 93
+    },
+    {
+      "bbox": [
+        192,
+        778,
+        269,
+        828
+      ],
+      "seq_idx": 465,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.5,
+      "judge_status": "erased",
+      "retrieval_answer": "诸",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "诸"
+      ],
+      "disposition": "submit",
+      "recovered_character": "诸",
+      "evidence_type": "retrieval_align+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 94
+    },
+    {
+      "bbox": [
+        192,
+        828,
+        269,
+        877
+      ],
+      "seq_idx": 466,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "菩",
+      "retrieval_kind": "exact",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "菩"
+      ],
+      "disposition": "submit",
+      "recovered_character": "菩",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 95
+    },
+    {
+      "bbox": [
+        192,
+        877,
+        269,
+        927
+      ],
+      "seq_idx": 467,
+      "damage_type": "partial",
+      "observed_character": "不",
+      "judge_recovered": "不",
+      "judge_conf": 0.55,
+      "judge_status": "partial",
+      "retrieval_answer": "萨",
+      "retrieval_kind": "exact",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "萨"
+      ],
+      "disposition": "hold",
+      "guessed_character": "萨",
+      "recovered_character": null,
+      "confidence": 0.55,
+      "slot_id": 96
+    },
+    {
+      "bbox": [
+        179,
+        428,
+        249,
+        467
+      ],
+      "seq_idx": 457,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "partial",
+      "retrieval_answer": "一",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "一"
+      ],
+      "disposition": "submit",
+      "recovered_character": "一",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 97
+    },
+    {
+      "bbox": [
+        179,
+        467,
+        249,
+        506
+      ],
+      "seq_idx": 458,
+      "damage_type": "partial",
+      "observed_character": "无",
+      "judge_recovered": "无",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": "由",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "由"
+      ],
+      "disposition": "hold",
+      "guessed_character": "由",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 98
+    },
+    {
+      "bbox": [
+        179,
+        506,
+        249,
+        545
+      ],
+      "seq_idx": 459,
+      "damage_type": "partial",
+      "observed_character": "无",
+      "judge_recovered": "无",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": "旬",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "旬"
+      ],
+      "disposition": "hold",
+      "guessed_character": "旬",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 99
+    },
+    {
+      "bbox": [
+        179,
+        545,
+        249,
+        584
+      ],
+      "seq_idx": 460,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "文",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "文"
+      ],
+      "disposition": "submit",
+      "recovered_character": "文",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 100
+    },
+    {
+      "bbox": [
+        179,
+        584,
+        249,
+        623
+      ],
+      "seq_idx": 461,
+      "damage_type": "partial",
+      "observed_character": "丰",
+      "judge_recovered": "丰",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": "殊",
+      "retrieval_kind": "align",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "殊"
+      ],
+      "disposition": "hold",
+      "guessed_character": "殊",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 101
+    },
+    {
+      "bbox": [
+        179,
+        623,
+        249,
+        662
+      ],
+      "seq_idx": 462,
+      "damage_type": "partial",
+      "observed_character": "非",
+      "judge_recovered": "非",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": "师",
+      "retrieval_kind": "align",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "师"
+      ],
+      "disposition": "hold",
+      "guessed_character": "师",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 102
+    },
+    {
+      "bbox": [
+        129,
+        41,
+        199,
+        102
+      ],
+      "seq_idx": 468,
+      "damage_type": "partial",
+      "observed_character": "顙",
+      "judge_recovered": "顙",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": "坐",
+      "retrieval_kind": "exact",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "坐"
+      ],
+      "disposition": "hold",
+      "guessed_character": "坐",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 103
+    },
+    {
+      "bbox": [
+        129,
+        102,
+        199,
+        164
+      ],
+      "seq_idx": 470,
+      "damage_type": "partial",
+      "observed_character": "尊",
+      "judge_recovered": "尊",
+      "judge_conf": 0.85,
+      "judge_status": "partial",
+      "retrieval_answer": "华",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "华"
+      ],
+      "disposition": "hold",
+      "guessed_character": "华",
+      "recovered_character": null,
+      "confidence": 0.85,
+      "slot_id": 104
+    },
+    {
+      "bbox": [
+        129,
+        164,
+        199,
+        225
+      ],
+      "seq_idx": 471,
+      "damage_type": "partial",
+      "observed_character": "加",
+      "judge_recovered": "加",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": "上",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "上"
+      ],
+      "disposition": "hold",
+      "guessed_character": "上",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 105
+    },
+    {
+      "bbox": [
+        109,
+        428,
+        179,
+        467
+      ],
+      "seq_idx": 475,
+      "damage_type": "partial",
+      "observed_character": "未",
+      "judge_recovered": "未",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "未"
+      ],
+      "disposition": "hold",
+      "guessed_character": "未",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 106
+    },
+    {
+      "bbox": [
+        109,
+        467,
+        179,
+        506
+      ],
+      "seq_idx": 476,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [],
+      "disposition": "blank",
+      "guessed_character": null,
+      "recovered_character": null,
+      "confidence": 0.1,
+      "slot_id": 107
+    },
+    {
+      "bbox": [
+        109,
+        506,
+        179,
+        545
+      ],
+      "seq_idx": 477,
+      "damage_type": "partial",
+      "observed_character": "司",
+      "judge_recovered": "司",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": null,
+      "retrieval_kind": null,
+      "retrieval_round": null,
+      "candidate_characters": [
+        "司"
+      ],
+      "disposition": "hold",
+      "guessed_character": "司",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 108
+    },
+    {
+      "bbox": [
+        109,
+        545,
+        179,
+        584
+      ],
+      "seq_idx": 478,
+      "damage_type": "partial",
+      "observed_character": "國",
+      "judge_recovered": "國",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": "于",
+      "retrieval_kind": "align",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "于"
+      ],
+      "disposition": "hold",
+      "guessed_character": "于",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 109
+    },
+    {
+      "bbox": [
+        109,
+        584,
+        179,
+        623
+      ],
+      "seq_idx": 479,
+      "damage_type": "partial",
+      "observed_character": "非",
+      "judge_recovered": "非",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": "往",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "往"
+      ],
+      "disposition": "hold",
+      "guessed_character": "往",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 110
+    },
+    {
+      "bbox": [
+        109,
+        623,
+        179,
+        662
+      ],
+      "seq_idx": 480,
+      "damage_type": "partial",
+      "observed_character": "无",
+      "judge_recovered": "无",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": "昔",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "昔"
+      ],
+      "disposition": "hold",
+      "guessed_character": "昔",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 111
+    },
+    {
+      "bbox": [
+        108,
+        680,
+        185,
+        729
+      ],
+      "seq_idx": 481,
+      "damage_type": "partial",
+      "observed_character": "未",
+      "judge_recovered": "未",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": "本",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "本"
+      ],
+      "disposition": "hold",
+      "guessed_character": "本",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 112
+    },
+    {
+      "bbox": [
+        108,
+        729,
+        185,
+        778
+      ],
+      "seq_idx": 482,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": "生",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "生"
+      ],
+      "disposition": "submit",
+      "recovered_character": "生",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 113
+    },
+    {
+      "bbox": [
+        108,
+        778,
+        185,
+        828
+      ],
+      "seq_idx": 483,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.5,
+      "judge_status": "erased",
+      "retrieval_answer": "因",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "因"
+      ],
+      "disposition": "submit",
+      "recovered_character": "因",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 114
+    },
+    {
+      "bbox": [
+        108,
+        828,
+        185,
+        877
+      ],
+      "seq_idx": 484,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "缘",
+      "retrieval_kind": "exact",
+      "retrieval_round": 2,
+      "candidate_characters": [
+        "缘"
+      ],
+      "disposition": "submit",
+      "recovered_character": "缘",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 115
+    },
+    {
+      "bbox": [
+        108,
+        877,
+        185,
+        927
+      ],
+      "seq_idx": 485,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "唯",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "唯"
+      ],
+      "disposition": "submit",
+      "recovered_character": "唯",
+      "evidence_type": "retrieval_align+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 116
+    },
+    {
+      "bbox": [
+        59,
+        41,
+        129,
+        102
+      ],
+      "seq_idx": 486,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "愿",
+      "retrieval_kind": "exact",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "愿"
+      ],
+      "disposition": "submit",
+      "recovered_character": "愿",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 117
+    },
+    {
+      "bbox": [
+        59,
+        102,
+        129,
+        164
+      ],
+      "seq_idx": 487,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "世",
+      "retrieval_kind": "exact",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "世"
+      ],
+      "disposition": "submit",
+      "recovered_character": "世",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 118
+    },
+    {
+      "bbox": [
+        59,
+        164,
+        129,
+        225
+      ],
+      "seq_idx": 488,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "尊",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "尊"
+      ],
+      "disposition": "submit",
+      "recovered_character": "尊",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 119
+    },
+    {
+      "bbox": [
+        59,
+        225,
+        129,
+        287
+      ],
+      "seq_idx": 489,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.5,
+      "judge_status": "erased",
+      "retrieval_answer": "加",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "加"
+      ],
+      "disposition": "submit",
+      "recovered_character": "加",
+      "evidence_type": "retrieval_align+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 120
+    },
+    {
+      "bbox": [
+        59,
+        287,
+        129,
+        348
+      ],
+      "seq_idx": 490,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "我",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "我"
+      ],
+      "disposition": "submit",
+      "recovered_character": "我",
+      "evidence_type": "retrieval_align+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 121
+    },
+    {
+      "bbox": [
+        39,
+        389,
+        109,
+        428
+      ],
+      "seq_idx": 492,
+      "damage_type": "partial",
+      "observed_character": "施",
+      "judge_recovered": "施",
+      "judge_conf": 0.95,
+      "judge_status": "partial",
+      "retrieval_answer": "神",
+      "retrieval_kind": "align",
+      "retrieval_round": 1,
+      "candidate_characters": [
+        "神"
+      ],
+      "disposition": "hold",
+      "guessed_character": "神",
+      "recovered_character": null,
+      "confidence": 0.95,
+      "slot_id": 122
+    },
+    {
+      "bbox": [
+        39,
+        428,
+        109,
+        467
+      ],
+      "seq_idx": 493,
+      "damage_type": "partial",
+      "observed_character": "非",
+      "judge_recovered": "非",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": "佛",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "佛"
+      ],
+      "disposition": "hold",
+      "guessed_character": "佛",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 123
+    },
+    {
+      "bbox": [
+        39,
+        467,
+        109,
+        506
+      ],
+      "seq_idx": 494,
+      "damage_type": "partial",
+      "observed_character": "票",
+      "judge_recovered": "票",
+      "judge_conf": 0.3,
+      "judge_status": "partial",
+      "retrieval_answer": "告",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "告"
+      ],
+      "disposition": "hold",
+      "guessed_character": "告",
+      "recovered_character": null,
+      "confidence": 0.3,
+      "slot_id": 124
+    },
+    {
+      "bbox": [
+        39,
+        506,
+        109,
+        545
+      ],
+      "seq_idx": 495,
+      "damage_type": "partial",
+      "observed_character": "同",
+      "judge_recovered": "同",
+      "judge_conf": 0.9,
+      "judge_status": "partial",
+      "retrieval_answer": "文",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "文"
+      ],
+      "disposition": "hold",
+      "guessed_character": "文",
+      "recovered_character": null,
+      "confidence": 0.9,
+      "slot_id": 125
+    },
+    {
+      "bbox": [
+        39,
+        545,
+        109,
+        584
+      ],
+      "seq_idx": 496,
+      "damage_type": "partial",
+      "observed_character": "國",
+      "judge_recovered": "國",
+      "judge_conf": 0.8,
+      "judge_status": "partial",
+      "retrieval_answer": "殊",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "殊"
+      ],
+      "disposition": "hold",
+      "guessed_character": "殊",
+      "recovered_character": null,
+      "confidence": 0.8,
+      "slot_id": 126
+    },
+    {
+      "bbox": [
+        39,
+        584,
+        109,
+        623
+      ],
+      "seq_idx": 497,
+      "damage_type": "partial",
+      "observed_character": "用",
+      "judge_recovered": "用",
+      "judge_conf": 0.53,
+      "judge_status": "partial",
+      "retrieval_answer": "速",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "速"
+      ],
+      "disposition": "hold",
+      "guessed_character": "速",
+      "recovered_character": null,
+      "confidence": 0.53,
+      "slot_id": 127
+    },
+    {
+      "bbox": [
+        39,
+        623,
+        109,
+        662
+      ],
+      "seq_idx": 498,
+      "damage_type": "partial",
+      "observed_character": "无",
+      "judge_recovered": "无",
+      "judge_conf": 0.5,
+      "judge_status": "partial",
+      "retrieval_answer": "说",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "说"
+      ],
+      "disposition": "hold",
+      "guessed_character": "说",
+      "recovered_character": null,
+      "confidence": 0.5,
+      "slot_id": 128
+    },
+    {
+      "bbox": [
+        24,
+        680,
+        101,
+        729
+      ],
+      "seq_idx": 499,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "勿",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "勿"
+      ],
+      "disposition": "submit",
+      "recovered_character": "勿",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 129
+    },
+    {
+      "bbox": [
+        24,
+        729,
+        101,
+        778
+      ],
+      "seq_idx": 500,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "疑",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "疑"
+      ],
+      "disposition": "submit",
+      "recovered_character": "疑",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 130
+    },
+    {
+      "bbox": [
+        24,
+        778,
+        101,
+        828
+      ],
+      "seq_idx": 501,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "文",
+      "retrieval_kind": "exact",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "文"
+      ],
+      "disposition": "submit",
+      "recovered_character": "文",
+      "evidence_type": "retrieval_exact+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 131
+    },
+    {
+      "bbox": [
+        24,
+        828,
+        101,
+        877
+      ],
+      "seq_idx": 502,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "殊",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "殊"
+      ],
+      "disposition": "submit",
+      "recovered_character": "殊",
+      "evidence_type": "retrieval_align+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 132
+    },
+    {
+      "bbox": [
+        24,
+        877,
+        101,
+        927
+      ],
+      "seq_idx": 503,
+      "damage_type": "erased",
+      "observed_character": null,
+      "judge_recovered": null,
+      "judge_conf": 0.1,
+      "judge_status": "erased",
+      "retrieval_answer": "师",
+      "retrieval_kind": "align",
+      "retrieval_round": 0,
+      "candidate_characters": [
+        "师"
+      ],
+      "disposition": "submit",
+      "recovered_character": "师",
+      "evidence_type": "retrieval_align+no_contradict",
+      "confidence": 0.85,
+      "slot_id": 133
+    }
+  ],
+  "summary": {
+    "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+    "sequence_chars": 505,
+    "flagged": 135,
+    "slots": 134,
+    "disposition_counts": {
+      "submit": 20,
+      "hold": 107,
+      "blank": 7
+    },
+    "accepted": 20,
+    "retrieval_answers": 49,
+    "corrections_total": 349,
+    "corrections_by_source": {
+      "crop_judge": 287,
+      "retrieval_align": 62
+    },
+    "wall_seconds": 873.8,
+    "vlm_calls": 526,
+    "prompt_tokens": 88060,
+    "predicted_tokens": 43110,
+    "mean_call_seconds_serial": 2.86,
+    "reference_boxes": 129,
+    "recall_localized": 0.4496,
+    "precision_localized": 0.3955,
+    "submitted_correct": 0,
+    "submitted_harm": 20,
+    "submitted_char_precision": 0.0,
+    "recall_submitted_correct": 0.0,
+    "harmless_overreport": 63
+  },
+  "corrections": [
+    {
+      "idx": 7,
+      "from": null,
+      "to": "工",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 10,
+      "from": null,
+      "to": "一",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 24,
+      "from": "立",
+      "to": "墨",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 29,
+      "from": null,
+      "to": "為",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 31,
+      "from": null,
+      "to": "法",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 36,
+      "from": "即",
+      "to": "身",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 37,
+      "from": "為",
+      "to": "如",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 38,
+      "from": "能",
+      "to": "來",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 39,
+      "from": "生",
+      "to": "亦",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 40,
+      "from": "三",
+      "to": "亦",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 41,
+      "from": "世",
+      "to": "有",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 48,
+      "from": "況",
+      "to": "種",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 50,
+      "from": "足",
+      "to": "况",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 51,
+      "from": null,
+      "to": "具",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 53,
+      "from": null,
+      "to": "具",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 54,
+      "from": null,
+      "to": "畏",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 66,
+      "from": null,
+      "to": "無",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 67,
+      "from": null,
+      "to": "無",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 69,
+      "from": null,
+      "to": "昧",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 71,
+      "from": null,
+      "to": "畏",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 78,
+      "from": "脫",
+      "to": "解",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 79,
+      "from": "但",
+      "to": "界",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 80,
+      "from": "身",
+      "to": "諸",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 82,
+      "from": "來",
+      "to": "通",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 83,
+      "from": "亦",
+      "to": "事",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 84,
+      "from": "有",
+      "to": "如",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 85,
+      "from": "無",
+      "to": "如",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 86,
+      "from": "量",
+      "to": "妙",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 88,
+      "from": "處",
+      "to": "想",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 90,
+      "from": "汝",
+      "to": "非",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 92,
+      "from": "夫",
+      "to": "想",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 94,
+      "from": null,
+      "to": "當",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 95,
+      "from": null,
+      "to": "所",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 96,
+      "from": null,
+      "to": "學",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 97,
+      "from": null,
+      "to": "所",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 98,
+      "from": "諸",
+      "to": "當",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 99,
+      "from": "神",
+      "to": "深",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 100,
+      "from": "通",
+      "to": "心",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 101,
+      "from": "事",
+      "to": "起",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 102,
+      "from": "如",
+      "to": "隨",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 103,
+      "from": "此",
+      "to": "隨",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 104,
+      "from": "妙",
+      "to": "喜",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 105,
+      "from": "想",
+      "to": "者",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 106,
+      "from": "起",
+      "to": "者",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 108,
+      "from": "想",
+      "to": "是",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 109,
+      "from": "已",
+      "to": "戒",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 112,
+      "from": null,
+      "to": "當",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 113,
+      "from": null,
+      "to": "智",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 115,
+      "from": null,
+      "to": "慧",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 116,
+      "from": null,
+      "to": "復",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 121,
+      "from": "當",
+      "to": "功",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 122,
+      "from": "深",
+      "to": "德",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 123,
+      "from": "心",
+      "to": "念",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 124,
+      "from": "起",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 125,
+      "from": "隨",
+      "to": "功",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 126,
+      "from": "喜",
+      "to": "功",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 128,
+      "from": "者",
+      "to": "二",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 129,
+      "from": "所",
+      "to": "相",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 130,
+      "from": "謂",
+      "to": "相",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 131,
+      "from": "戒",
+      "to": "十",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 132,
+      "from": "定",
+      "to": "隋",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 133,
+      "from": "智",
+      "to": "隨",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 135,
+      "from": null,
+      "to": "好",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 136,
+      "from": null,
+      "to": "十",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 138,
+      "from": null,
+      "to": "力",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 139,
+      "from": null,
+      "to": "力",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 144,
+      "from": "功",
+      "to": "畏",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 145,
+      "from": "德",
+      "to": "十",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 146,
+      "from": "念",
+      "to": "公",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 147,
+      "from": "佛",
+      "to": "不",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 148,
+      "from": "功",
+      "to": "共",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 149,
+      "from": "德",
+      "to": "法",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 150,
+      "from": "者",
+      "to": "法",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 151,
+      "from": "二",
+      "to": "大",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 152,
+      "from": "相",
+      "to": "悲",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 153,
+      "from": "八",
+      "to": "悲",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 154,
+      "from": "十",
+      "to": "三",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 155,
+      "from": "隨",
+      "to": "念",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 156,
+      "from": "形",
+      "to": "念",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 157,
+      "from": "好",
+      "to": "處",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 159,
+      "from": null,
+      "to": "是",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 162,
+      "from": null,
+      "to": "聞",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 176,
+      "from": "十",
+      "to": "功",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 178,
+      "from": "二",
+      "to": "德",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 188,
+      "from": null,
+      "to": "切",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 189,
+      "from": "劫",
+      "to": "却",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 191,
+      "from": "墮",
+      "to": "隨",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 192,
+      "from": "惡",
+      "to": "思",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 194,
+      "from": "畏",
+      "to": "道",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 196,
+      "from": "十",
+      "to": "不",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 197,
+      "from": "八",
+      "to": "生",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 199,
+      "from": "不",
+      "to": "邪",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 201,
+      "from": "共",
+      "to": "非",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 203,
+      "from": "法",
+      "to": "見",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 205,
+      "from": "大",
+      "to": "雜",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 207,
+      "from": "穢",
+      "to": "是",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 208,
+      "from": "穢",
+      "to": "械",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 214,
+      "from": "見",
+      "to": "正",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 215,
+      "from": null,
+      "to": "修",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 216,
+      "from": "如",
+      "to": "是",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 220,
+      "from": "況",
+      "to": "空",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 221,
+      "from": "繫",
+      "to": "况",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 222,
+      "from": "念",
+      "to": "擊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 224,
+      "from": "見",
+      "to": "觀",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 225,
+      "from": "勤",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 226,
+      "from": "修",
+      "to": "三",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 227,
+      "from": "不",
+      "to": "昧",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 228,
+      "from": "息",
+      "to": "尔",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 229,
+      "from": "但",
+      "to": "時",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 230,
+      "from": "聞",
+      "to": "世",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 231,
+      "from": "佛",
+      "to": "尊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 232,
+      "from": "召",
+      "to": "說",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 233,
+      "from": "獲",
+      "to": "此",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 234,
+      "from": "如",
+      "to": "語",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 236,
+      "from": "是",
+      "to": "時",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 238,
+      "from": "虛",
+      "to": "於",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 239,
+      "from": "空",
+      "to": "虚",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 241,
+      "from": "有",
+      "to": "中",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 243,
+      "from": "觀",
+      "to": "七",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 244,
+      "from": "佛",
+      "to": "寶",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 245,
+      "from": "三",
+      "to": "壹",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 246,
+      "from": "昧",
+      "to": "壹",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 247,
+      "from": "介",
+      "to": "二",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 249,
+      "from": "世",
+      "to": "時",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 250,
+      "from": "尊",
+      "to": "有",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 251,
+      "from": "說",
+      "to": "殊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 252,
+      "from": "此",
+      "to": "億",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 253,
+      "from": "語",
+      "to": "利",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 254,
+      "from": "時",
+      "to": "法",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 255,
+      "from": "蓋",
+      "to": "法",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 256,
+      "from": "天",
+      "to": "王",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 257,
+      "from": "雨",
+      "to": "享",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 258,
+      "from": "寶",
+      "to": "結",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 259,
+      "from": "花",
+      "to": "結",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 262,
+      "from": "七",
+      "to": "供",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 263,
+      "from": "寶",
+      "to": "養",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 264,
+      "from": "臺",
+      "to": "釋",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 265,
+      "from": "一",
+      "to": "迦",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 266,
+      "from": "一",
+      "to": "尼",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 267,
+      "from": "臺",
+      "to": "與",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 268,
+      "from": "上",
+      "to": "十",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 269,
+      "from": "有",
+      "to": "億",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 270,
+      "from": "百",
+      "to": "菩",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 272,
+      "from": "寶",
+      "to": "住",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 273,
+      "from": "華",
+      "to": "虚",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 274,
+      "from": "王",
+      "to": "虚",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 275,
+      "from": "子",
+      "to": "空",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 276,
+      "from": "結",
+      "to": "中",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 277,
+      "from": "跏",
+      "to": "讀",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 278,
+      "from": "趺",
+      "to": "讀",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 280,
+      "from": "供",
+      "to": "坐",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 281,
+      "from": "養",
+      "to": "坐",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 282,
+      "from": "釋",
+      "to": "寶",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 283,
+      "from": "迦",
+      "to": "臺",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 284,
+      "from": "牟",
+      "to": "經",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 286,
+      "from": "虛",
+      "to": "尊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 287,
+      "from": "空",
+      "to": "尊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 288,
+      "from": "中",
+      "to": "說",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 289,
+      "from": "讚",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 290,
+      "from": "言",
+      "to": "身",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 291,
+      "from": "善",
+      "to": "身",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 292,
+      "from": "哉",
+      "to": "相",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 293,
+      "from": "坐",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 294,
+      "from": "坐",
+      "to": "威",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 295,
+      "from": "寶",
+      "to": "儀",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 296,
+      "from": "臺",
+      "to": "現",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 297,
+      "from": "下",
+      "to": "傅",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 298,
+      "from": "佛",
+      "to": "光",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 299,
+      "from": "時",
+      "to": "明",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 300,
+      "from": "文",
+      "to": "顯",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 301,
+      "from": "殊",
+      "to": "諸",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 302,
+      "from": "師",
+      "to": "化",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 303,
+      "from": "利",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 305,
+      "from": "哉",
+      "to": "衆",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 306,
+      "from": "善",
+      "to": "生",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 307,
+      "from": "哉",
+      "to": "生",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 308,
+      "from": "釋",
+      "to": "見",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 309,
+      "from": "迦",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 310,
+      "from": "尊",
+      "to": "吾",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 311,
+      "from": "說",
+      "to": "為",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 313,
+      "from": "身",
+      "to": "来",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 314,
+      "from": "相",
+      "to": "不",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 315,
+      "from": "示",
+      "to": "世",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 316,
+      "from": "佛",
+      "to": "凡",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 317,
+      "from": "與",
+      "to": "者",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 318,
+      "from": "十",
+      "to": "作",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 319,
+      "from": "億",
+      "to": "見",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 320,
+      "from": "菩",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 321,
+      "from": "薩",
+      "to": "因",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 322,
+      "from": "住",
+      "to": "善",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 323,
+      "from": "為",
+      "to": "持",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 324,
+      "from": "處",
+      "to": "吾",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 325,
+      "from": "未",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 326,
+      "from": "來",
+      "to": "語",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 327,
+      "from": "世",
+      "to": "集",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 329,
+      "from": "愚",
+      "to": "慈",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 330,
+      "from": "衆",
+      "to": "悲",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 331,
+      "from": "佛",
+      "to": "學",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 332,
+      "from": "威",
+      "to": "汝",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 333,
+      "from": "儀",
+      "to": "名",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 334,
+      "from": "現",
+      "to": "名",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 335,
+      "from": "佛",
+      "to": "喜",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 337,
+      "from": "迦",
+      "to": "依",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 339,
+      "from": "牟",
+      "to": "名",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 340,
+      "from": "尼",
+      "to": "者",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 342,
+      "from": "大",
+      "to": "實",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 344,
+      "from": "悲",
+      "to": "是",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 346,
+      "from": "世",
+      "to": "見",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 348,
+      "from": "尊",
+      "to": "持",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 350,
+      "from": "語",
+      "to": "思",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 351,
+      "from": "慎",
+      "to": "此",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 359,
+      "from": "生",
+      "to": "衆",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 360,
+      "from": "聞",
+      "to": "出",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 363,
+      "from": "音",
+      "to": "者",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 366,
+      "from": "見",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 370,
+      "from": "義",
+      "to": "品",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 371,
+      "from": "者",
+      "to": "已",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 372,
+      "from": "具",
+      "to": "與",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 373,
+      "from": "足",
+      "to": "且",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 374,
+      "from": "子",
+      "to": "是",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 375,
+      "from": "足",
+      "to": "善",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 377,
+      "from": "汝",
+      "to": "見",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 379,
+      "from": "名",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 381,
+      "from": "歡",
+      "to": "微",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 383,
+      "from": "喜",
+      "to": "妙",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 388,
+      "from": "文",
+      "to": "殊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 391,
+      "from": "此",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 392,
+      "from": "語",
+      "to": "足",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 395,
+      "from": "諸",
+      "to": "與",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 396,
+      "from": "益",
+      "to": "七",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 397,
+      "from": "苦",
+      "to": "币",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 398,
+      "from": "薩",
+      "to": "却",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 399,
+      "from": "眷",
+      "to": "住",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 400,
+      "from": "屬",
+      "to": "春",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 401,
+      "from": "大",
+      "to": "属",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 402,
+      "from": "無",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 403,
+      "from": "從",
+      "to": "王",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 406,
+      "from": "不",
+      "to": "子",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 407,
+      "from": "敬",
+      "to": "寸",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 408,
+      "from": "禮",
+      "to": "改",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 409,
+      "from": "佛",
+      "to": "今",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 411,
+      "from": "遠",
+      "to": "在",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 413,
+      "from": "七",
+      "to": "作",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 414,
+      "from": "帀",
+      "to": "此",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 416,
+      "from": "告",
+      "to": "去",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 418,
+      "from": "殊",
+      "to": "正",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 419,
+      "from": "佛",
+      "to": "等",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 420,
+      "from": "子",
+      "to": "满",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 421,
+      "from": "汝",
+      "to": "一",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 422,
+      "from": "今",
+      "to": "由",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 423,
+      "from": "在",
+      "to": "旬",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 425,
+      "from": "作",
+      "to": "文",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 426,
+      "from": "此",
+      "to": "殊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 428,
+      "from": "币",
+      "to": "勸",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 429,
+      "from": "却",
+      "to": "時",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 430,
+      "from": "住",
+      "to": "地",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 431,
+      "from": "一",
+      "to": "生",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 432,
+      "from": "面",
+      "to": "生",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 433,
+      "from": "花",
+      "to": "坐",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 434,
+      "from": "從",
+      "to": "量",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 436,
+      "from": "正",
+      "to": "本",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 437,
+      "from": "等",
+      "to": "时",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 438,
+      "from": "滿",
+      "to": "殊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 439,
+      "from": "由",
+      "to": "殊",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 440,
+      "from": "旬",
+      "to": "師",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 441,
+      "from": "文",
+      "to": "利",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 445,
+      "from": "勸",
+      "to": "既",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 446,
+      "from": "時",
+      "to": "巴",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 447,
+      "from": "地",
+      "to": "及",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 448,
+      "from": "生",
+      "to": "请",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 449,
+      "from": "運",
+      "to": "告",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 450,
+      "from": "坐",
+      "to": "佛",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 453,
+      "from": "上",
+      "to": "西",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 454,
+      "from": "大",
+      "to": "我",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 455,
+      "from": "時",
+      "to": "自",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 456,
+      "from": "殊",
+      "to": "自",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 461,
+      "from": "十",
+      "to": "丰",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 463,
+      "from": "利",
+      "to": "本",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 468,
+      "from": "佛",
+      "to": "顙",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 469,
+      "from": "言",
+      "to": "世",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 472,
+      "from": "我",
+      "to": "威",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 473,
+      "from": "今",
+      "to": "威",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 474,
+      "from": "自",
+      "to": "神",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 478,
+      "from": "往",
+      "to": "國",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 491,
+      "from": "威",
+      "to": "施",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 492,
+      "from": "神",
+      "to": "施",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 495,
+      "from": "陳",
+      "to": "同",
+      "source": "crop_judge"
+    },
+    {
+      "idx": 94,
+      "from": "當",
+      "to": "学",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 96,
+      "from": "學",
+      "to": "界",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 97,
+      "from": "所",
+      "to": "但",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 103,
+      "from": "隨",
+      "to": "喜",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 95,
+      "from": "所",
+      "to": "境",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 104,
+      "from": "喜",
+      "to": "想",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 105,
+      "from": "者",
+      "to": "起",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 353,
+      "from": "忘",
+      "to": "勿",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 354,
+      "from": "失",
+      "to": "忘",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 355,
+      "from": "未",
+      "to": "失",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 358,
+      "from": "衆",
+      "to": "众",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 361,
+      "from": "故",
+      "to": "汝",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 374,
+      "from": "是",
+      "to": "見",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 375,
+      "from": "善",
+      "to": "佛",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 376,
+      "from": "見",
+      "to": "微",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 377,
+      "from": "見",
+      "to": "妙",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 378,
+      "from": "佛",
+      "to": "色",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 379,
+      "from": "佛",
+      "to": "身",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 380,
+      "from": "微",
+      "to": "尔",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 381,
+      "from": "微",
+      "to": "时",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 462,
+      "from": "既",
+      "to": "师",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 468,
+      "from": "顙",
+      "to": "坐",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 469,
+      "from": "世",
+      "to": "蓮",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 471,
+      "from": "尊",
+      "to": "上",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 470,
+      "from": "世",
+      "to": "华",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 485,
+      "from": null,
+      "to": "唯",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 494,
+      "from": "主",
+      "to": "告",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 495,
+      "from": "同",
+      "to": "文",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 496,
+      "from": "國",
+      "to": "殊",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 497,
+      "from": "別",
+      "to": "速",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 498,
+      "from": "晉",
+      "to": "说",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 499,
+      "from": null,
+      "to": "勿",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 500,
+      "from": null,
+      "to": "疑",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 501,
+      "from": null,
+      "to": "文",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 493,
+      "from": "施",
+      "to": "佛",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 502,
+      "from": null,
+      "to": "殊",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 503,
+      "from": null,
+      "to": "师",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 86,
+      "from": "妙",
+      "to": "此",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 455,
+      "from": "自",
+      "to": "等",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 456,
+      "from": "自",
+      "to": "滿",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 457,
+      "from": "師",
+      "to": "一",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 458,
+      "from": "利",
+      "to": "由",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 459,
+      "from": "法",
+      "to": "旬",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 460,
+      "from": "下",
+      "to": "文",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 461,
+      "from": "丰",
+      "to": "殊",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 477,
+      "from": "於",
+      "to": "说",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 478,
+      "from": "國",
+      "to": "于",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 479,
+      "from": "昔",
+      "to": "往",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 480,
+      "from": "太",
+      "to": "昔",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 481,
+      "from": "院",
+      "to": "本",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 482,
+      "from": "已",
+      "to": "生",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 483,
+      "from": null,
+      "to": "因",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 484,
+      "from": null,
+      "to": "缘",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 453,
+      "from": "西",
+      "to": "广",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 454,
+      "from": "我",
+      "to": "正",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 470,
+      "from": "华",
+      "to": "言",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 471,
+      "from": "上",
+      "to": "世",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 472,
+      "from": "威",
+      "to": "尊",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 473,
+      "from": "威",
+      "to": "我",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 474,
+      "from": "神",
+      "to": "今",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 475,
+      "from": "以",
+      "to": "自",
+      "source": "retrieval_align"
+    },
+    {
+      "idx": 476,
+      "from": "說",
+      "to": "欲",
+      "source": "retrieval_align"
+    }
+  ],
+  "sequence_chars": [
+    "觀",
+    "佛",
+    "三",
+    "昧",
+    "海",
+    "海",
+    "九",
+    "工",
+    null,
+    "一",
+    "一",
+    null,
+    "器",
+    "器",
+    "念",
+    "佛",
+    "故",
+    "十",
+    "方",
+    "諸",
+    "佛",
+    "諸",
+    "佛",
+    "常",
+    "墨",
+    "其",
+    "前",
+    "為",
+    "說",
+    "為",
+    "說",
+    "法",
+    "正",
+    "法",
+    "此",
+    "人",
+    "身",
+    "如",
+    "來",
+    "亦",
+    "亦",
+    "有",
+    "諸",
+    "諸",
+    "如",
+    "來",
+    "種",
+    "何",
+    "種",
+    "具",
+    "况",
+    "具",
+    "具",
+    "具",
+    "畏",
+    "足",
+    "念",
+    "佛",
+    "色",
+    "量",
+    "法",
+    "身",
+    "十",
+    "力",
+    "無",
+    "畏",
+    "無",
+    "無",
+    "畏",
+    "昧",
+    "所",
+    "畏",
+    "三",
+    "學",
+    "昧",
+    "境",
+    "解",
+    "界",
+    "解",
+    "界",
+    "諸",
+    "如",
+    "通",
+    "事",
+    "如",
+    "如",
+    "此",
+    "妙",
+    "想",
+    "非",
+    "非",
+    "凡",
+    "想",
+    "所",
+    "学",
+    "境",
+    "界",
+    "但",
+    "當",
+    "深",
+    "心",
+    "起",
+    "隨",
+    "喜",
+    "想",
+    "起",
+    "者",
+    "是",
+    "是",
+    "戒",
+    "當",
+    "復",
+    "當",
+    "智",
+    "復",
+    "慧",
+    "復",
+    "繫",
+    "念",
+    "念",
+    "佛",
+    "功",
+    "德",
+    "念",
+    "佛",
+    "功",
+    "功",
+    "相",
+    "二",
+    "相",
+    "相",
+    "十",
+    "隋",
+    "隨",
+    "慧",
+    "好",
+    "十",
+    "慧",
+    "力",
+    "力",
+    "解",
+    "脫",
+    "解",
+    "脫",
+    "畏",
+    "十",
+    "公",
+    "不",
+    "共",
+    "法",
+    "法",
+    "大",
+    "悲",
+    "悲",
+    "三",
+    "念",
+    "念",
+    "處",
+    "十",
+    "是",
+    "十",
+    "若",
+    "聞",
+    "力",
+    "有",
+    "四",
+    "衆",
+    "無",
+    "生",
+    "所",
+    "聞",
+    "佛",
+    "身",
+    "如",
+    "上",
+    "功",
+    "功",
+    "德",
+    "德",
+    "相",
+    "相",
+    "好",
+    "光",
+    "明",
+    "億",
+    "億",
+    "千",
+    "千",
+    "切",
+    "却",
+    "不",
+    "隨",
+    "思",
+    "道",
+    "道",
+    "不",
+    "不",
+    "生",
+    "生",
+    "邪",
+    "邪",
+    "非",
+    "見",
+    "見",
+    "雜",
+    "雜",
+    "雜",
+    "是",
+    "械",
+    "之",
+    "處",
+    "常",
+    "得",
+    "正",
+    "正",
+    "修",
+    "是",
+    "是",
+    "福",
+    "何",
+    "空",
+    "况",
+    "擊",
+    "觀",
+    "觀",
+    "佛",
+    "三",
+    "昧",
+    "尔",
+    "時",
+    "世",
+    "尊",
+    "說",
+    "此",
+    "語",
+    "時",
+    "時",
+    "於",
+    "於",
+    "虚",
+    "中",
+    "中",
+    "七",
+    "七",
+    "寶",
+    "壹",
+    "壹",
+    "二",
+    "時",
+    "時",
+    "有",
+    "殊",
+    "億",
+    "利",
+    "法",
+    "法",
+    "王",
+    "享",
+    "結",
+    "結",
+    "供",
+    "養",
+    "供",
+    "養",
+    "釋",
+    "迦",
+    "尼",
+    "與",
+    "十",
+    "億",
+    "菩",
+    "億",
+    "住",
+    "虚",
+    "虚",
+    "空",
+    "中",
+    "讀",
+    "讀",
+    "坐",
+    "坐",
+    "坐",
+    "寶",
+    "臺",
+    "經",
+    "尼",
+    "尊",
+    "尊",
+    "說",
+    "佛",
+    "身",
+    "身",
+    "相",
+    "佛",
+    "威",
+    "儀",
+    "現",
+    "傅",
+    "光",
+    "明",
+    "顯",
+    "諸",
+    "化",
+    "佛",
+    "生",
+    "衆",
+    "生",
+    "生",
+    "見",
+    "佛",
+    "吾",
+    "為",
+    "佛",
+    "来",
+    "不",
+    "世",
+    "凡",
+    "者",
+    "作",
+    "見",
+    "佛",
+    "因",
+    "善",
+    "持",
+    "吾",
+    "佛",
+    "語",
+    "集",
+    "凡",
+    "慈",
+    "悲",
+    "學",
+    "汝",
+    "名",
+    "名",
+    "喜",
+    "依",
+    "依",
+    "名",
+    "名",
+    "者",
+    "定",
+    "實",
+    "實",
+    "是",
+    "善",
+    "見",
+    "持",
+    "持",
+    "佛",
+    "思",
+    "此",
+    "勿",
+    "勿",
+    "忘",
+    "失",
+    "未",
+    "來",
+    "众",
+    "衆",
+    "出",
+    "汝",
+    "說",
+    "者",
+    "即",
+    "是",
+    "佛",
+    "佛",
+    "思",
+    "此",
+    "品",
+    "已",
+    "與",
+    "且",
+    "見",
+    "佛",
+    "微",
+    "妙",
+    "色",
+    "身",
+    "尔",
+    "时",
+    "妙",
+    "妙",
+    "云",
+    "爾",
+    "不",
+    "時",
+    "殊",
+    "殊",
+    "說",
+    "佛",
+    "足",
+    "已",
+    "與",
+    "與",
+    "七",
+    "币",
+    "却",
+    "住",
+    "春",
+    "属",
+    "佛",
+    "王",
+    "雲",
+    "而",
+    "子",
+    "寸",
+    "改",
+    "今",
+    "足",
+    "在",
+    "佛",
+    "作",
+    "此",
+    "佛",
+    "去",
+    "文",
+    "正",
+    "等",
+    "满",
+    "一",
+    "由",
+    "旬",
+    "坐",
+    "文",
+    "殊",
+    "勸",
+    "勸",
+    "時",
+    "地",
+    "生",
+    "生",
+    "坐",
+    "量",
+    "願",
+    "本",
+    "时",
+    "殊",
+    "殊",
+    "師",
+    "利",
+    "殊",
+    "師",
+    "利",
+    "既",
+    "巴",
+    "及",
+    "请",
+    "告",
+    "佛",
+    "蓮",
+    "花",
+    "广",
+    "正",
+    "等",
+    "滿",
+    "一",
+    "由",
+    "旬",
+    "文",
+    "殊",
+    "师",
+    "本",
+    "及",
+    "諸",
+    "菩",
+    "薩",
+    "坐",
+    "蓮",
+    "言",
+    "世",
+    "尊",
+    "我",
+    "今",
+    "自",
+    "欲",
+    "说",
+    "于",
+    "往",
+    "昔",
+    "本",
+    "生",
+    "因",
+    "缘",
+    "唯",
+    "願",
+    "世",
+    "尊",
+    "加",
+    "我",
+    "施",
+    "施",
+    "佛",
+    "告",
+    "文",
+    "殊",
+    "速",
+    "说",
+    "勿",
+    "疑",
+    "文",
+    "殊",
+    "师",
+    "入"
+  ]
+}

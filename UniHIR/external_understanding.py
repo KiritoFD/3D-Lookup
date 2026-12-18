@@ -46,14 +46,19 @@ def ledger_to_external_records(
         cands = s.get("candidate_characters") or []
         has_recovered = isinstance(s.get("recovered_character"), str) and len(s.get("recovered_character").strip()) == 1 and s.get("recovered_character").strip() != "□"
         has_observed = isinstance(obs, str) and len(obs.strip()) == 1 and obs.strip() != "□"
-        if dmg == "intact" and has_observed and isinstance(s.get("recovered_character"), str) and obs.strip() == s["recovered_character"].strip():
+        disposition = s.get("disposition")
+        if disposition is not None and disposition != "submit":
+            # v5 deterministic gate: hold/blank/intact cells are never drawable
+            # even if they carry an observed or recovered character.
+            status = "ambiguous_hold" if disposition == "hold" else "skipped"
+            target = None
+        elif dmg == "intact" and has_observed and isinstance(s.get("recovered_character"), str) and obs.strip() == s["recovered_character"].strip():
             continue
-        if has_recovered:
+        elif has_recovered:
             status = "accepted"
             target = s["recovered_character"].strip()
         elif dmg != "intact" and has_observed:
-            # Partial-stroke damage with a readable observed glyph can be
-            # submitted directly; erased slots need retrieval completion.
+            # Legacy ledgers without disposition: kept for backward compatibility.
             status = "accepted"
             target = obs.strip()
         elif len(cands) > 1:

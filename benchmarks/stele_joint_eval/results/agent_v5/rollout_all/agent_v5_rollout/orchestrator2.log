@@ -1,0 +1,11 @@
+[rollout2] START 27b full_crop 10:35:34
+[rollout2] START 35b full_crop 10:35:34
+[rollout2] END 27b full_crop rc=0 10:41:44
+[rollout2] START 27b full_recheck 10:41:44
+[rollout2] END 35b full_crop rc=0 10:45:31
+[rollout2] START 35b full_recheck 10:45:31
+[rollout2] END 27b full_recheck rc=0 10:47:59
+[rollout2] 27b ALL_DONE 10:47:59
+[rollout2] END 35b full_recheck rc=0 10:57:16
+[rollout2] 35b ALL_DONE 10:57:16
+[rollout2] ALL_DONE 10:57:16

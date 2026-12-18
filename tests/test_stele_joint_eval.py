@@ -133,3 +133,47 @@ def test_external_understanding_build_text_merge():
     )
     assert len(recovered_intact) == 1
     assert recovered_intact[0].repair_status == "accepted"
+
+    gated = ledger_to_external_records(
+        [
+            {"bbox": [0, 0, 10, 10], "damage_type": "partial", "observed_character": "天", "recovered_character": "天", "disposition": "submit"},
+            {"bbox": [10, 10, 20, 20], "damage_type": "partial", "observed_character": "地", "recovered_character": "地", "disposition": "hold"},
+            {"bbox": [20, 20, 30, 30], "damage_type": "erased", "observed_character": None, "recovered_character": "玄", "disposition": "blank"},
+        ],
+        (1000, 1000),
+    )
+    assert [r.repair_status for r in gated] == ["accepted", "ambiguous_hold", "skipped"]
+    assert gated[1].recovered_character is None and gated[2].recovered_character is None
+
+
+def test_agent_v5_dp_and_dispositions():
+    from benchmarks.stele_joint_eval.agent_v5_core import finalize_ledger, smith_waterman, update_visual_consensus
+
+    # extra cell + erased cell: DP should keep physical indices stable
+    res = smith_waterman(["佛", "说", "X", None, "昧", "海"], "佛说三昧海经")
+    assert res.cell_to_text[0] == "佛"
+    assert res.cell_to_text[1] == "说"
+    assert res.cell_to_text[3] == "三"
+    assert res.cell_to_text[4] == "昧"
+    assert res.cell_to_text[5] == "海"
+
+    cells = []
+    for cid, bbox, obs, status, hyp in [
+        ("C01_R01", [0, 0, 10, 10], None, "erased", "昧"),
+        ("C01_R02", [0, 10, 10, 20], "海", "partial", "海"),
+        ("C01_R03", [0, 20, 10, 30], "經", "intact", None),
+    ]:
+        cell = {
+            "cell_id": cid, "bbox_px": bbox, "observations": [],
+            "text_hypotheses": ([{"character": hyp}] if hyp else []),
+            "alignment": ({"character": hyp, "document_id": "d", "alignment_id": "a"} if hyp else None),
+        }
+        if obs is not None or status != "intact":
+            cell["observations"].append({"view_id": "v", "source": "column_read", "observed_character": obs, "status": status, "conf": 0.9})
+        cells.append(cell)
+    update_visual_consensus(cells)
+    ledger = finalize_ledger(cells)
+    assert [(s["cell_id"], s["disposition"], s.get("recovered_character")) for s in ledger["slots"]] == [
+        ("C01_R01", "submit", "昧"),
+        ("C01_R02", "submit", "海"),
+    ]

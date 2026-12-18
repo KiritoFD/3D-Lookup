@@ -1,0 +1,23 @@
+{
+  "iteration": 5,
+  "status": "rollout_wave1_3_completed",
+  "best": {
+    "27b": {
+      "arm": "edge/recheck",
+      "balanced_precision": 0.778,
+      "balanced_coverage": 0.304,
+      "col_primary_precision": 0.778,
+      "col_primary_coverage": 0.609,
+      "full_recheck_col_or_local_erased_precision": 0.731,
+      "coverage": 0.826
+    },
+    "35b": {
+      "arm": "edge",
+      "col_or_local_erased_precision": 1.0,
+      "coverage": 0.217,
+      "col_primary_precision": 1.0
+    }
+  },
+  "stale_count": 0,
+  "updated": "2026-12-18"
+}

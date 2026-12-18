@@ -1,0 +1,19 @@
+[rollout] START 27b base 10:11:06
+[rollout] START 35b base 10:11:06
+[rollout] END 35b base rc=0 10:16:46
+[rollout] START 35b unsharp 10:16:46
+[rollout] END 27b base rc=0 10:17:02
+[rollout] START 27b unsharp 10:17:02
+[rollout] END 27b unsharp rc=0 10:20:14
+[rollout] START 27b recheck 10:20:14
+[rollout] END 35b unsharp rc=0 10:21:07
+[rollout] START 35b recheck 10:21:07
+[rollout] END 27b recheck rc=0 10:23:43
+[rollout] START 27b deep 10:23:43
+[rollout] END 35b recheck rc=0 10:26:21
+[rollout] START 35b deep 10:26:21
+[rollout] END 27b deep rc=0 10:27:26
+[rollout] 27b ALL_DONE 10:27:26
+[rollout] END 35b deep rc=0 10:31:29
+[rollout] 35b ALL_DONE 10:31:29
+[rollout] ALL_DONE 10:31:29

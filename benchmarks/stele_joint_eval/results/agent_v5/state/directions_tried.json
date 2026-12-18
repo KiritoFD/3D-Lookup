@@ -1,0 +1,29 @@
+{
+  "directions": [
+    {
+      "id": "D0",
+      "name": "legacy_sequence_bbox_swap",
+      "status": "rejected"
+    },
+    {
+      "id": "D1",
+      "name": "physical_cells_dp_blind_loop",
+      "status": "completed_manual_char_100pct_precision_limited"
+    },
+    {
+      "id": "D2",
+      "name": "image_enhancement_tools_autocontrast_unsharp_edge_panel",
+      "status": "completed_edge_unsharp_best_panel_worse"
+    },
+    {
+      "id": "D3",
+      "name": "full_493_cell_local_crop",
+      "status": "rejected_default_overlabels_intact_as_partial"
+    },
+    {
+      "id": "D4",
+      "name": "offline_col_primary_and_col_or_local_erased_gates",
+      "status": "best_risk_coverage_combo_27b_.778_.609_35b_1.0_.435"
+    }
+  ]
+}

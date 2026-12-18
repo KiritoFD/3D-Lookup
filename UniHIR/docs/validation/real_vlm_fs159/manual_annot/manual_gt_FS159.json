@@ -1,0 +1,1282 @@
+{
+  "schema": "manual_rubbing_annotation_v1",
+  "image": "UniHIR/examples/FS_12_159_2.jpg",
+  "image_sha256": "2cee1c950c2c608e5be76a390cabcfadfd7c60445f8e0a643612cdd6efa8f7a4",
+  "image_size": [
+    1836,
+    1033
+  ],
+  "grid_hash": "6b01c53df5c39d3bab4b6cc1397d8cbb4759fb098d64ed2cb72da8347a70cd6c",
+  "annotation_method": "Manual visual reading of enhanced grid-aligned column crops with row numbers (manual_annot/col{21,22,24,27}_{top,bot}.png) and 400px zoom crops for run1 submitted cells. External sutra text was only used as a disambiguation aid for faded/obscured glyphs; HSR output and agent outputs were NOT used as labels.",
+  "scope": [
+    "4 complete physical columns C21,C22,C24,C27 (68 cells)",
+    "10 additional cells submitted by agent v5 run1 outside those columns"
+  ],
+  "caveats": [
+    "Not full-page GT: remaining 415 cells of the 493-cell grid are unannotated.",
+    "Faded rows (e.g. C21/C22 R1-3, C27 R3-4/R14-17) are medium-confidence manual readings.",
+    "C15_R17 is ink-obscured; char=中 is context-inferred with low visual certainty.",
+    "Edition glyph differences (勸/觀, 尒/爾, 於/于) are preserved as seen in the rubbing where legible.",
+    "HSR 129-box file is model output, not ground truth, and conflicts with this manual subset in places."
+  ],
+  "cells": [
+    {
+      "cell_id": "C21_R01",
+      "column": 21,
+      "row": 1,
+      "bbox_px": [
+        564,
+        45,
+        623,
+        99
+      ],
+      "char": "汝",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R02",
+      "column": 21,
+      "row": 2,
+      "bbox_px": [
+        564,
+        99,
+        623,
+        152
+      ],
+      "char": "說",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R03",
+      "column": 21,
+      "row": 3,
+      "bbox_px": [
+        564,
+        152,
+        623,
+        206
+      ],
+      "char": "者",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R04",
+      "column": 21,
+      "row": 4,
+      "bbox_px": [
+        564,
+        206,
+        623,
+        259
+      ],
+      "char": "即",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R05",
+      "column": 21,
+      "row": 5,
+      "bbox_px": [
+        564,
+        259,
+        623,
+        313
+      ],
+      "char": "是",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R06",
+      "column": 21,
+      "row": 6,
+      "bbox_px": [
+        564,
+        313,
+        623,
+        366
+      ],
+      "char": "見",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R07",
+      "column": 21,
+      "row": 7,
+      "bbox_px": [
+        564,
+        366,
+        623,
+        420
+      ],
+      "char": "佛",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R08",
+      "column": 21,
+      "row": 8,
+      "bbox_px": [
+        564,
+        420,
+        623,
+        473
+      ],
+      "char": "思",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R09",
+      "column": 21,
+      "row": 9,
+      "bbox_px": [
+        564,
+        473,
+        623,
+        527
+      ],
+      "char": "此",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R10",
+      "column": 21,
+      "row": 10,
+      "bbox_px": [
+        564,
+        527,
+        623,
+        580
+      ],
+      "char": "義",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R11",
+      "column": 21,
+      "row": 11,
+      "bbox_px": [
+        564,
+        580,
+        623,
+        634
+      ],
+      "char": "者",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R12",
+      "column": 21,
+      "row": 12,
+      "bbox_px": [
+        564,
+        634,
+        623,
+        687
+      ],
+      "char": "具",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R13",
+      "column": 21,
+      "row": 13,
+      "bbox_px": [
+        564,
+        687,
+        623,
+        741
+      ],
+      "char": "足",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R14",
+      "column": 21,
+      "row": 14,
+      "bbox_px": [
+        564,
+        741,
+        623,
+        794
+      ],
+      "char": "見",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R15",
+      "column": 21,
+      "row": 15,
+      "bbox_px": [
+        564,
+        794,
+        623,
+        848
+      ],
+      "char": "佛",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R16",
+      "column": 21,
+      "row": 16,
+      "bbox_px": [
+        564,
+        848,
+        623,
+        901
+      ],
+      "char": "微",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C21_R17",
+      "column": 21,
+      "row": 17,
+      "bbox_px": [
+        564,
+        901,
+        623,
+        955
+      ],
+      "char": "妙",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R01",
+      "column": 22,
+      "row": 1,
+      "bbox_px": [
+        506,
+        45,
+        564,
+        99
+      ],
+      "char": "色",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R02",
+      "column": 22,
+      "row": 2,
+      "bbox_px": [
+        506,
+        99,
+        564,
+        152
+      ],
+      "char": "身",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R03",
+      "column": 22,
+      "row": 3,
+      "bbox_px": [
+        506,
+        152,
+        564,
+        206
+      ],
+      "char": "尒",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R04",
+      "column": 22,
+      "row": 4,
+      "bbox_px": [
+        506,
+        206,
+        564,
+        259
+      ],
+      "char": "時",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R05",
+      "column": 22,
+      "row": 5,
+      "bbox_px": [
+        506,
+        259,
+        564,
+        313
+      ],
+      "char": "文",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R06",
+      "column": 22,
+      "row": 6,
+      "bbox_px": [
+        506,
+        313,
+        564,
+        366
+      ],
+      "char": "殊",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R07",
+      "column": 22,
+      "row": 7,
+      "bbox_px": [
+        506,
+        366,
+        564,
+        420
+      ],
+      "char": "說",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R08",
+      "column": 22,
+      "row": 8,
+      "bbox_px": [
+        506,
+        420,
+        564,
+        473
+      ],
+      "char": "此",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R09",
+      "column": 22,
+      "row": 9,
+      "bbox_px": [
+        506,
+        473,
+        564,
+        527
+      ],
+      "char": "語",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R10",
+      "column": 22,
+      "row": 10,
+      "bbox_px": [
+        506,
+        527,
+        564,
+        580
+      ],
+      "char": "已",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R11",
+      "column": 22,
+      "row": 11,
+      "bbox_px": [
+        506,
+        580,
+        564,
+        634
+      ],
+      "char": "與",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R12",
+      "column": 22,
+      "row": 12,
+      "bbox_px": [
+        506,
+        634,
+        564,
+        687
+      ],
+      "char": "諸",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R13",
+      "column": 22,
+      "row": 13,
+      "bbox_px": [
+        506,
+        687,
+        564,
+        741
+      ],
+      "char": "菩",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R14",
+      "column": 22,
+      "row": 14,
+      "bbox_px": [
+        506,
+        741,
+        564,
+        794
+      ],
+      "char": "薩",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R15",
+      "column": 22,
+      "row": 15,
+      "bbox_px": [
+        506,
+        794,
+        564,
+        848
+      ],
+      "char": "眷",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R16",
+      "column": 22,
+      "row": 16,
+      "bbox_px": [
+        506,
+        848,
+        564,
+        901
+      ],
+      "char": "屬",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C22_R17",
+      "column": 22,
+      "row": 17,
+      "bbox_px": [
+        506,
+        901,
+        564,
+        955
+      ],
+      "char": "大",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R01",
+      "column": 24,
+      "row": 1,
+      "bbox_px": [
+        389,
+        45,
+        447,
+        99
+      ],
+      "char": "佛",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R02",
+      "column": 24,
+      "row": 2,
+      "bbox_px": [
+        389,
+        99,
+        447,
+        152
+      ],
+      "char": "告",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R03",
+      "column": 24,
+      "row": 3,
+      "bbox_px": [
+        389,
+        152,
+        447,
+        206
+      ],
+      "char": "文",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R04",
+      "column": 24,
+      "row": 4,
+      "bbox_px": [
+        389,
+        206,
+        447,
+        259
+      ],
+      "char": "殊",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R05",
+      "column": 24,
+      "row": 5,
+      "bbox_px": [
+        389,
+        259,
+        447,
+        313
+      ],
+      "char": "佛",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R06",
+      "column": 24,
+      "row": 6,
+      "bbox_px": [
+        389,
+        313,
+        447,
+        366
+      ],
+      "char": "子",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R07",
+      "column": 24,
+      "row": 7,
+      "bbox_px": [
+        389,
+        366,
+        447,
+        420
+      ],
+      "char": "汝",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R08",
+      "column": 24,
+      "row": 8,
+      "bbox_px": [
+        389,
+        420,
+        447,
+        473
+      ],
+      "char": "今",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R09",
+      "column": 24,
+      "row": 9,
+      "bbox_px": [
+        389,
+        473,
+        447,
+        527
+      ],
+      "char": "在",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R10",
+      "column": 24,
+      "row": 10,
+      "bbox_px": [
+        389,
+        527,
+        447,
+        580
+      ],
+      "char": "座",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R11",
+      "column": 24,
+      "row": 11,
+      "bbox_px": [
+        389,
+        580,
+        447,
+        634
+      ],
+      "char": "作",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R12",
+      "column": 24,
+      "row": 12,
+      "bbox_px": [
+        389,
+        634,
+        447,
+        687
+      ],
+      "char": "此",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R13",
+      "column": 24,
+      "row": 13,
+      "bbox_px": [
+        389,
+        687,
+        447,
+        741
+      ],
+      "char": "勸",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R14",
+      "column": 24,
+      "row": 14,
+      "bbox_px": [
+        389,
+        741,
+        447,
+        794
+      ],
+      "char": "時",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R15",
+      "column": 24,
+      "row": 15,
+      "bbox_px": [
+        389,
+        794,
+        447,
+        848
+      ],
+      "char": "地",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R16",
+      "column": 24,
+      "row": 16,
+      "bbox_px": [
+        389,
+        848,
+        447,
+        901
+      ],
+      "char": "生",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C24_R17",
+      "column": 24,
+      "row": 17,
+      "bbox_px": [
+        389,
+        901,
+        447,
+        955
+      ],
+      "char": "蓮",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R01",
+      "column": 27,
+      "row": 1,
+      "bbox_px": [
+        214,
+        45,
+        272,
+        99
+      ],
+      "char": "佛",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R02",
+      "column": 27,
+      "row": 2,
+      "bbox_px": [
+        214,
+        99,
+        272,
+        152
+      ],
+      "char": "言",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R03",
+      "column": 27,
+      "row": 3,
+      "bbox_px": [
+        214,
+        152,
+        272,
+        206
+      ],
+      "char": "世",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R04",
+      "column": 27,
+      "row": 4,
+      "bbox_px": [
+        214,
+        206,
+        272,
+        259
+      ],
+      "char": "尊",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R05",
+      "column": 27,
+      "row": 5,
+      "bbox_px": [
+        214,
+        259,
+        272,
+        313
+      ],
+      "char": "我",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R06",
+      "column": 27,
+      "row": 6,
+      "bbox_px": [
+        214,
+        313,
+        272,
+        366
+      ],
+      "char": "今",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R07",
+      "column": 27,
+      "row": 7,
+      "bbox_px": [
+        214,
+        366,
+        272,
+        420
+      ],
+      "char": "自",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R08",
+      "column": 27,
+      "row": 8,
+      "bbox_px": [
+        214,
+        420,
+        272,
+        473
+      ],
+      "char": "欲",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R09",
+      "column": 27,
+      "row": 9,
+      "bbox_px": [
+        214,
+        473,
+        272,
+        527
+      ],
+      "char": "說",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R10",
+      "column": 27,
+      "row": 10,
+      "bbox_px": [
+        214,
+        527,
+        272,
+        580
+      ],
+      "char": "於",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R11",
+      "column": 27,
+      "row": 11,
+      "bbox_px": [
+        214,
+        580,
+        272,
+        634
+      ],
+      "char": "往",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R12",
+      "column": 27,
+      "row": 12,
+      "bbox_px": [
+        214,
+        634,
+        272,
+        687
+      ],
+      "char": "昔",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R13",
+      "column": 27,
+      "row": 13,
+      "bbox_px": [
+        214,
+        687,
+        272,
+        741
+      ],
+      "char": "本",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R14",
+      "column": 27,
+      "row": 14,
+      "bbox_px": [
+        214,
+        741,
+        272,
+        794
+      ],
+      "char": "生",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R15",
+      "column": 27,
+      "row": 15,
+      "bbox_px": [
+        214,
+        794,
+        272,
+        848
+      ],
+      "char": "因",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R16",
+      "column": 27,
+      "row": 16,
+      "bbox_px": [
+        214,
+        848,
+        272,
+        901
+      ],
+      "char": "緣",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C27_R17",
+      "column": 27,
+      "row": 17,
+      "bbox_px": [
+        214,
+        901,
+        272,
+        955
+      ],
+      "char": "唯",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "full_column"
+    },
+    {
+      "cell_id": "C01_R14",
+      "column": 1,
+      "row": 14,
+      "bbox_px": [
+        1733,
+        741,
+        1792,
+        794
+      ],
+      "char": null,
+      "status": "empty",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "run1_submitted_cell",
+      "notes": "blank layout cell in title column; no glyph visible"
+    },
+    {
+      "cell_id": "C11_R16",
+      "column": 11,
+      "row": 16,
+      "bbox_px": [
+        1149,
+        848,
+        1207,
+        901
+      ],
+      "char": "不",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "run1_submitted_cell",
+      "notes": "glyph legible; minor surface noise only"
+    },
+    {
+      "cell_id": "C11_R17",
+      "column": 11,
+      "row": 17,
+      "bbox_px": [
+        1149,
+        901,
+        1207,
+        955
+      ],
+      "char": "息",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "run1_submitted_cell",
+      "notes": "glyph legible"
+    },
+    {
+      "cell_id": "C15_R17",
+      "column": 15,
+      "row": 17,
+      "bbox_px": [
+        915,
+        901,
+        973,
+        955
+      ],
+      "char": "中",
+      "status": "obscured",
+      "damage": true,
+      "annotation_conf": "low",
+      "scope": "run1_submitted_cell",
+      "notes": "white ink-obscured patch; char inferred from context, low visual certainty"
+    },
+    {
+      "cell_id": "C17_R17",
+      "column": 17,
+      "row": 17,
+      "bbox_px": [
+        798,
+        901,
+        857,
+        955
+      ],
+      "char": "佛",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "run1_submitted_cell",
+      "notes": "glyph legible"
+    },
+    {
+      "cell_id": "C18_R13",
+      "column": 18,
+      "row": 13,
+      "bbox_px": [
+        740,
+        687,
+        798,
+        741
+      ],
+      "char": "眾",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "run1_submitted_cell",
+      "notes": "glyph legible"
+    },
+    {
+      "cell_id": "C18_R17",
+      "column": 18,
+      "row": 17,
+      "bbox_px": [
+        740,
+        901,
+        798,
+        955
+      ],
+      "char": "佛",
+      "status": "intact",
+      "damage": false,
+      "annotation_conf": "high",
+      "scope": "run1_submitted_cell",
+      "notes": "glyph legible"
+    },
+    {
+      "cell_id": "C19_R09",
+      "column": 19,
+      "row": 9,
+      "bbox_px": [
+        681,
+        473,
+        740,
+        527
+      ],
+      "char": "難",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "run1_submitted_cell",
+      "notes": "worn/abraded strokes but legible"
+    },
+    {
+      "cell_id": "C20_R09",
+      "column": 20,
+      "row": 9,
+      "bbox_px": [
+        623,
+        473,
+        681,
+        527
+      ],
+      "char": "慎",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "run1_submitted_cell",
+      "notes": "worn/abraded strokes but legible"
+    },
+    {
+      "cell_id": "C26_R12",
+      "column": 26,
+      "row": 12,
+      "bbox_px": [
+        272,
+        634,
+        331,
+        687
+      ],
+      "char": "子",
+      "status": "partial",
+      "damage": true,
+      "annotation_conf": "medium",
+      "scope": "run1_submitted_cell",
+      "notes": "faded glyph, legible with some stroke loss"
+    }
+  ]
+}
