@@ -1,0 +1,1893 @@
+{
+  "slots": [
+    {
+      "bbox": [
+        1735,
+        467,
+        1804,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "工",
+      "recovered_character": "左",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 7,
+      "prev_char": "九",
+      "next_char": "一",
+      "slot_id": 0
+    },
+    {
+      "bbox": [
+        1735,
+        506,
+        1804,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "土",
+      "recovered_character": "王",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 7,
+      "prev_char": "九",
+      "next_char": "一",
+      "slot_id": 1
+    },
+    {
+      "bbox": [
+        1735,
+        545,
+        1804,
+        584
+      ],
+      "damage_type": "partial",
+      "observed_character": "器",
+      "recovered_character": "器",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "一",
+      "tile": 7,
+      "prev_char": "九",
+      "next_char": "器",
+      "slot_id": 2
+    },
+    {
+      "bbox": [
+        1735,
+        623,
+        1804,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "器",
+      "recovered_character": "器",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 7,
+      "prev_char": "一",
+      "next_char": "器",
+      "slot_id": 3
+    },
+    {
+      "bbox": [
+        1735,
+        662,
+        1804,
+        701
+      ],
+      "damage_type": "partial",
+      "observed_character": "器",
+      "recovered_character": "器",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "器",
+      "tile": 7,
+      "prev_char": "一",
+      "next_char": "諸",
+      "slot_id": 4
+    },
+    {
+      "bbox": [
+        1646,
+        287,
+        1721,
+        332
+      ],
+      "damage_type": "partial",
+      "observed_character": "諸",
+      "recovered_character": "諸",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "諸",
+      "tile": 6,
+      "prev_char": "方",
+      "next_char": "佛",
+      "slot_id": 5
+    },
+    {
+      "bbox": [
+        1600,
+        545,
+        1668,
+        584
+      ],
+      "damage_type": "partial",
+      "observed_character": "何",
+      "recovered_character": "何",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "況",
+      "tile": 7,
+      "prev_char": "何",
+      "next_char": "具",
+      "slot_id": 6
+    },
+    {
+      "bbox": [
+        1533,
+        545,
+        1600,
+        584
+      ],
+      "damage_type": "partial",
+      "observed_character": "力",
+      "recovered_character": "勑",
+      "confidence": 0.2,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "無",
+      "tile": 7,
+      "prev_char": "力",
+      "next_char": "畏",
+      "slot_id": 7
+    },
+    {
+      "bbox": [
+        1533,
+        662,
+        1600,
+        701
+      ],
+      "damage_type": "partial",
+      "observed_character": "畏",
+      "recovered_character": "畏",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 7,
+      "prev_char": "畏",
+      "next_char": "妙",
+      "slot_id": 8
+    },
+    {
+      "bbox": [
+        1465,
+        623,
+        1533,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "夫",
+      "recovered_character": "想",
+      "confidence": 0.2,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 7,
+      "prev_char": "所",
+      "next_char": "想",
+      "slot_id": 9
+    },
+    {
+      "bbox": [
+        1423,
+        287,
+        1498,
+        332
+      ],
+      "damage_type": "partial",
+      "observed_character": "如",
+      "recovered_character": "如",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "此",
+      "tile": 6,
+      "prev_char": "如",
+      "next_char": "妙",
+      "slot_id": 10
+    },
+    {
+      "bbox": [
+        1397,
+        623,
+        1465,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "當",
+      "recovered_character": "當",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 7,
+      "prev_char": "復",
+      "next_char": "者",
+      "slot_id": 11
+    },
+    {
+      "bbox": [
+        1397,
+        662,
+        1465,
+        701
+      ],
+      "damage_type": "partial",
+      "observed_character": "復",
+      "recovered_character": "復",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 7,
+      "prev_char": "復",
+      "next_char": "者",
+      "slot_id": 12
+    },
+    {
+      "bbox": [
+        1330,
+        389,
+        1397,
+        428
+      ],
+      "damage_type": "partial",
+      "observed_character": "相",
+      "recovered_character": "相",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "所",
+      "tile": 7,
+      "prev_char": "者",
+      "next_char": "謂",
+      "slot_id": 13
+    },
+    {
+      "bbox": [
+        1238,
+        785,
+        1280,
+        838
+      ],
+      "damage_type": "partial",
+      "observed_character": "不",
+      "recovered_character": "前",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "生",
+      "tile": 5,
+      "prev_char": "不",
+      "next_char": "前",
+      "slot_id": 14
+    },
+    {
+      "bbox": [
+        1098,
+        891,
+        1168,
+        944
+      ],
+      "damage_type": "partial",
+      "observed_character": "息",
+      "recovered_character": "息",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "息",
+      "tile": 5,
+      "prev_char": "不",
+      "next_char": "觀",
+      "slot_id": 15
+    },
+    {
+      "bbox": [
+        1067,
+        623,
+        1137,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "系",
+      "recovered_character": "系",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "觀",
+      "tile": 4,
+      "prev_char": "念",
+      "next_char": "時",
+      "slot_id": 16
+    },
+    {
+      "bbox": [
+        1028,
+        680,
+        1098,
+        732
+      ],
+      "damage_type": "partial",
+      "observed_character": "觀",
+      "recovered_character": "觀",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "觀",
+      "tile": 5,
+      "prev_char": "息",
+      "next_char": "佛",
+      "slot_id": 17
+    },
+    {
+      "bbox": [
+        1028,
+        838,
+        1098,
+        891
+      ],
+      "damage_type": "partial",
+      "observed_character": "昧",
+      "recovered_character": "昧",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "昧",
+      "tile": 5,
+      "prev_char": "三",
+      "next_char": "介",
+      "slot_id": 18
+    },
+    {
+      "bbox": [
+        1017,
+        102,
+        1098,
+        153
+      ],
+      "damage_type": "partial",
+      "observed_character": "聞",
+      "recovered_character": "聞",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "聞",
+      "tile": 3,
+      "prev_char": "但",
+      "next_char": "佛",
+      "slot_id": 19
+    },
+    {
+      "bbox": [
+        1017,
+        256,
+        1098,
+        307
+      ],
+      "damage_type": "partial",
+      "observed_character": "獲",
+      "recovered_character": "獲",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "獲",
+      "tile": 3,
+      "prev_char": "召",
+      "next_char": "如",
+      "slot_id": 20
+    },
+    {
+      "bbox": [
+        997,
+        389,
+        1067,
+        428
+      ],
+      "damage_type": "partial",
+      "observed_character": "於",
+      "recovered_character": "於",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "於",
+      "tile": 4,
+      "prev_char": "時",
+      "next_char": "虛",
+      "slot_id": 21
+    },
+    {
+      "bbox": [
+        997,
+        428,
+        1067,
+        467
+      ],
+      "damage_type": "partial",
+      "observed_character": "於",
+      "recovered_character": "於",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "虛",
+      "tile": 4,
+      "prev_char": "於",
+      "next_char": "空",
+      "slot_id": 22
+    },
+    {
+      "bbox": [
+        888,
+        891,
+        958,
+        944
+      ],
+      "damage_type": "partial",
+      "observed_character": "細",
+      "recovered_character": "細",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "牟",
+      "tile": 5,
+      "prev_char": "迦",
+      "next_char": "尼",
+      "slot_id": 23
+    },
+    {
+      "bbox": [
+        888,
+        944,
+        958,
+        997
+      ],
+      "damage_type": "partial",
+      "observed_character": "尼",
+      "recovered_character": "尼",
+      "confidence": 0.5,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "尼",
+      "tile": 5,
+      "prev_char": "牟",
+      "next_char": "坐",
+      "slot_id": 24
+    },
+    {
+      "bbox": [
+        857,
+        467,
+        927,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "中",
+      "recovered_character": "中",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "結",
+      "tile": 4,
+      "prev_char": "子",
+      "next_char": "跏",
+      "slot_id": 25
+    },
+    {
+      "bbox": [
+        818,
+        891,
+        888,
+        944
+      ],
+      "damage_type": "partial",
+      "observed_character": "傳",
+      "recovered_character": "傳",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "下",
+      "tile": 5,
+      "prev_char": "臺",
+      "next_char": "哉",
+      "slot_id": 26
+    },
+    {
+      "bbox": [
+        787,
+        506,
+        857,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "身",
+      "recovered_character": "身",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "言",
+      "tile": 4,
+      "prev_char": "讚",
+      "next_char": "善",
+      "slot_id": 27
+    },
+    {
+      "bbox": [
+        787,
+        545,
+        857,
+        584
+      ],
+      "damage_type": "partial",
+      "observed_character": "善",
+      "recovered_character": "善",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "善",
+      "tile": 4,
+      "prev_char": "言",
+      "next_char": "哉",
+      "slot_id": 28
+    },
+    {
+      "bbox": [
+        748,
+        785,
+        818,
+        838
+      ],
+      "damage_type": "partial",
+      "observed_character": "不",
+      "recovered_character": "不",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "哉",
+      "tile": 5,
+      "prev_char": "善",
+      "next_char": "釋",
+      "slot_id": 29
+    },
+    {
+      "bbox": [
+        717,
+        350,
+        787,
+        389
+      ],
+      "damage_type": "partial",
+      "observed_character": "哉",
+      "recovered_character": "哉",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "尊",
+      "tile": 4,
+      "prev_char": "哉",
+      "next_char": "說",
+      "slot_id": 30
+    },
+    {
+      "bbox": [
+        717,
+        428,
+        787,
+        467
+      ],
+      "damage_type": "partial",
+      "observed_character": "未",
+      "recovered_character": "未",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "佛",
+      "tile": 4,
+      "prev_char": "說",
+      "next_char": "身",
+      "slot_id": 31
+    },
+    {
+      "bbox": [
+        717,
+        506,
+        787,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "相",
+      "recovered_character": "相",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "相",
+      "tile": 4,
+      "prev_char": "身",
+      "next_char": "示",
+      "slot_id": 32
+    },
+    {
+      "bbox": [
+        717,
+        584,
+        787,
+        623
+      ],
+      "damage_type": "partial",
+      "observed_character": "凡",
+      "recovered_character": "凡",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "佛",
+      "tile": 4,
+      "prev_char": "示",
+      "next_char": "為",
+      "slot_id": 33
+    },
+    {
+      "bbox": [
+        647,
+        467,
+        717,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "世",
+      "recovered_character": "世",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "世",
+      "tile": 4,
+      "prev_char": "來",
+      "next_char": "凡",
+      "slot_id": 34
+    },
+    {
+      "bbox": [
+        647,
+        506,
+        717,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "勿",
+      "recovered_character": "勿",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "凡",
+      "tile": 4,
+      "prev_char": "世",
+      "next_char": "愚",
+      "slot_id": 35
+    },
+    {
+      "bbox": [
+        608,
+        680,
+        678,
+        732
+      ],
+      "damage_type": "partial",
+      "observed_character": "未",
+      "recovered_character": "未",
+      "confidence": 0.6,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "衆",
+      "tile": 5,
+      "prev_char": "佛",
+      "next_char": "生",
+      "slot_id": 36
+    },
+    {
+      "bbox": [
+        599,
+        467,
+        669,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "慎",
+      "recovered_character": "慎",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "慎",
+      "tile": 1,
+      "prev_char": "語",
+      "next_char": "勿",
+      "slot_id": 37
+    },
+    {
+      "bbox": [
+        580,
+        51,
+        660,
+        102
+      ],
+      "damage_type": "partial",
+      "observed_character": "依",
+      "recovered_character": "依",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "迦",
+      "tile": 3,
+      "prev_char": "處",
+      "next_char": "牟",
+      "slot_id": 38
+    },
+    {
+      "bbox": [
+        580,
+        102,
+        660,
+        153
+      ],
+      "damage_type": "partial",
+      "observed_character": "名",
+      "recovered_character": "名",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "牟",
+      "tile": 3,
+      "prev_char": "迦",
+      "next_char": "尼",
+      "slot_id": 39
+    },
+    {
+      "bbox": [
+        580,
+        506,
+        647,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "者",
+      "recovered_character": "者",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "者",
+      "tile": 4,
+      "prev_char": "義",
+      "next_char": "具",
+      "slot_id": 40
+    },
+    {
+      "bbox": [
+        549,
+        41,
+        619,
+        102
+      ],
+      "damage_type": "partial",
+      "observed_character": "故",
+      "recovered_character": "故",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "故",
+      "tile": 0,
+      "prev_char": "持",
+      "next_char": "說",
+      "slot_id": 41
+    },
+    {
+      "bbox": [
+        549,
+        102,
+        619,
+        164
+      ],
+      "damage_type": "partial",
+      "observed_character": "說",
+      "recovered_character": "說",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "說",
+      "tile": 0,
+      "prev_char": "故",
+      "next_char": "音",
+      "slot_id": 42
+    },
+    {
+      "bbox": [
+        529,
+        506,
+        599,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "義",
+      "recovered_character": "義",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "義",
+      "tile": 1,
+      "prev_char": "此",
+      "next_char": "者",
+      "slot_id": 43
+    },
+    {
+      "bbox": [
+        479,
+        41,
+        549,
+        102
+      ],
+      "damage_type": "partial",
+      "observed_character": "爾",
+      "recovered_character": "爾",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "云",
+      "tile": 0,
+      "prev_char": "見",
+      "next_char": "爾",
+      "slot_id": 44
+    },
+    {
+      "bbox": [
+        479,
+        102,
+        549,
+        164
+      ],
+      "damage_type": "partial",
+      "observed_character": "尔",
+      "recovered_character": "尔",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "爾",
+      "tile": 0,
+      "prev_char": "云",
+      "next_char": "不",
+      "slot_id": 45
+    },
+    {
+      "bbox": [
+        479,
+        164,
+        549,
+        225
+      ],
+      "damage_type": "partial",
+      "observed_character": "不",
+      "recovered_character": "不",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "不",
+      "tile": 0,
+      "prev_char": "爾",
+      "next_char": "時",
+      "slot_id": 46
+    },
+    {
+      "bbox": [
+        459,
+        350,
+        529,
+        389
+      ],
+      "damage_type": "partial",
+      "observed_character": "诛",
+      "recovered_character": "诛",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "不",
+      "tile": 1,
+      "prev_char": "足",
+      "next_char": "說",
+      "slot_id": 47
+    },
+    {
+      "bbox": [
+        409,
+        41,
+        479,
+        102
+      ],
+      "damage_type": "partial",
+      "observed_character": "佛",
+      "recovered_character": "佛",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "無",
+      "tile": 0,
+      "prev_char": "殊",
+      "next_char": "從",
+      "slot_id": 48
+    },
+    {
+      "bbox": [
+        409,
+        102,
+        479,
+        164
+      ],
+      "damage_type": "partial",
+      "observed_character": "王",
+      "recovered_character": "主",
+      "confidence": 0.5,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "從",
+      "tile": 0,
+      "prev_char": "無",
+      "next_char": "雲",
+      "slot_id": 49
+    },
+    {
+      "bbox": [
+        409,
+        164,
+        479,
+        225
+      ],
+      "damage_type": "partial",
+      "observed_character": "雲",
+      "recovered_character": "雲",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "雲",
+      "tile": 0,
+      "prev_char": "從",
+      "next_char": "而",
+      "slot_id": 50
+    },
+    {
+      "bbox": [
+        389,
+        350,
+        459,
+        389
+      ],
+      "damage_type": "partial",
+      "observed_character": "敬",
+      "recovered_character": "敬",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "敬",
+      "tile": 1,
+      "prev_char": "益",
+      "next_char": "禮",
+      "slot_id": 51
+    },
+    {
+      "bbox": [
+        389,
+        506,
+        459,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "远",
+      "recovered_character": "远",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "遠",
+      "tile": 1,
+      "prev_char": "足",
+      "next_char": "佛",
+      "slot_id": 52
+    },
+    {
+      "bbox": [
+        360,
+        778,
+        437,
+        828
+      ],
+      "damage_type": "partial",
+      "observed_character": "地",
+      "recovered_character": "地",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "住",
+      "tile": 2,
+      "prev_char": "却",
+      "next_char": "一",
+      "slot_id": 53
+    },
+    {
+      "bbox": [
+        360,
+        828,
+        437,
+        877
+      ],
+      "damage_type": "partial",
+      "observed_character": "生",
+      "recovered_character": "生",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "一",
+      "tile": 2,
+      "prev_char": "住",
+      "next_char": "面",
+      "slot_id": 54
+    },
+    {
+      "bbox": [
+        360,
+        877,
+        437,
+        927
+      ],
+      "damage_type": "partial",
+      "observed_character": "生",
+      "recovered_character": "生",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "面",
+      "tile": 2,
+      "prev_char": "一",
+      "next_char": "勸",
+      "slot_id": 55
+    },
+    {
+      "bbox": [
+        339,
+        164,
+        409,
+        225
+      ],
+      "damage_type": "partial",
+      "observed_character": "告",
+      "recovered_character": "告",
+      "confidence": 0.97,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "文",
+      "tile": 0,
+      "prev_char": "告",
+      "next_char": "殊",
+      "slot_id": 56
+    },
+    {
+      "bbox": [
+        339,
+        225,
+        409,
+        287
+      ],
+      "damage_type": "partial",
+      "observed_character": "殊",
+      "recovered_character": "殊",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "殊",
+      "tile": 0,
+      "prev_char": "文",
+      "next_char": "佛",
+      "slot_id": 57
+    },
+    {
+      "bbox": [
+        319,
+        389,
+        389,
+        428
+      ],
+      "damage_type": "partial",
+      "observed_character": "中",
+      "recovered_character": "中",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "汝",
+      "tile": 1,
+      "prev_char": "十",
+      "next_char": "今",
+      "slot_id": 58
+    },
+    {
+      "bbox": [
+        319,
+        467,
+        389,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "南",
+      "recovered_character": "南",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "在",
+      "tile": 1,
+      "prev_char": "今",
+      "next_char": "坐",
+      "slot_id": 59
+    },
+    {
+      "bbox": [
+        319,
+        506,
+        389,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "坐",
+      "recovered_character": "坐",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "坐",
+      "tile": 1,
+      "prev_char": "在",
+      "next_char": "作",
+      "slot_id": 60
+    },
+    {
+      "bbox": [
+        319,
+        623,
+        389,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "師",
+      "recovered_character": "師",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "勸",
+      "tile": 1,
+      "prev_char": "此",
+      "next_char": "一",
+      "slot_id": 61
+    },
+    {
+      "bbox": [
+        276,
+        778,
+        353,
+        828
+      ],
+      "damage_type": "partial",
+      "observed_character": "生",
+      "recovered_character": "生",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "地",
+      "tile": 2,
+      "prev_char": "時",
+      "next_char": "生",
+      "slot_id": 62
+    },
+    {
+      "bbox": [
+        276,
+        828,
+        353,
+        877
+      ],
+      "damage_type": "partial",
+      "observed_character": "請",
+      "recovered_character": "請",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "生",
+      "tile": 2,
+      "prev_char": "地",
+      "next_char": "運",
+      "slot_id": 63
+    },
+    {
+      "bbox": [
+        276,
+        877,
+        353,
+        927
+      ],
+      "damage_type": "partial",
+      "observed_character": "利",
+      "recovered_character": "利",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "運",
+      "tile": 2,
+      "prev_char": "生",
+      "next_char": "利",
+      "slot_id": 64
+    },
+    {
+      "bbox": [
+        269,
+        348,
+        339,
+        410
+      ],
+      "damage_type": "partial",
+      "observed_character": "滿",
+      "recovered_character": "滿",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "滿",
+      "tile": 0,
+      "prev_char": "等",
+      "next_char": "坐",
+      "slot_id": 65
+    },
+    {
+      "bbox": [
+        249,
+        428,
+        319,
+        467
+      ],
+      "damage_type": "partial",
+      "observed_character": "師",
+      "recovered_character": "師",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "旬",
+      "tile": 1,
+      "prev_char": "由",
+      "next_char": "文",
+      "slot_id": 66
+    },
+    {
+      "bbox": [
+        249,
+        584,
+        319,
+        623
+      ],
+      "damage_type": "partial",
+      "observed_character": "王",
+      "recovered_character": "王",
+      "confidence": 0.5,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "利",
+      "tile": 1,
+      "prev_char": "師",
+      "next_char": "文",
+      "slot_id": 67
+    },
+    {
+      "bbox": [
+        199,
+        102,
+        269,
+        164
+      ],
+      "damage_type": "partial",
+      "observed_character": "芳",
+      "recovered_character": "芳",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "蓮",
+      "tile": 0,
+      "prev_char": "坐",
+      "next_char": "花",
+      "slot_id": 68
+    },
+    {
+      "bbox": [
+        199,
+        164,
+        269,
+        225
+      ],
+      "damage_type": "partial",
+      "observed_character": "華",
+      "recovered_character": "華",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "花",
+      "tile": 0,
+      "prev_char": "蓮",
+      "next_char": "上",
+      "slot_id": 69
+    },
+    {
+      "bbox": [
+        199,
+        225,
+        269,
+        287
+      ],
+      "damage_type": "partial",
+      "observed_character": "西",
+      "recovered_character": "西",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "上",
+      "tile": 0,
+      "prev_char": "花",
+      "next_char": "大",
+      "slot_id": 70
+    },
+    {
+      "bbox": [
+        192,
+        877,
+        269,
+        927
+      ],
+      "damage_type": "partial",
+      "observed_character": "薩",
+      "recovered_character": "薩",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "薩",
+      "tile": 2,
+      "prev_char": "菩",
+      "next_char": "院",
+      "slot_id": 71
+    },
+    {
+      "bbox": [
+        179,
+        467,
+        249,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "利",
+      "recovered_character": "利",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "利",
+      "tile": 1,
+      "prev_char": "師",
+      "next_char": "法",
+      "slot_id": 72
+    },
+    {
+      "bbox": [
+        179,
+        506,
+        249,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "法",
+      "recovered_character": "法",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "法",
+      "tile": 1,
+      "prev_char": "利",
+      "next_char": "下",
+      "slot_id": 73
+    },
+    {
+      "bbox": [
+        179,
+        545,
+        249,
+        584
+      ],
+      "damage_type": "partial",
+      "observed_character": "法",
+      "recovered_character": "法",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "下",
+      "tile": 1,
+      "prev_char": "法",
+      "next_char": "十",
+      "slot_id": 74
+    },
+    {
+      "bbox": [
+        179,
+        584,
+        249,
+        623
+      ],
+      "damage_type": "partial",
+      "observed_character": "王",
+      "recovered_character": "王",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "十",
+      "tile": 1,
+      "prev_char": "下",
+      "next_char": "既",
+      "slot_id": 75
+    },
+    {
+      "bbox": [
+        179,
+        623,
+        249,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "既",
+      "recovered_character": "既",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "既",
+      "tile": 1,
+      "prev_char": "十",
+      "next_char": "今",
+      "slot_id": 76
+    },
+    {
+      "bbox": [
+        109,
+        350,
+        179,
+        389
+      ],
+      "damage_type": "partial",
+      "observed_character": "威",
+      "recovered_character": "威",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "今",
+      "tile": 1,
+      "prev_char": "既",
+      "next_char": "自",
+      "slot_id": 77
+    },
+    {
+      "bbox": [
+        109,
+        428,
+        179,
+        467
+      ],
+      "damage_type": "partial",
+      "observed_character": "以",
+      "recovered_character": "以",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "以",
+      "tile": 1,
+      "prev_char": "自",
+      "next_char": "說",
+      "slot_id": 78
+    },
+    {
+      "bbox": [
+        109,
+        467,
+        179,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "說",
+      "recovered_character": "說",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "說",
+      "tile": 1,
+      "prev_char": "以",
+      "next_char": "於",
+      "slot_id": 79
+    },
+    {
+      "bbox": [
+        109,
+        506,
+        179,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "於",
+      "recovered_character": "於",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "於",
+      "tile": 1,
+      "prev_char": "說",
+      "next_char": "往",
+      "slot_id": 80
+    },
+    {
+      "bbox": [
+        109,
+        545,
+        179,
+        584
+      ],
+      "damage_type": "partial",
+      "observed_character": "往",
+      "recovered_character": "往",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "往",
+      "tile": 1,
+      "prev_char": "於",
+      "next_char": "昔",
+      "slot_id": 81
+    },
+    {
+      "bbox": [
+        109,
+        584,
+        179,
+        623
+      ],
+      "damage_type": "partial",
+      "observed_character": "昔",
+      "recovered_character": "昔",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "昔",
+      "tile": 1,
+      "prev_char": "往",
+      "next_char": "太",
+      "slot_id": 82
+    },
+    {
+      "bbox": [
+        109,
+        623,
+        179,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "太",
+      "recovered_character": "太",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "太",
+      "tile": 1,
+      "prev_char": "昔",
+      "next_char": "威",
+      "slot_id": 83
+    },
+    {
+      "bbox": [
+        108,
+        729,
+        185,
+        778
+      ],
+      "damage_type": "partial",
+      "observed_character": "已",
+      "recovered_character": "已",
+      "confidence": 0.85,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "已",
+      "tile": 2,
+      "prev_char": "院",
+      "next_char": null,
+      "slot_id": 84
+    },
+    {
+      "bbox": [
+        108,
+        778,
+        185,
+        828
+      ],
+      "damage_type": "partial",
+      "observed_character": "已",
+      "recovered_character": "已",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 85
+    },
+    {
+      "bbox": [
+        108,
+        828,
+        185,
+        877
+      ],
+      "damage_type": "erased",
+      "observed_character": null,
+      "recovered_character": "已",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 86
+    },
+    {
+      "bbox": [
+        108,
+        877,
+        185,
+        927
+      ],
+      "damage_type": "erased",
+      "observed_character": null,
+      "recovered_character": "已",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 87
+    },
+    {
+      "bbox": [
+        59,
+        41,
+        129,
+        102
+      ],
+      "damage_type": "partial",
+      "observed_character": "願",
+      "recovered_character": "願",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "願",
+      "tile": 0,
+      "prev_char": "今",
+      "next_char": "世",
+      "slot_id": 88
+    },
+    {
+      "bbox": [
+        59,
+        102,
+        129,
+        164
+      ],
+      "damage_type": "partial",
+      "observed_character": "世",
+      "recovered_character": "世",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "世",
+      "tile": 0,
+      "prev_char": "願",
+      "next_char": "尊",
+      "slot_id": 89
+    },
+    {
+      "bbox": [
+        59,
+        164,
+        129,
+        225
+      ],
+      "damage_type": "partial",
+      "observed_character": "尊",
+      "recovered_character": "尊",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "尊",
+      "tile": 0,
+      "prev_char": "世",
+      "next_char": "加",
+      "slot_id": 90
+    },
+    {
+      "bbox": [
+        59,
+        225,
+        129,
+        287
+      ],
+      "damage_type": "partial",
+      "observed_character": "加",
+      "recovered_character": "加",
+      "confidence": 0.8,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "加",
+      "tile": 0,
+      "prev_char": "尊",
+      "next_char": "我",
+      "slot_id": 91
+    },
+    {
+      "bbox": [
+        59,
+        287,
+        129,
+        348
+      ],
+      "damage_type": "partial",
+      "observed_character": "我",
+      "recovered_character": "我",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "我",
+      "tile": 0,
+      "prev_char": "加",
+      "next_char": "威",
+      "slot_id": 92
+    },
+    {
+      "bbox": [
+        39,
+        350,
+        109,
+        389
+      ],
+      "damage_type": "partial",
+      "observed_character": "威",
+      "recovered_character": "威",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "威",
+      "tile": 1,
+      "prev_char": "太",
+      "next_char": "神",
+      "slot_id": 93
+    },
+    {
+      "bbox": [
+        39,
+        428,
+        109,
+        467
+      ],
+      "damage_type": "partial",
+      "observed_character": "施",
+      "recovered_character": "施",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "施",
+      "tile": 1,
+      "prev_char": "神",
+      "next_char": "主",
+      "slot_id": 94
+    },
+    {
+      "bbox": [
+        39,
+        467,
+        109,
+        506
+      ],
+      "damage_type": "partial",
+      "observed_character": "陳",
+      "recovered_character": "陳",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "主",
+      "tile": 1,
+      "prev_char": "施",
+      "next_char": "陳",
+      "slot_id": 95
+    },
+    {
+      "bbox": [
+        39,
+        506,
+        109,
+        545
+      ],
+      "damage_type": "partial",
+      "observed_character": "同",
+      "recovered_character": "國",
+      "confidence": 0.9,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "陳",
+      "tile": 1,
+      "prev_char": "主",
+      "next_char": "國",
+      "slot_id": 96
+    },
+    {
+      "bbox": [
+        39,
+        584,
+        109,
+        623
+      ],
+      "damage_type": "partial",
+      "observed_character": "別",
+      "recovered_character": "別",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "別",
+      "tile": 1,
+      "prev_char": "國",
+      "next_char": "晉",
+      "slot_id": 97
+    },
+    {
+      "bbox": [
+        39,
+        623,
+        109,
+        662
+      ],
+      "damage_type": "partial",
+      "observed_character": "晉",
+      "recovered_character": "晉",
+      "confidence": 0.75,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": "晉",
+      "tile": 1,
+      "prev_char": "別",
+      "next_char": null,
+      "slot_id": 98
+    },
+    {
+      "bbox": [
+        24,
+        680,
+        101,
+        729
+      ],
+      "damage_type": "partial",
+      "observed_character": "已",
+      "recovered_character": "已",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 99
+    },
+    {
+      "bbox": [
+        24,
+        729,
+        101,
+        778
+      ],
+      "damage_type": "erased",
+      "observed_character": null,
+      "recovered_character": "已",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 100
+    },
+    {
+      "bbox": [
+        24,
+        778,
+        101,
+        828
+      ],
+      "damage_type": "partial",
+      "observed_character": "已",
+      "recovered_character": "已",
+      "confidence": 0.5,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 101
+    },
+    {
+      "bbox": [
+        24,
+        828,
+        101,
+        877
+      ],
+      "damage_type": "partial",
+      "observed_character": "已",
+      "recovered_character": "已",
+      "confidence": 0.5,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 102
+    },
+    {
+      "bbox": [
+        24,
+        877,
+        101,
+        927
+      ],
+      "damage_type": "erased",
+      "observed_character": null,
+      "recovered_character": "已",
+      "confidence": 0.95,
+      "evidence_type": "vlm_crop_tool",
+      "turn1_char": null,
+      "tile": 2,
+      "prev_char": "已",
+      "next_char": null,
+      "slot_id": 103
+    }
+  ],
+  "summary": {
+    "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+    "slots": 104,
+    "accepted": 104,
+    "wall_seconds": 870.6,
+    "vlm_calls": 557,
+    "prompt_tokens": 98135,
+    "predicted_tokens": 43561,
+    "overall_tps": 26.69,
+    "mean_call_seconds": 2.93,
+    "reference_boxes": 129,
+    "recall_iou025": 0.3178,
+    "precision_iou025": 0.3462,
+    "char_acc_on_matched": 0.2927,
+    "matched": 41,
+    "char_ok": 12
+  }
+}

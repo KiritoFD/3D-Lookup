@@ -1,0 +1,17 @@
+{
+  "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+  "slots": 90,
+  "accepted": 82,
+  "wall_seconds": 848.9,
+  "vlm_calls": 450,
+  "prompt_tokens": 71788,
+  "predicted_tokens": 42536,
+  "overall_tps": 30.96,
+  "mean_call_seconds": 3.05,
+  "reference_boxes": 129,
+  "recall_iou025": 0.3876,
+  "precision_iou025": 0.5,
+  "char_acc_on_matched": 0.2,
+  "matched": 50,
+  "char_ok": 10
+}
