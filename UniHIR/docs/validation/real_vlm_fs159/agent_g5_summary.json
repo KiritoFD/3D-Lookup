@@ -1,0 +1,26 @@
+{
+  "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+  "sequence_chars": 504,
+  "flagged": 280,
+  "slots": 42,
+  "disposition_counts": {
+    "submit": 18,
+    "hold": 23,
+    "blank": 1
+  },
+  "accepted": 18,
+  "retrieval_unique_flagged": 0,
+  "wall_seconds": 1009.4,
+  "vlm_calls": 313,
+  "prompt_tokens": 71065,
+  "predicted_tokens": 47145,
+  "mean_call_seconds_serial": 4.39,
+  "reference_boxes": 129,
+  "recall_localized": 0.155,
+  "precision_localized": 0.381,
+  "submitted_correct": 0,
+  "submitted_harm": 18,
+  "submitted_char_precision": 0.0,
+  "recall_submitted_correct": 0.0,
+  "harmless_overreport": 16
+}

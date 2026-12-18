@@ -1,0 +1,113 @@
+[
+  {
+    "ledger": "agent2b_ledger.json",
+    "policy": {
+      "conf_thr": 0.8,
+      "need_agree": true
+    },
+    "slots": 90,
+    "disposition_counts": {
+      "hold": 69,
+      "blank": 21
+    },
+    "localized_recall": 0.3411,
+    "submitted_correct": 0,
+    "submitted_harm": 0,
+    "submitted_char_precision": null,
+    "recall_submitted_correct": 0.0,
+    "harmless_overreport": 44
+  },
+  {
+    "ledger": "agent2b_ledger.json",
+    "policy": {
+      "conf_thr": 0.8,
+      "need_agree": false
+    },
+    "slots": 90,
+    "disposition_counts": {
+      "submit": 37,
+      "hold": 32,
+      "blank": 21
+    },
+    "localized_recall": 0.3411,
+    "submitted_correct": 7,
+    "submitted_harm": 30,
+    "submitted_char_precision": 0.1892,
+    "recall_submitted_correct": 0.0543,
+    "harmless_overreport": 28
+  },
+  {
+    "ledger": "agent2b_ledger.json",
+    "policy": {
+      "conf_thr": 0.65,
+      "need_agree": true
+    },
+    "slots": 90,
+    "disposition_counts": {
+      "hold": 69,
+      "blank": 21
+    },
+    "localized_recall": 0.3411,
+    "submitted_correct": 0,
+    "submitted_harm": 0,
+    "submitted_char_precision": null,
+    "recall_submitted_correct": 0.0,
+    "harmless_overreport": 44
+  },
+  {
+    "ledger": "agent2c_ledger.json",
+    "policy": {
+      "conf_thr": 0.8,
+      "need_agree": true
+    },
+    "slots": 104,
+    "disposition_counts": {
+      "hold": 59,
+      "submit": 41,
+      "blank": 4
+    },
+    "localized_recall": 0.2713,
+    "submitted_correct": 1,
+    "submitted_harm": 40,
+    "submitted_char_precision": 0.0244,
+    "recall_submitted_correct": 0.0078,
+    "harmless_overreport": 36
+  },
+  {
+    "ledger": "agent2c_ledger.json",
+    "policy": {
+      "conf_thr": 0.8,
+      "need_agree": false
+    },
+    "slots": 104,
+    "disposition_counts": {
+      "submit": 95,
+      "hold": 9
+    },
+    "localized_recall": 0.2713,
+    "submitted_correct": 10,
+    "submitted_harm": 85,
+    "submitted_char_precision": 0.1053,
+    "recall_submitted_correct": 0.0775,
+    "harmless_overreport": 7
+  },
+  {
+    "ledger": "agent2c_ledger.json",
+    "policy": {
+      "conf_thr": 0.65,
+      "need_agree": true
+    },
+    "slots": 104,
+    "disposition_counts": {
+      "hold": 58,
+      "submit": 42,
+      "blank": 4
+    },
+    "localized_recall": 0.2713,
+    "submitted_correct": 1,
+    "submitted_harm": 41,
+    "submitted_char_precision": 0.0238,
+    "recall_submitted_correct": 0.0078,
+    "harmless_overreport": 35
+  }
+]
