@@ -1,0 +1,22 @@
+Train path: /root/Test/UniHIR/UniHIR
+VAE model loaded
+BagelConfig initialized
+Language model initialized
+ViT model initialized
+Bagel model initialized
+Model structure prepared
+Max memory per GPU: 20GiB
+Expert residency: single-GPU mode on cuda:0, quant_group_size=64
+The safetensors archive passed at /root/Test/UniHIR/UniHIR/model.safetensors does not contain metadata. Make sure to save your model with the `save_pretrained` method. Defaulting to 'pt' metadata.
+Expert residency report: {'und_bf16_gib': 12.347514629364014, 'und_nf4_gib': 3.280124306678772, 'gen_bf16_gib': 12.154537200927734, 'always_gpu_gib': 1.1774572134017944, 'und_only_gib': 1.8292902112007141, 'resident_weights_gib': 15.354262053966522}
+Model loaded (expert residency) and set to evaluation mode
+成功加载字体: KaiXinSongA.ttf
+成功加载字体: KaiXinSongB.ttf
+成功加载字体: TH-Tshyn-P0.ttf
+成功加载字体: TH-Tshyn-P1.ttf
+成功加载字体: TH-Tshyn-P16.ttf
+成功加载字体: TH-Tshyn-P2.ttf
+总共加载了 6 个字体文件
+[real-ar] mode=full start
+[real-ar] mode=full done wall=756.2s accepted=34
+[real-ar] SUMMARY {"full": {"wall_seconds": 756.2, "accepted_count": 34, "output": "vlm_full.png", "roi_count": 0, "estimated_tokens": null}}

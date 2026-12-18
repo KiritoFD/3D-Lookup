@@ -1,0 +1,14 @@
+{
+  "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+  "ledger": "/root/Test/results/vlm_ar_ledgers/g3_gamma_tight_col_or_local_erased/ledger.json",
+  "modes": {
+    "full": {
+      "wall_seconds": 755.6,
+      "accepted_count": 48,
+      "text_merge": "<|box_start|>530,510,562,561,寶<|box_end|><|box_start|>498,872,530,924,中<|box_end|><|box_start|>467,821,498,872,釋<|box_end|><|box_start|>435,872,467,924,佛<|box_end|><|box_start|>371,407,403,458,阿<|box_end|><|box_start|>371,458,403,510,難<|box_end|><|box_start|>307,44,339,96,汝<|box_end|><|box_start|>307,96,339,147,說<|box_end|><|box_start|>307,147,339,199,者<|box_end|><|box_start|>276,44,307,96,色<|box_end|><|box_start|>276,96,307,147,身<|box_end|><|box_start|>276,147,307,199,爾<|box_end|><|box_start|>243,44,276,96,眾<|box_end|><|box_start|>243,96,276,147,從<|box_end|><|box_start|>243,147,276,199,空<|box_end|><|box_start|>243,199,276,251,而<|box_end|><|box_start|>243,251,276,303,下<|box_end|><|box_start|>243,303,276,354,敬<|box_end|><|box_start|>212,147,243,199,文<|box_end|><|box_start|>212,199,243,251,殊<|box_end|><|box_start|>212,251,243,303,佛<|box_end|><|box_start|>212,303,243,354,子<|box_end|><|box_start|>212,769,243,821,地<|box_end|><|box_start|>212,821,243,872,生<|box_end|><|box_start|>180,251,212,303,等<|box_end|><|box_start|>180,769,212,821,諸<|box_end|><|box_start|>180,821,212,872,菩<|box_end|><|box_start|>180,872,212,924,薩<|box_end|><|box_start|>148,96,180,147,華<|box_end|><|box_start|>148,147,180,199,上<|box_end|><|box_start|>148,199,180,251,爾<|box_end|><|box_start|>148,561,180,614,王<|box_end|><|box_start|>148,614,180,665,子<|box_end|><|box_start|>148,769,180,821,坐<|box_end|><|box_start|>148,821,180,872,竟<|box_end|><|box_start|>148,872,180,924,白<|box_end|><|box_start|>117,147,148,199,世<|box_end|><|box_start|>117,199,148,251,尊<|box_end|><|box_start|>117,407,148,458,欲<|box_end|><|box_start|>117,458,148,510,说<|box_end|><|box_start|>117,510,148,561,于<|box_end|><|box_start|>117,561,148,614,往<|box_end|><|box_start|>117,614,148,665,昔<|box_end|><|box_start|>117,665,148,717,本<|box_end|><|box_start|>117,717,148,769,生<|box_end|><|box_start|>117,769,148,821,因<|box_end|><|box_start|>117,821,148,872,缘<|box_end|><|box_start|>117,872,148,924,唯<|box_end|>",
+      "output": "vlm_full.png",
+      "roi_count": 0,
+      "estimated_tokens": null
+    }
+  }
+}

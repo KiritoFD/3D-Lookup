@@ -71,6 +71,28 @@ def main(args):
     input_image = invert_image(original_image)
     original_size = original_image.size
 
+    if args.dgl_draft_only or args.save_dgl_draft:
+        from external_understanding import generate_dgl_draft_artifacts
+
+        dgl_dir = Path(args.save_path)
+        dgl_dir.mkdir(parents=True, exist_ok=True)
+        dgl = generate_dgl_draft_artifacts(
+            inferencer,
+            input_image,
+            num_timesteps=args.num_timesteps,
+            seed=args.seed,
+        )
+        dgl["draft_image"].save(dgl_dir / "dgl_draft_internal.png")
+        invert_image(dgl["draft_image"].resize(original_size, Image.Resampling.LANCZOS)).save(dgl_dir / "dgl_draft.png")
+        dgl["draft_mask"].save(dgl_dir / "dgl_mask.png")
+        (dgl_dir / "dgl_boxes.json").write_text(
+            json.dumps({"image_size": list(original_size), "boxes": dgl["boxes"]}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        print(f"[dgl-draft] boxes={len(dgl['boxes'])} saved to {dgl_dir}", flush=True)
+        if args.dgl_draft_only:
+            return
+
     if args.annotations_file:
         text_merge = Path(args.annotations_file).read_text(encoding='utf-8')
         local_output_dir = str(Path(args.save_path) / 'local_ar_debug') if args.save_debug else None
@@ -229,5 +251,7 @@ if __name__ == '__main__':
     parser.add_argument('--hsr-local-roi-size', type=int, choices=[512, 768, 1024], default=512)
     parser.add_argument('--no-stop-on-hsr-converged', action='store_true')
     parser.add_argument('--hsr-local-output-dir', type=str, default=None)
+    parser.add_argument('--save-dgl-draft', action='store_true', help='Save Stage-1 DGL draft image, mask, and extracted boxes')
+    parser.add_argument('--dgl-draft-only', action='store_true', help='Run Stage-1 DGL draft extraction only and exit')
     args = parser.parse_args()
     main(args)

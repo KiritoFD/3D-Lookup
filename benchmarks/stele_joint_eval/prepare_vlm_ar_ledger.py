@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from benchmarks.stele_joint_eval.agent_v5_core import GATE_MODES, finalize_ledger
+from benchmarks.stele_joint_eval.chinese_variants import prefer_traditional_glyph
 from benchmarks.text_recovery.corpus_builder import to_simplified
 from stele3d.retrieval import compact
 
@@ -47,6 +48,9 @@ def _reconstruct_source_texts(chunks_path: Path, doc_ids: set[str]) -> dict[str,
         norm = to_simplified(raw_compact)
         if len(raw_compact) == len(norm):
             sources[doc_id] = raw_compact
+        else:
+            # 1-to-1 normalization guarantees equal lengths; keep prefix safely if an external file contains combining marks.
+            sources[doc_id] = raw_compact
     return sources
 
 
@@ -60,8 +64,8 @@ def enrich_source_characters(cells: list[dict], sources: dict[str, str]) -> int:
             if source is None or not isinstance(offset, int) or not (0 <= offset < len(source)):
                 continue
             raw_char = source[offset]
-            if to_simplified(raw_char) == h.get("character"):
-                h["source_character"] = raw_char
+            if to_simplified(raw_char) == to_simplified(h.get("character") or ""):
+                h["source_character"] = prefer_traditional_glyph([raw_char, h.get("source_character")]) or raw_char
         align = cell.get("alignment")
         if not align:
             continue
@@ -70,7 +74,7 @@ def enrich_source_characters(cells: list[dict], sources: dict[str, str]) -> int:
         if source is None:
             continue
         for h in cell.get("text_hypotheses") or []:
-            if h.get("document_id") != doc_id or h.get("character") != align.get("character"):
+            if h.get("document_id") != doc_id or to_simplified(h.get("character") or "") != to_simplified(align.get("character") or ""):
                 continue
             if h.get("source_character"):
                 align["source_character"] = h["source_character"]

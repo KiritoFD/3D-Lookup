@@ -1,0 +1,24 @@
+{
+  "paired_original_20261216/before.png": {
+    "label": "修复前（原始拓片）",
+    "changed_pixels_vs_before": 0
+  },
+  "paired_original_20261216/hir_full_50step.png": {
+    "label": "原 Pipeline Full（128框）",
+    "changed_pixels_vs_before": 1850181
+  },
+  "vlm_v5_ar_20261218/vlm_full.png": {
+    "label": "旧 VLM Full（39框）",
+    "changed_pixels_vs_before": 1837635
+  },
+  "dgl_vlm_pipeline_20261218/vlm_full.png": {
+    "label": "DGL+VLM Full Mask保护（119框）",
+    "changed_pixels_vs_before": 399361,
+    "changed_outside_edit_mask": 0
+  },
+  "dgl_vlm_pipeline_20261218/vlm_local_phase_b.png": {
+    "label": "DGL+VLM Local Phase B（119框）",
+    "changed_pixels_vs_before": 407355,
+    "changed_outside_edit_mask": 290
+  }
+}

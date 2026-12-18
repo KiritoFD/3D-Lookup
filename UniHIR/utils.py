@@ -1205,6 +1205,57 @@ class UniHIRInferencer(InterleaveInferencer):
             "hsr_local_history": history,
         }
 
+    @torch.no_grad()
+    def generate_dgl_draft(
+        self,
+        image: Image.Image,
+        *,
+        prompt: str = "请对图中破损位置进行定位，并输出破损定位图。",
+        num_timesteps: int = 50,
+        cfg_text_scale: float = 1.0,
+        cfg_img_scale: float = 1.0,
+        cfg_interval: tuple[float, float] = (0.0, 1.0),
+        timestep_shift: float = 3.0,
+        cfg_renorm_min: float = 0.0,
+        cfg_renorm_type: str = "global",
+        seed: Optional[int] = None,
+    ) -> Image.Image:
+        """Run only Stage-1 DGL Flow to produce the blue-mask damage draft image."""
+        source_rgb = pil_img2rgb(image)
+        resized = self.vae_transform.resize_transform(source_rgb)
+        rng_context = (
+            torch.random.fork_rng(devices=list(range(torch.cuda.device_count())))
+            if seed is not None else nullcontext()
+        )
+        with rng_context:
+            if seed is not None:
+                torch.manual_seed(seed)
+            with torch.autocast(device_type="cuda", enabled=torch.cuda.is_available(), dtype=torch.bfloat16):
+                gen_context = self.init_gen_context()
+                cfg_text_context = deepcopy(gen_context) if cfg_text_scale > 1.0 else None
+                cfg_img_context = deepcopy(gen_context) if cfg_img_scale > 1.0 else None
+                gen_context = self.update_context_image(resized, gen_context, vae=True, vit=True)
+                image_shapes = resized.size[::-1]
+                if cfg_text_scale > 1.0:
+                    cfg_text_context = deepcopy(gen_context)
+                if prompt:
+                    gen_context = self.update_context_text(prompt, gen_context)
+                    if cfg_img_context is not None:
+                        cfg_img_context = self.update_context_text(prompt, cfg_img_context)
+                return self.gen_image(
+                    image_shapes,
+                    gen_context,
+                    cfg_text_precontext=cfg_text_context,
+                    cfg_img_precontext=cfg_img_context,
+                    cfg_text_scale=cfg_text_scale,
+                    cfg_img_scale=cfg_img_scale,
+                    cfg_interval=cfg_interval,
+                    timestep_shift=timestep_shift,
+                    num_timesteps=num_timesteps,
+                    cfg_renorm_min=cfg_renorm_min,
+                    cfg_renorm_type=cfg_renorm_type,
+                )
+
     def __call__(
         self,
         image: Optional[Image.Image] = None,

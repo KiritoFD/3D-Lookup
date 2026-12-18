@@ -1,0 +1,82 @@
+{
+  "source_size": [
+    1836,
+    1033
+  ],
+  "panels": {
+    "before.png": {
+      "label": "修复前（原始拓片）",
+      "changed_pixels_vs_before": 0
+    },
+    "hir_full_50step.png": {
+      "label": "原 Pipeline Full（128框）",
+      "changed_pixels_vs_before": 1850181
+    },
+    "g0_adaptive_tight": {
+      "label": "VLM g0_adaptive_tight（Full）",
+      "changed_pixels_vs_before": 1837635
+    },
+    "g3_tight_recheck": {
+      "label": "VLM g3_tight_recheck（Full）",
+      "changed_pixels_vs_before": 1827475
+    },
+    "g0_unsharpcol_fresh": {
+      "label": "VLM g0_unsharpcol_fresh（Full）",
+      "changed_pixels_vs_before": 1839454
+    },
+    "g3_gamma_tight": {
+      "label": "VLM g3_gamma_tight（Full）",
+      "changed_pixels_vs_before": 1836008
+    }
+  },
+  "vlm_arms": {
+    "g0_adaptive_tight": {
+      "accepted_slots": 39,
+      "wall_seconds": 784.9,
+      "changed_pixels_vs_before": 1837635,
+      "chars": "雨尼中釋佛愚佛阿難慎汝說此色身爾眾從空而下殊佛子等華子坐竟白世尊欲說於生因緣唯",
+      "manual_gt_submitted": 23,
+      "manual_gt_correct": 19,
+      "manual_gt_precision": 0.8261,
+      "manual_gt_coverage": 0.8261
+    },
+    "g3_tight_recheck": {
+      "accepted_slots": 34,
+      "wall_seconds": 756.2,
+      "changed_pixels_vs_before": 1827475,
+      "chars": "中释釋佛愚佛慎汝說色身爾眾從空而下敬殊子等薩上子坐竟白世欲於生因緣唯",
+      "manual_gt_submitted": 19,
+      "manual_gt_correct": 15,
+      "manual_gt_precision": 0.7895,
+      "manual_gt_coverage": 0.6522
+    },
+    "g0_unsharpcol_fresh": {
+      "accepted_slots": 48,
+      "wall_seconds": 754.5,
+      "changed_pixels_vs_before": 1839454,
+      "chars": "寶中中释釋佛阿難汝說者色身爾眾從空而下敬文殊佛子地生從等諸菩薩上王子坐竟白世欲说于往昔本生因缘唯",
+      "manual_gt_submitted": 27,
+      "manual_gt_correct": 19,
+      "manual_gt_precision": 0.7037,
+      "manual_gt_coverage": 0.8261
+    },
+    "g3_gamma_tight": {
+      "accepted_slots": 48,
+      "wall_seconds": 755.6,
+      "changed_pixels_vs_before": 1836008,
+      "chars": "寶中釋佛阿難汝說者色身爾眾從空而下敬文殊佛子地生等諸菩薩華上爾王子坐竟白世尊欲说于往昔本生因缘唯",
+      "manual_gt_submitted": 28,
+      "manual_gt_correct": 20,
+      "manual_gt_precision": 0.7143,
+      "manual_gt_coverage": 0.8696
+    }
+  },
+  "pairwise_changed_pixels": {
+    "g0_adaptive_tight__vs__g3_tight_recheck": 1651743,
+    "g0_adaptive_tight__vs__g0_unsharpcol_fresh": 1648531,
+    "g0_adaptive_tight__vs__g3_gamma_tight": 1658129,
+    "g3_tight_recheck__vs__g0_unsharpcol_fresh": 1668261,
+    "g3_tight_recheck__vs__g3_gamma_tight": 1664757,
+    "g0_unsharpcol_fresh__vs__g3_gamma_tight": 1616208
+  }
+}

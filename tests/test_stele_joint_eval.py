@@ -244,3 +244,117 @@ def test_agent_v5_policy_gates_and_glyph_preservation():
     dup_cells[0]["text_hypotheses"].append({"character": "雨"})
     dup = finalize_ledger(dup_cells, "col_primary", image_size=(10, 10))
     assert dup["submit_count"] == 0
+
+
+def test_chinese_variants_and_cross_script_retrieval(tmp_path: Path):
+    from benchmarks.stele_joint_eval.chinese_variants import (
+        is_ambiguous_s2t,
+        is_same_char_cs,
+        prefer_traditional_glyph,
+        s2t_candidates,
+        to_simplified_canonical,
+    )
+    from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever
+
+    assert to_simplified_canonical("地生蓮花臺上繫念遶佛七帀") == "地生莲花台上系念绕佛七匝"
+    assert is_same_char_cs("說", "说")
+    assert is_same_char_cs("帀", "匝")
+    assert is_same_char_cs("𫝹", "念")
+    assert is_ambiguous_s2t("于")
+    assert "於" in s2t_candidates("于") and "于" in s2t_candidates("于")
+    assert prefer_traditional_glyph(["说"]) == "說"
+    assert prefer_traditional_glyph(["于", "於"]) == "於"
+
+    chunks = tmp_path / "chunks.jsonl"
+    # Intentionally store stale norm_text lacking 蓮/臺/繫/遶 to verify on-load re-canonicalization.
+    rows = [
+        {
+            "chunk_id": "g_c0", "doc_id": "g", "title": "观佛", "juan": "9",
+            "edition": "cbeta", "url": "",
+            "text": "作此勸時地生蓮花七寶臺上繫念遶佛七匝",
+            "norm_text": "作此劝时地生蓮花七宝臺上繫念遶佛七匝",
+        },
+        {
+            "chunk_id": "g_c1", "doc_id": "g2", "title": "观佛异本", "juan": "9",
+            "edition": "simp", "url": "",
+            "text": "作此劝时地生莲花七宝台上系念绕佛七匝",
+            "norm_text": "作此劝时地生莲花七宝台上系念绕佛七匝",
+        },
+    ]
+    chunks.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+    ret = JointRetriever(chunks)
+
+    res = ret.search_with_status("作此劝时地生□花七宝台上系念绕佛七匝")
+    assert res["status"] == "unique"
+    assert res["unique_answer"] == "莲"
+    assert res["original_answer"] == "蓮"
+
+
+def test_agent_v5_dgl_draft_and_verify_recheck():
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from benchmarks.stele_joint_eval.agent_v5_core import (
+        attach_dgl_draft,
+        finalize_ledger,
+        select_disputed,
+        update_visual_consensus,
+    )
+
+    draft = Image.new("RGB", (120, 60), (240, 240, 240))
+    draw = ImageDraw.Draw(draft)
+    # Blue DGL highlight in cell C01_R01 [0, 0, 60, 60] only.
+    draw.rectangle([10, 12, 48, 50], fill=(100, 150, 255))
+
+    cells = [
+        {
+            "cell_id": "C01_R01",
+            "bbox_px": [0, 0, 60, 60],
+            "ink_fraction": 0.15,
+            "observations": [
+                {"view_id": "col", "source": "column_read", "observed_character": None, "status": "erased", "conf": 0.9},
+            ],
+            "text_hypotheses": [{"character": "说", "source_character": "說"}],
+            "alignment": {"character": "说", "source_character": "說", "document_id": "d", "alignment_id": "a"},
+        },
+        {
+            "cell_id": "C01_R02",
+            "bbox_px": [60, 0, 120, 60],
+            "ink_fraction": 0.25,
+            "observations": [
+                {"view_id": "col", "source": "column_read", "observed_character": "于", "status": "intact", "conf": 0.9},
+            ],
+            "text_hypotheses": [{"character": "于", "source_character": "于"}],
+            "alignment": {"character": "于", "source_character": "于", "document_id": "d", "alignment_id": "a"},
+        },
+    ]
+    dgl_info = attach_dgl_draft(cells, draft, image_size=(120, 60))
+    assert dgl_info["damaged_cells"] == 1
+    assert cells[0]["dgl_draft"]["damaged"] is True
+    assert cells[1]["dgl_draft"]["damaged"] is False
+    # Tightened glyph_bbox stays inside cell bbox and tracks blue mask.
+    assert cells[0]["glyph_bbox_px"] == [8, 10, 51, 53]
+
+    update_visual_consensus(cells)
+    # C01_R01 is DGL-damaged & erased; C01_R02 has 1-to-many '于' without locked Traditional form.
+    disputed = select_disputed(cells, set(), max_crops=10, allow_recheck=True)
+    assert [c["cell_id"] for c in disputed] == ["C01_R01", "C01_R02"]
+
+    # Simulate verify_recheck resolving C01_R02 as intact '於' and confirming C01_R01 as partial '說'.
+    cells[0]["observations"].append(
+        {"view_id": "v1", "source": "verify_recheck", "observed_character": "说", "status": "partial", "conf": 0.95}
+    )
+    cells[1]["observations"].append(
+        {"view_id": "v2", "source": "verify_recheck", "observed_character": "於", "status": "intact", "conf": 0.95}
+    )
+    update_visual_consensus(cells)
+    assert cells[1]["visual_char"] == "於"
+    assert cells[1]["visual_status"] == "intact"
+
+    ledger = finalize_ledger(cells, gate_mode="dgl_assisted", image_size=(120, 60))
+    assert [(s["cell_id"], s["disposition"], s["recovered_character"], s["glyph_bbox"]) for s in ledger["slots"]] == [
+        ("C01_R01", "submit", "說", [8, 10, 51, 53])
+    ]
+
+    # Regression: Traditional-only wrong observation ('無') must never override target alignment ('身').
+    from benchmarks.stele_joint_eval.agent_v5_core import _render_glyph
+    assert _render_glyph("無", "身", "身", visual_agree=False) == "身"

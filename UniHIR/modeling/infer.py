@@ -108,14 +108,20 @@ class AnnotationRenderer:
         self.fill_opacity = opacity if fill_opacity is None else fill_opacity
         self.outline_color = outline_color
         
-        font_list = [
-            "./font/KaiXinSongA.ttf",
-            "./font/KaiXinSongB.ttf",
-            "./font/TH-Tshyn-P0.ttf", 
-            "./font/TH-Tshyn-P1.ttf", 
-            "./font/TH-Tshyn-P16.ttf", 
-            "./font/TH-Tshyn-P2.ttf", 
+        font_names = [
+            "KaiXinSongA.ttf",
+            "KaiXinSongB.ttf",
+            "TH-Tshyn-P0.ttf",
+            "TH-Tshyn-P1.ttf",
+            "TH-Tshyn-P16.ttf",
+            "TH-Tshyn-P2.ttf",
         ]
+        pkg_font_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "font")
+        font_list = []
+        for fname in font_names:
+            rel_path = os.path.join(".", "font", fname)
+            pkg_path = os.path.join(pkg_font_dir, fname)
+            font_list.append(rel_path if os.path.exists(rel_path) else pkg_path)
         
         self.ImageFont_fonts = []
         self.TTFont_fonts = []
@@ -159,6 +165,18 @@ class AnnotationRenderer:
         except Exception as e:
             print(f"检查字符 '{char}' 时出错: {e}")
             return False
+
+    def has_glyph(self, char):
+        if not char or not any(f is not None for f in self.TTFont_fonts):
+            return True
+        return any(self.is_char_in_font(ttf, char) for ttf in self.TTFont_fonts if ttf is not None)
+
+    def unsupported_chars(self, chars):
+        missing = []
+        for ch in chars:
+            if ch and not self.has_glyph(ch) and ch not in missing:
+                missing.append(ch)
+        return missing
 
     def find_font_for_char(self, char):
         if char in self.font_char_cache:
@@ -244,6 +262,20 @@ class AnnotationRenderer:
                             adjusted[i] = (x1_i, mid, x2_i, y2_i, char_i)
         
         return adjusted
+
+    def parse_pixel_annotations(self, boxes_with_chars, image_size, *, pad=0, adjust_overlap=True):
+        width, height = image_size
+        annotations = []
+        for x1, y1, x2, y2, char in boxes_with_chars:
+            ax1 = max(0, int(x1) - pad)
+            ay1 = max(0, int(y1) - pad)
+            ax2 = min(width, int(x2) + pad)
+            ay2 = min(height, int(y2) + pad)
+            if ax1 < ax2 and ay1 < ay2 and char:
+                annotations.append((ax1, ay1, ax2, ay2, char))
+        if adjust_overlap:
+            annotations = self.adjust_overlapping_boxes(annotations.copy())
+        return annotations
 
     def parse_stepref_annotations(self, output_text, image_size):
         width, height = image_size

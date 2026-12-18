@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from benchmarks.stele_joint_eval.chinese_variants import prefer_traditional_glyph
 from benchmarks.text_recovery.corpus_builder import to_simplified
 from benchmarks.text_recovery.retriever import BM25GramRetriever, parse_wildcard_query
 from stele3d.retrieval import compact
@@ -142,18 +143,27 @@ class JointRetriever(BM25GramRetriever):
         gap_len = gaps[target_gap_index] if target_gap_index < len(gaps) else 0
 
         for h in hits:
-            if "_doc_idx" in h:
-                norm_snip = self.docs[h["_doc_idx"]]["norm_text"]
+            doc_idx = h.get("_doc_idx")
+            if doc_idx is not None:
+                doc = self.docs[doc_idx]
+                norm_snip = doc["norm_text"]
+                orig_compact = compact(doc.get("text") or "")
             else:
                 norm_snip = to_simplified(compact(h["snippet"]))
+                orig_compact = compact(h["snippet"])
             m = pat.search(norm_snip) if pat is not None else None
             if m is not None and f"g{target_gap_index}" in m.groupdict():
                 h["exact_flank"] = True
                 h["edit_dist"] = 0
                 h["matched_fill"] = m.group(f"g{target_gap_index}")
+                span_start, span_end = m.span(f"g{target_gap_index}")
+                if len(orig_compact) == len(norm_snip) and span_end <= len(orig_compact):
+                    h["matched_fill_original"] = orig_compact[span_start:span_end]
+                else:
+                    h["matched_fill_original"] = h["matched_fill"]
                 h["all_fills"] = [m.group(f"g{i}") for i in range(len(gaps))]
                 h["match_span"] = [m.start(), m.end()]
-                if "_doc_idx" in h:
+                if doc_idx is not None:
                     doc = self.docs[h.pop("_doc_idx")]
                     start = max(0, m.start() - 16)
                     h["snippet"] = doc["text"][start:start + 112]
@@ -173,22 +183,37 @@ class JointRetriever(BM25GramRetriever):
         # Traverse ALL exact-flank matches before deciding uniqueness (never stop at top-15!)
         exact_fills: list[str] = []
         exact_sources: list[str] = []
+        orig_by_canon: dict[str, list[str]] = {}
         seen_exact: set[str] = set()
         for h in hits:
             if h.get("exact_flank") and h.get("matched_fill"):
                 fill = to_simplified(compact(h["matched_fill"]))
                 if fill:
                     exact_sources.append(h["doc_id"])
+                    orig = compact(h.get("matched_fill_original") or "") or fill
+                    orig_by_canon.setdefault(fill, []).append(orig)
                     if fill not in seen_exact:
                         seen_exact.add(fill)
                         exact_fills.append(fill)
 
+        def _pick_orig(canon_fill: str) -> str:
+            cands = orig_by_canon.get(canon_fill) or [canon_fill]
+            if len(canon_fill) == 1:
+                return prefer_traditional_glyph(cands) or canon_fill
+            for item in cands:
+                if to_simplified(item) != item:
+                    return item
+            return cands[0]
+
+        orig_candidates = [_pick_orig(f) for f in exact_fills]
         top_hits = hits[:top_k]
         if len(exact_fills) == 1:
             return {
                 "status": "unique",
                 "unique_answer": exact_fills[0],
+                "original_answer": orig_candidates[0],
                 "candidates": exact_fills,
+                "original_candidates": orig_candidates,
                 "source_ids": list(dict.fromkeys(exact_sources))[:10],
                 "hits": top_hits,
             }
@@ -196,28 +221,37 @@ class JointRetriever(BM25GramRetriever):
             return {
                 "status": "ambiguous",
                 "unique_answer": None,
+                "original_answer": None,
                 "candidates": exact_fills,
+                "original_candidates": orig_candidates,
                 "source_ids": list(dict.fromkeys(exact_sources))[:10],
                 "hits": top_hits,
             }
 
         cand_fills = []
+        cand_origs = []
         for h in top_hits:
             f = to_simplified(compact(h.get("matched_fill", "")))
             if f and f not in cand_fills:
                 cand_fills.append(f)
+                orig = compact(h.get("matched_fill_original") or "") or f
+                cand_origs.append(prefer_traditional_glyph([orig]) if len(f) == 1 else orig)
         if cand_fills and top_hits[0]["score"] >= 3.0:
             return {
                 "status": "approximate",
                 "unique_answer": None,
+                "original_answer": None,
                 "candidates": cand_fills,
+                "original_candidates": cand_origs,
                 "source_ids": [h["doc_id"] for h in top_hits[:3]],
                 "hits": top_hits,
             }
         return {
             "status": "no_match",
             "unique_answer": None,
+            "original_answer": None,
             "candidates": cand_fills,
+            "original_candidates": cand_origs,
             "source_ids": [],
             "hits": top_hits,
         }

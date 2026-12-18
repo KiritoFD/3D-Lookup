@@ -10,6 +10,15 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from benchmarks.stele_joint_eval.chinese_variants import (
+    STELE_VARIANTS,
+    canonical_char,
+    is_ambiguous_s2t,
+    is_same_char_cs,
+    is_simplified_only,
+    prefer_traditional_glyph,
+    s2t_candidates,
+)
 from benchmarks.text_recovery.corpus_builder import to_simplified
 from stele3d.retrieval import compact
 
@@ -104,14 +113,50 @@ def locate_grid(image_path: str | Path) -> dict:
     return {"meta": meta, "cells": cells}
 
 
-_VARIANT_TO_CANON = {"尒": "尔", "丗": "世", "眾": "众", "衆": "众", "觀": "观", "說": "说", "於": "于"}
-
-
 def _sim(ch: str | None) -> str:
     if not ch:
         return ""
-    s = to_simplified(compact(ch))[:1]
-    return _VARIANT_TO_CANON.get(s, s)
+    return canonical_char(compact(ch))
+
+
+def attach_dgl_draft(
+    cells: list[dict],
+    draft_img_or_mask: Image.Image,
+    *,
+    source_internal_img: Image.Image | None = None,
+    image_size: tuple[int, int] | None = None,
+    blue_threshold: float = 18.0,
+    min_overlap: float = 0.06,
+    min_mean_blue: float = 4.0,
+    use_tight_glyph_bbox: bool = True,
+) -> dict:
+    """Attach UniHIR Stage-1 DGL Draft damage scores onto physical grid cells."""
+    import sys
+
+    unihir_dir = str(Path(__file__).resolve().parents[2] / "UniHIR")
+    if unihir_dir not in sys.path:
+        sys.path.insert(0, unihir_dir)
+    from dgl_draft import score_cells_with_dgl_draft
+
+    summary = score_cells_with_dgl_draft(
+        cells,
+        draft_img_or_mask,
+        source_internal_img=source_internal_img,
+        image_size=image_size,
+        blue_threshold=blue_threshold,
+        min_overlap=min_overlap,
+        min_mean_blue=min_mean_blue,
+    )
+    if use_tight_glyph_bbox:
+        for cell in cells:
+            dgl = cell.get("dgl_draft") or {}
+            tight = dgl.get("tight_bbox_px")
+            if dgl.get("damaged") and _bbox_valid(tight, tuple(summary["image_size"])):
+                cx0, cy0, cx1, cy1 = cell["bbox_px"]
+                tx0, ty0, tx1, ty1 = tight
+                if cx0 <= tx0 and cy0 <= ty0 and tx1 <= cx1 and ty1 <= cy1:
+                    cell["glyph_bbox_px"] = list(tight)
+    return summary
 
 
 @dataclass
@@ -346,22 +391,40 @@ def retrieve_and_align(cells: list[dict], retriever, top_k: int = 12) -> dict:
 
 
 def update_visual_consensus(cells: list[dict]) -> None:
-    """Combine immutable observations with deterministic ink evidence.
+    """Combine immutable observations with deterministic ink and DGL evidence.
 
     - A local crop returning erased/null does not erase a confirmed column
       reading when the cell clearly contains ink: the status becomes
       'conflict' (hold) rather than a synthetic text reconstruction.
+    - When multiple views read the same canonical character in different
+      scripts (e.g. column='說' vs local='说'), preserve the Traditional/stele
+      glyph rather than downgrading to Simplified.
     - ink_fraction < 0.02 means a blank layout cell ('empty'), not damage.
     """
+    source_rank = {"verify_recheck": 3, "local_crop": 2, "column_read": 1}
     for c in cells:
         obs = c.get("observations") or []
         char_obs = [o for o in obs if o.get("observed_character")]
         ink = float(c.get("ink_fraction", 1.0))
         if char_obs:
-            # local crop non-null reading with high confidence wins; otherwise
-            # take the highest-confidence visible character across views.
-            best = max(char_obs, key=lambda o: (o.get("source") == "local_crop", float(o.get("conf", 0) or 0)))
-            c["visual_char"] = best["observed_character"]
+            best = max(
+                char_obs,
+                key=lambda o: (
+                    source_rank.get(o.get("source"), 0),
+                    float(o.get("conf", 0) or 0),
+                ),
+            )
+            same_canon_chars = [
+                o["observed_character"]
+                for o in char_obs
+                if is_same_char_cs(o.get("observed_character"), best["observed_character"])
+            ]
+            # Keep stele/Traditional form among same-character readings; allow unambiguous s2t only when not ambiguous.
+            chosen = prefer_traditional_glyph(
+                [best["observed_character"], *same_canon_chars],
+                allow_unambiguous_s2t=False,
+            )
+            c["visual_char"] = chosen or best["observed_character"]
             c["visual_conf"] = float(best.get("conf", 0) or 0)
             c["visual_source"] = best.get("source")
         else:
@@ -369,11 +432,16 @@ def update_visual_consensus(cells: list[dict]) -> None:
             c["visual_conf"] = max((float(o.get("conf", 0) or 0) for o in obs), default=0.0)
             c["visual_source"] = obs[-1].get("source") if obs else None
         statuses = [o.get("status") for o in obs]
+        verify_obs = [o for o in obs if o.get("source") == "verify_recheck"]
         vis = c["visual_char"]
         if not obs:
             status = "unknown"
         elif ink < 0.02 and not vis:
             status = "empty"
+        elif verify_obs and verify_obs[-1].get("status") == "erased" and not verify_obs[-1].get("observed_character"):
+            status = "erased" if ink < 0.05 else "obscured"
+        elif verify_obs and verify_obs[-1].get("status") == "intact" and vis is not None:
+            status = "intact"
         elif vis is None and any(o.get("status") == "erased" for o in obs):
             status = "erased" if ink < 0.05 else "obscured"
         elif vis is not None and any(o.get("status") == "erased" and not o.get("observed_character") for o in obs):
@@ -389,11 +457,32 @@ def update_visual_consensus(cells: list[dict]) -> None:
         c["visual_status"] = status
 
 
+def _needs_s2t_verification(cell: dict) -> bool:
+    """Return True if a damaged/disputed cell has an unresolved 1-to-many Simplified form (e.g. 于/后/台/复)."""
+    vis = cell.get("visual_char")
+    align = cell.get("alignment") or {}
+    src = align.get("source_character") or align.get("character")
+    status = cell.get("visual_status", "unknown")
+    dgl_damaged = bool((cell.get("dgl_draft") or {}).get("damaged"))
+    if status == "intact" and not dgl_damaged and vis is not None and src is not None and is_same_char_cs(vis, src):
+        # Only verify intact cells if the character itself is strictly Simplified-only (e.g. 于/后/台/复).
+        if not (is_simplified_only(vis) or is_simplified_only(src)):
+            return False
+    if any(o.get("source") == "verify_recheck" for o in (cell.get("observations") or [])):
+        return False
+    for ch in (vis, src):
+        if ch and is_ambiguous_s2t(ch) and is_simplified_only(ch):
+            other = src if ch == vis else vis
+            if not (other and to_simplified(other) != other and is_same_char_cs(other, ch)):
+                return True
+    return False
+
+
 def select_disputed(cells: list[dict], observed_local: set[str], max_crops: int, allow_recheck: bool = False, force_all: bool = False) -> list[dict]:
-    """Rank cells for blind local confirmation: damaged/unreadable, mismatch, low conf."""
+    """Rank cells for blind local confirmation / recheck: DGL damaged, conflict, script ambiguity, low conf."""
     cand = []
     for c in cells:
-        local_obs = [o for o in c.get("observations", []) if o.get("source") == "local_crop"]
+        local_obs = [o for o in c.get("observations", []) if o.get("source") in ("local_crop", "verify_recheck")]
         if force_all and c["cell_id"] not in observed_local:
             priority = 0 if c.get("visual_status") in ("partial", "erased", "obscured", "conflict", "unknown") else 1
             cand.append((priority, float(c.get("visual_conf", 0)), c))
@@ -405,15 +494,25 @@ def select_disputed(cells: list[dict], observed_local: set[str], max_crops: int,
         hyp = (c.get("alignment") or {}).get("character")
         st = c.get("visual_status")
         conf = float(c.get("visual_conf", 0))
+        dgl_damaged = bool((c.get("dgl_draft") or {}).get("damaged"))
+        s2t_ambig = _needs_s2t_verification(c)
+        conflict = (vis is not None and hyp is not None and _sim(vis) != _sim(hyp))
         if c["cell_id"] in observed_local:
-            # recheck only genuinely conflicted/unresolved evidence, not clean cells
-            conflict = (vis is not None and hyp is not None and _sim(vis) != _sim(hyp))
-            if not (conflict or st in ("conflict", "obscured", "erased") or (vis is None and float(c.get("ink_fraction", 1.0)) >= 0.05)):
+            # Recheck genuinely conflicted/unresolved evidence, DGL-flagged uncertain cells, or 1-to-many S2T ambiguity.
+            if not (
+                conflict
+                or s2t_ambig
+                or st in ("conflict", "obscured", "erased")
+                or (dgl_damaged and (vis is None or st in ("partial", "intact") and conf < 0.85))
+                or (vis is None and float(c.get("ink_fraction", 1.0)) >= 0.05)
+            ):
                 continue
-            pri = 0 if conflict else 1
+            pri = 0 if (conflict or dgl_damaged) else 1
+        elif dgl_damaged and (vis is None or st != "intact" or conf < 0.85):
+            pri = 0
         elif vis is None or st in ("partial", "erased", "obscured", "conflict", "unknown") or conf < 0.65:
-            pri = 0 if (vis is None or st in ("erased", "obscured", "conflict")) else 1
-        elif hyp and _sim(vis) != _sim(hyp):
+            pri = 0 if (vis is None or st in ("erased", "obscured", "conflict") or dgl_damaged) else 1
+        elif conflict or s2t_ambig or dgl_damaged:
             pri = 1
         else:
             continue
@@ -431,6 +530,9 @@ GATE_MODES = (
     "col_and_local",
     "all_views_damaged",
     "local_only",
+    "dgl_or_col",
+    "dgl_and_col",
+    "dgl_assisted",
 )
 POLICY_GATE_MODES = GATE_MODES[3:]
 
@@ -458,9 +560,11 @@ def _bbox_valid(bbox, image_size: tuple[int, int] | None = None) -> bool:
 def _policy_damaged(cell: dict, gate_mode: str) -> bool:
     obs = cell.get("observations") or []
     col = next((o for o in obs if o.get("source") == "column_read"), {})
-    locs = [o for o in obs if o.get("source") == "local_crop"]
+    locs = [o for o in obs if o.get("source") in ("local_crop", "verify_recheck")]
+    verify = [o for o in obs if o.get("source") == "verify_recheck"]
     col_status = col.get("status")
     local_statuses = [o.get("status") for o in locs]
+    dgl_damaged = bool((cell.get("dgl_draft") or {}).get("damaged"))
     if gate_mode == "col_primary":
         return col_status in ("partial", "erased")
     if gate_mode == "col_or_local_erased":
@@ -477,19 +581,39 @@ def _policy_damaged(cell: dict, gate_mode: str) -> bool:
         )
     if gate_mode == "local_only":
         return any(s in ("partial", "erased") for s in local_statuses)
+    if gate_mode == "dgl_or_col":
+        if verify and verify[-1].get("status") == "intact" and not dgl_damaged:
+            return False
+        return dgl_damaged or col_status in ("partial", "erased")
+    if gate_mode == "dgl_and_col":
+        return dgl_damaged and (
+            col_status in ("partial", "erased")
+            or any(s in ("partial", "erased") for s in local_statuses)
+        )
+    if gate_mode == "dgl_assisted":
+        if verify and verify[-1].get("status") == "intact" and col_status == "intact" and not dgl_damaged:
+            return False
+        return dgl_damaged or col_status in ("partial", "erased") or any(s == "erased" for s in local_statuses)
     return False
 
 
 def _render_glyph(observed, source, hypothesis, *, visual_agree: bool = False) -> str | None:
-    """Pick the historical glyph: prefer a traditional/variant form over simplified normalization."""
-    ordered = (observed, source, hypothesis) if visual_agree else (source, hypothesis, observed)
-    candidates = [x.strip() for x in ordered if _valid_char(x)]
-    if not candidates:
+    """Pick the historical glyph: prefer Traditional/stele-variant form matching the target character."""
+    obs_clean = observed.strip() if _valid_char(observed) else None
+    src_clean = source.strip() if _valid_char(source) else None
+    hyp_clean = hypothesis.strip() if _valid_char(hypothesis) else None
+    anchor = (obs_clean or src_clean or hyp_clean) if visual_agree else (src_clean or hyp_clean or obs_clean)
+    if not anchor:
         return None
-    for char in candidates:
-        if to_simplified(char) != char:
-            return char
-    return candidates[0]
+    # Preserve authentic carved stele variant (e.g. 尒/丗/𫝹/遶/帀) when it matches the anchor canonically.
+    if obs_clean and obs_clean in STELE_VARIANTS and is_same_char_cs(obs_clean, anchor):
+        return obs_clean
+    if visual_agree:
+        ordered = (src_clean, obs_clean, hyp_clean)
+    else:
+        ordered = (src_clean, hyp_clean, obs_clean)
+    same_char = [ch for ch in ordered if ch and is_same_char_cs(ch, anchor)]
+    return prefer_traditional_glyph(same_char or [anchor], allow_unambiguous_s2t=True)
 
 
 def _slot(cell: dict, *, damage_type: str) -> dict:

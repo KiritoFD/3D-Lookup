@@ -49,7 +49,10 @@ class BM25GramRetriever:
                 if max_chunks > 0 and len(self.docs) >= max_chunks:
                     break
                 row = json.loads(line)
-                norm_text = row.get("norm_text") or to_simplified(compact(row["text"]))
+                raw_text = row.get("text") or ""
+                # Re-canonicalize from source text when present so legacy chunk files
+                # gain full Traditional/Simplified/stele-variant coverage on load.
+                norm_text = to_simplified(compact(raw_text)) if raw_text else to_simplified(row.get("norm_text") or "")
                 row["norm_text"] = norm_text
                 g_counts = _extract_grams(norm_text)
                 doc_id = len(self.docs)

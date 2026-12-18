@@ -16,6 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 from benchmarks.stele_joint_eval.agent_v5_core import (
     GATE_MODES,
+    _needs_s2t_verification,
+    attach_dgl_draft,
     finalize_ledger,
     locate_grid,
     retrieve_and_align,
@@ -23,6 +25,7 @@ from benchmarks.stele_joint_eval.agent_v5_core import (
     update_visual_consensus,
     _sim,
 )
+from benchmarks.stele_joint_eval.chinese_variants import prefer_traditional_glyph, s2t_candidates
 from benchmarks.stele_joint_eval.image_tools import TOOLS, enhance
 from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever
 from benchmarks.text_recovery.corpus_builder import to_simplified
@@ -114,7 +117,7 @@ def _read_column_half(endpoint: str, model: str, img: Image.Image, col_cells: li
     rows_desc = ",".join(str(r) for r in range(rs, re + 1))
     prompt = (
         f"这是竖排碑帖拓片一列的上/下半段。左侧白边红色数字是固定行号（{rows_desc}），不是碑文；每个行号对齐右侧一个物理字格。\n"
-        f"请按行号从上到下识读这{n}个字格；完好字填字形，残损/空白填 null。严格只输出一个JSON对象，不要解释：\n"
+        f"请按行号从上到下识读这{n}个字格；请尽量保留碑面原繁体/异体字形（如 說/釋/於/衆/爾/臺/蓮，勿自动转为简体）；完好字填字形，残损/空白填 null。严格只输出一个JSON对象，不要解释：\n"
         '{"rows":[{"row":%d,"char":"单个汉字或null","status":"intact|partial|erased","conf":0到1}]}'
         % rs
         + f"\nrows 数组必须恰好包含 {n} 项，行号依次为 {rows_desc}。"
@@ -130,12 +133,71 @@ def _read_cell(endpoint: str, model: str, img: Image.Image, cell: dict, tool: st
     crop = _cell_crop(img, cell, tool, pad_ratio)
     prompt = (
         "这是单个碑帖字格的高清裁剪（已增强对比度），目标字位于中央。请只根据图像中实际可见的笔画判断中央字格，不要根据上下文补字，不要猜测缺失笔画。\n"
-        "char 只填你能从可见笔画直接认出的字（即使残损也填最接近的可见字形）；完全无可见笔画或有墨迹遮挡但无字可读时填 null。"
+        "char 只填你能从可见笔画直接认出的字，并尽量保留碑面原繁体/异体字形（如 說/釋/於/衆/爾/臺/蓮，勿转为简体）；完全无可见笔画或有墨迹遮挡但无字可读时填 null。"
         "status: intact=笔画完整清晰；partial=笔画有磨损/缺笔但仍可辨认；erased=无可见字形。严格只输出单个JSON对象，不要解释：\n"
         '{"char":"可见字或null","status":"intact|partial|erased","conf":0到1}'
     )
     obj = chat_json(endpoint, model, prompt, crop, max_tokens=400, api_key=api_key)
     return obj
+
+
+def _verification_candidates(cell: dict) -> list[str]:
+    """Collect distinct Traditional/variant character candidates for neutral visual verification."""
+    raw: list[str] = []
+    align = cell.get("alignment") or {}
+    for item in (
+        align.get("source_character"),
+        align.get("character"),
+        cell.get("visual_char"),
+        *(o.get("observed_character") for o in (cell.get("observations") or [])),
+    ):
+        if isinstance(item, str):
+            ch = item.strip()[:1]
+            if ch and ch != "□" and ch not in raw:
+                raw.append(ch)
+    expanded: list[str] = []
+    for ch in raw:
+        for cand in s2t_candidates(ch):
+            if cand not in expanded:
+                expanded.append(cand)
+        if ch not in expanded:
+            expanded.append(ch)
+    # Prefer Traditional forms first, keeping order deterministic.
+    ordered: list[str] = []
+    for pass_trad in (True, False):
+        for ch in expanded:
+            pref = prefer_traditional_glyph([ch], allow_unambiguous_s2t=False)
+            is_trad = pref == ch and any(c != ch for c in s2t_candidates(ch))
+            if (pass_trad and is_trad) or (not pass_trad and ch not in ordered):
+                if ch not in ordered:
+                    ordered.append(ch)
+    return ordered[:6]
+
+
+def _verify_cell_with_candidates(
+    endpoint: str,
+    model: str,
+    img: Image.Image,
+    cell: dict,
+    tool: str = "unsharp",
+    api_key: str = "",
+    pad_ratio: float = 0.35,
+) -> dict:
+    """Neutral stroke-grounded recheck verifying Traditional/Simplified variants and physical damage."""
+    crop = _cell_crop(img, cell, tool, pad_ratio)
+    cands = _verification_candidates(cell)
+    cand_text = "、".join(f"「{c}」" for c in cands) if cands else "无"
+    prompt = (
+        "这是单个碑帖字格的复核高清裁剪（已增强对比度），目标字位于中央。请对先前识读结果进行独立回看验证。\n"
+        f"参考候选字形（可能均不正确，或笔画已完全擦除）：{cand_text}。\n"
+        "请严格依据中央字格实际可见笔画作答，禁止根据上下文脑补：\n"
+        "1. 若某个候选字形与可见笔画一致，选出最贴近碑面雕刻的原繁体/异体字形（注意区分 於/于、後/后、臺/台、復/複、說/说 等简繁笔画差异）；\n"
+        "2. 若可见笔画明显是另一个字，直接填写你看到的实际汉字；若完全无可见字形或被损毁遮挡不可辨，必须填 null；\n"
+        "3. 同时独立判断该字格是否存在物理破损（intact=笔画清晰完整无需修复；partial=有缺笔/剥落/模糊但可辨；erased=无字形或完全损毁）。\n"
+        "严格只输出单个JSON对象，不要解释：\n"
+        '{"char":"可见原字或null","status":"intact|partial|erased","matches_candidate":true或false,"conf":0到1}'
+    )
+    return chat_json(endpoint, model, prompt, crop, max_tokens=400, api_key=api_key)
 
 
 def _add_observation(cell: dict, view_id: str, source: str, raw: dict) -> None:
@@ -268,6 +330,10 @@ def main():
     ap.add_argument("--manual-gt", default="")
     ap.add_argument("--skip-column-read", action="store_true", help="debug: reuse cached initial observations")
     ap.add_argument("--reuse-columns-from", default="", help="reuse column_read observations from prior ledger.json")
+    ap.add_argument("--dgl-draft", default="", help="optional UniHIR Stage-1 DGL draft image or L mask PNG")
+    ap.add_argument("--dgl-blue-threshold", type=float, default=18.0)
+    ap.add_argument("--dgl-min-overlap", type=float, default=0.06)
+    ap.add_argument("--verify-recheck", action="store_true", help="enable script/candidate-aware stroke verification during recheck")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -293,6 +359,31 @@ def main():
         print("[v5]", json.dumps(row, ensure_ascii=False), flush=True)
 
     log("grid_ready", cells=len(cells), meta=meta)
+
+    dgl_summary = None
+    if args.dgl_draft:
+        draft_img = Image.open(args.dgl_draft)
+        if draft_img.mode != "L":
+            draft_rgb = draft_img.convert("RGB")
+            arr = np.asarray(draft_rgb, dtype=np.int16)
+            # Internal DGL draft marks damage in blue (B > max(R, G)); external inverted draft.png
+            # turns that highlight amber/orange (min(R, G) > B). Only invert if clearly inverted.
+            blue_px = int(((arr[:, :, 2] - np.maximum(arr[:, :, 0], arr[:, :, 1])) > 20).sum())
+            amber_px = int(((np.minimum(arr[:, :, 0], arr[:, :, 1]) - arr[:, :, 2]) > 20).sum())
+            if amber_px > blue_px * 2:
+                draft_img = Image.fromarray((255 - arr).astype(np.uint8))
+            else:
+                draft_img = draft_rgb
+        internal_src = Image.fromarray(255 - np.asarray(img))
+        dgl_summary = attach_dgl_draft(
+            cells,
+            draft_img,
+            source_internal_img=internal_src,
+            image_size=img.size,
+            blue_threshold=args.dgl_blue_threshold,
+            min_overlap=args.dgl_min_overlap,
+        )
+        log("dgl_draft_attached", **dgl_summary)
 
     # ---- Phase 1: global column-wise visual read (no retrieval candidate) ----
     columns: dict[int, list[dict]] = {}
@@ -345,7 +436,7 @@ def main():
 
     align_res = run_align("initial")
 
-    # ---- Phase 2/3: retrieval <-> blind local confirmation loop -------------
+    # ---- Phase 2/3: retrieval <-> blind local confirmation / verification loop
     local_tools = [t for t in args.local_tools.split(",") if t] or [args.local_tool]
     for rnd in range(1, args.rounds + 1):
         tool = local_tools[(rnd - 1) % len(local_tools)]
@@ -354,13 +445,34 @@ def main():
         log("loop_round", round=rnd, disputed_selected=len(disputed), seen_local=len(observed_local), tool=tool)
         if not disputed:
             break
+
+        def _should_verify(cell: dict) -> bool:
+            if not args.verify_recheck:
+                return False
+            vis = cell.get("visual_char")
+            hyp = (cell.get("alignment") or {}).get("character")
+            has_local = cell["cell_id"] in observed_local
+            conflict = bool(vis is not None and hyp is not None and _sim(vis) != _sim(hyp))
+            dgl_flag = bool((cell.get("dgl_draft") or {}).get("damaged"))
+            return has_local or conflict or _needs_s2t_verification(cell) or (dgl_flag and hyp is not None)
+
+        def _run_one(cell: dict):
+            if _should_verify(cell):
+                raw = _verify_cell_with_candidates(args.endpoint, args.model, img, cell, tool, args.api_key, args.local_pad)
+                raw["_source"] = "verify_recheck"
+            else:
+                raw = _read_cell(args.endpoint, args.model, img, cell, tool, args.api_key, args.local_pad)
+                raw["_source"] = "local_crop"
+            return raw
+
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
-            futs = {ex.submit(_read_cell, args.endpoint, args.model, img, c, tool, args.api_key, args.local_pad): c for c in disputed}
+            futs = {ex.submit(_run_one, c): c for c in disputed}
             for fut in as_completed(futs):
                 c = futs[fut]
                 raw = fut.result()
+                src = raw.pop("_source", "local_crop")
                 raw["_tool"] = tool
-                _add_observation(c, f"crop_{c['cell_id']}_r{rnd}_{tool}", "local_crop", raw)
+                _add_observation(c, f"{src}_{c['cell_id']}_r{rnd}_{tool}", src, raw)
                 observed_local.add(c["cell_id"])
         calls += len(disputed)
         update_visual_consensus(cells)
@@ -419,6 +531,8 @@ def main():
     summary["manual_eval"] = _eval_manual(cells, ledger, args.manual_gt or None)
     summary["reference_eval_hsr_proxy"] = _eval_vs_reference(cells, ledger, args.reference or None)
     summary["gate_mode"] = args.gate_mode
+    if dgl_summary is not None:
+        summary["dgl_draft"] = dgl_summary
     (out / "ledger.json").write_text(json.dumps({
         "cells": cells, "slots": ledger["slots"], "summary": summary,
     }, ensure_ascii=False, indent=2), encoding="utf-8")

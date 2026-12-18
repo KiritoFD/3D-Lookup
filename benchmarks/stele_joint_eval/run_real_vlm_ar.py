@@ -29,6 +29,8 @@ def main():
     parser.add_argument("--context", type=int, default=48, help="context for local_phase_a")
     parser.add_argument("--phase-b-roi-size", type=int, default=768)
     parser.add_argument("--phase-b-context", type=int, default=96)
+    parser.add_argument("--exact-glyph-boxes", action="store_true", help="Render exact pixel glyph_bbox without 0-1000 quantization/+2px pad")
+    parser.add_argument("--preserve-outside-mask", action="store_true", help="Composite Full AR output only inside edit mask")
     args = parser.parse_args()
 
     from external_understanding import run_external_ar
@@ -51,6 +53,8 @@ def main():
             res = run_external_ar(
                 inf, internal, slots, mode="full",
                 num_timesteps=args.num_timesteps, seed=args.seed,
+                exact_glyph_boxes=args.exact_glyph_boxes,
+                preserve_outside_mask=args.preserve_outside_mask,
             )
         elif mode == "local_phase_a":
             res = run_external_ar(

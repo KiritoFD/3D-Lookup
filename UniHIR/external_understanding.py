@@ -22,6 +22,7 @@ class ExternalRepairRecord:
     repair_status: str  # "accepted" | "ambiguous_hold" | "skipped"
     cell_bbox_1000: list[int] = field(default_factory=list)
     glyph_bbox_1000: list[int] = field(default_factory=list)
+    glyph_bbox_px: list[int] = field(default_factory=list)
     document_id: str | None = None
     alignment_id: str | None = None
 
@@ -138,6 +139,9 @@ def ledger_to_external_records(
                 glyph_bbox = [int(v) for v in s["bbox_1000"]]
         except (KeyError, TypeError, ValueError):
             cell_bbox, glyph_bbox = [], []
+        glyph_px_list: list[int] = []
+        if glyph_px is not None and _valid_bbox_px(glyph_px, image_size):
+            glyph_px_list = [int(v) for v in glyph_px]
         bbox_ok = pixel_ok and _valid_bbox_1000(cell_bbox) and _valid_bbox_1000(glyph_bbox)
         source_ids, view_ids = _record_provenance(s)
         document_id = s.get("document_id")
@@ -176,6 +180,7 @@ def ledger_to_external_records(
                 repair_status=status,
                 cell_bbox_1000=cell_bbox,
                 glyph_bbox_1000=glyph_bbox,
+                glyph_bbox_px=glyph_px_list,
                 document_id=str(document_id) if document_id is not None else None,
                 alignment_id=str(alignment_id) if alignment_id is not None else None,
             )
@@ -197,6 +202,34 @@ def build_text_merge(records: Iterable[ExternalRepairRecord]) -> str:
     return "".join(tags)
 
 
+def generate_dgl_draft_artifacts(
+    inf,
+    internal_img: Image.Image,
+    *,
+    num_timesteps: int = 50,
+    seed: int = 42,
+    blue_threshold: float = 18.0,
+    min_area: int = 120,
+) -> dict:
+    """Run UniHIR Stage-1 DGL Flow only and extract blue-mask localization artifacts."""
+    from dgl_draft import extract_dgl_blue_heatmap, extract_dgl_draft_boxes
+
+    draft_img = inf.generate_dgl_draft(internal_img, num_timesteps=num_timesteps, seed=seed)
+    blue_map, mask_l = extract_dgl_blue_heatmap(
+        draft_img,
+        source_internal_img=internal_img,
+        target_size=internal_img.size,
+        blue_threshold=blue_threshold,
+    )
+    boxes = extract_dgl_draft_boxes(mask_l, blue_map=blue_map, min_area=min_area)
+    return {
+        "draft_image": draft_img,
+        "draft_mask": mask_l,
+        "blue_map": blue_map,
+        "boxes": boxes,
+    }
+
+
 def run_external_ar(
     inf,
     internal_img: Image.Image,
@@ -209,10 +242,18 @@ def run_external_ar(
     roi_size: int = 512,
     context: int = 48,
     latent_inpaint: bool = False,
+    exact_glyph_boxes: bool = False,
+    preserve_outside_mask: bool = False,
+    mask_border: int = 2,
+    mask_feather: int = 6,
 ) -> dict:
     """Execute UniHIR Full AR or Local Phase B directly from an external 3D-Lookup ledger."""
     records = ledger_to_external_records(slots, internal_img.size)
     text_merge = build_text_merge(records)
+    accepted_records = [
+        r for r in records
+        if r.repair_status == "accepted" and _valid_char(r.recovered_character)
+    ]
     if not text_merge:
         return {
             "text_merge": "",
@@ -220,7 +261,16 @@ def run_external_ar(
             "repaired_image": internal_img.copy(),
             "condition_image": internal_img.copy(),
             "accepted_count": 0,
+            "unsupported_chars": [],
         }
+
+    unsupported = []
+    if hasattr(inf.anno_render, "unsupported_chars"):
+        unsupported = inf.anno_render.unsupported_chars(
+            r.recovered_character.strip() for r in accepted_records
+        )
+        if unsupported:
+            print(f"[external-ar] WARNING: characters missing from stele fonts: {unsupported}", flush=True)
 
     if mode == "local_phase_b":
         from local_ar import run_cached_ar
@@ -239,6 +289,8 @@ def run_external_ar(
             mask_hint=True,
             roi_size=roi_size,
             context=context,
+            mask_border=mask_border,
+            mask_feather=mask_feather,
             latent_inpaint=latent_inpaint,
         )
         return {
@@ -246,20 +298,52 @@ def run_external_ar(
             "records": [r.to_dict() for r in records],
             "repaired_image": repaired,
             "plan": plan,
-            "accepted_count": sum(1 for r in records if r.repair_status == "accepted"),
+            "accepted_count": len(accepted_records),
+            "unsupported_chars": unsupported,
         }
 
-    annotations = inf.anno_render.parse_stepref_annotations(text_merge, internal_img.size)
+    if exact_glyph_boxes and all(len(r.glyph_bbox_px) == 4 for r in accepted_records) and hasattr(
+        inf.anno_render, "parse_pixel_annotations"
+    ):
+        annotations = inf.anno_render.parse_pixel_annotations(
+            [
+                (
+                    r.glyph_bbox_px[0],
+                    r.glyph_bbox_px[1],
+                    r.glyph_bbox_px[2],
+                    r.glyph_bbox_px[3],
+                    r.recovered_character.strip(),
+                )
+                for r in accepted_records
+            ],
+            internal_img.size,
+            pad=0,
+            adjust_overlap=True,
+        )
+    else:
+        annotations = inf.anno_render.parse_stepref_annotations(text_merge, internal_img.size)
+
     condition_img = inf.anno_render.create_comparison_image(internal_img, annotations)
     repaired = inf.run_ar_conditioned_image(
         condition_img,
         num_timesteps=num_timesteps,
         seed=seed,
     )
+    if preserve_outside_mask:
+        from dgl_draft import compose_with_edit_mask
+
+        repaired = compose_with_edit_mask(
+            internal_img,
+            repaired,
+            [a[:4] for a in annotations],
+            border=mask_border,
+            feather=mask_feather,
+        )
     return {
         "text_merge": text_merge,
         "records": [r.to_dict() for r in records],
         "repaired_image": repaired,
         "condition_image": condition_img,
-        "accepted_count": sum(1 for r in records if r.repair_status == "accepted"),
+        "accepted_count": len(accepted_records),
+        "unsupported_chars": unsupported,
     }
