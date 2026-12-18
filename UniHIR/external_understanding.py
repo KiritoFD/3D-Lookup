@@ -101,6 +101,9 @@ def run_external_ar(
     num_timesteps: int = 50,
     seed: int = 42,
     output_dir: str | None = None,
+    roi_size: int = 512,
+    context: int = 48,
+    latent_inpaint: bool = False,
 ) -> dict:
     """Execute UniHIR Full AR or Local Phase B directly from an external 3D-Lookup ledger."""
     records = ledger_to_external_records(slots, internal_img.size)
@@ -129,6 +132,9 @@ def run_external_ar(
             # an unmarked crop + coordinate instruction yields blank cells
             # (verified: local slot bright-pixel fraction 0.0 on steles S2/S3).
             mask_hint=True,
+            roi_size=roi_size,
+            context=context,
+            latent_inpaint=latent_inpaint,
         )
         return {
             "text_merge": text_merge,
