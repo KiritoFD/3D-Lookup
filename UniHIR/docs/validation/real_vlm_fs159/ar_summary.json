@@ -1,0 +1,18 @@
+{
+  "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+  "ledger": "/root/eval_work/results/real_vlm_agent_fs159/ledger.json",
+  "modes": {
+    "full": {
+      "wall_seconds": 764.2,
+      "accepted_count": 25,
+      "text_merge": "<|box_start|>103,100,136,149,言<|box_end|><|box_start|>103,149,136,199,手<|box_end|><|box_start|>103,199,136,250,面<|box_end|><|box_start|>103,250,136,299,我<|box_end|><|box_start|>103,349,136,400,今<|box_end|><|box_start|>103,400,136,449,自<|box_end|><|box_start|>103,449,136,500,說<|box_end|><|box_start|>103,500,136,550,就<|box_end|><|box_start|>103,550,136,599,注<|box_end|><|box_start|>103,700,136,749,未<|box_end|><|box_start|>103,800,136,850,辟<|box_end|><|box_start|>103,850,136,899,甚<|box_end|><|box_start|>70,49,103,100,頭<|box_end|><|box_start|>70,100,103,149,世<|box_end|><|box_start|>70,149,103,199,尊<|box_end|><|box_start|>70,199,103,250,亭<|box_end|><|box_start|>70,250,103,299,我<|box_end|><|box_start|>70,400,103,449,神<|box_end|><|box_start|>70,449,103,500,壹<|box_end|><|box_start|>70,500,103,550,司<|box_end|><|box_start|>70,550,103,599,安<|box_end|><|box_start|>70,599,103,650,君<|box_end|><|box_start|>466,837,493,937,哉<|box_end|><|box_start|>493,837,521,937,寶<|box_end|><|box_start|>604,837,631,937,昧<|box_end|>",
+      "output": "vlm_full.png"
+    },
+    "local_phase_b": {
+      "wall_seconds": 500.2,
+      "accepted_count": 25,
+      "text_merge": "<|box_start|>103,100,136,149,言<|box_end|><|box_start|>103,149,136,199,手<|box_end|><|box_start|>103,199,136,250,面<|box_end|><|box_start|>103,250,136,299,我<|box_end|><|box_start|>103,349,136,400,今<|box_end|><|box_start|>103,400,136,449,自<|box_end|><|box_start|>103,449,136,500,說<|box_end|><|box_start|>103,500,136,550,就<|box_end|><|box_start|>103,550,136,599,注<|box_end|><|box_start|>103,700,136,749,未<|box_end|><|box_start|>103,800,136,850,辟<|box_end|><|box_start|>103,850,136,899,甚<|box_end|><|box_start|>70,49,103,100,頭<|box_end|><|box_start|>70,100,103,149,世<|box_end|><|box_start|>70,149,103,199,尊<|box_end|><|box_start|>70,199,103,250,亭<|box_end|><|box_start|>70,250,103,299,我<|box_end|><|box_start|>70,400,103,449,神<|box_end|><|box_start|>70,449,103,500,壹<|box_end|><|box_start|>70,500,103,550,司<|box_end|><|box_start|>70,550,103,599,安<|box_end|><|box_start|>70,599,103,650,君<|box_end|><|box_start|>466,837,493,937,哉<|box_end|><|box_start|>493,837,521,937,寶<|box_end|><|box_start|>604,837,631,937,昧<|box_end|>",
+      "output": "vlm_local_phase_b.png"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+  "proposals_pass1": 38,
+  "deduped": 37,
+  "slots": 25,
+  "accepted": 25,
+  "wall_seconds": 178.3,
+  "reference_boxes": 270,
+  "box_matched_iou025": 41,
+  "char_correct_of_matched": 11
+}
