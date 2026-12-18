@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from benchmarks.stele_joint_eval.agent_v5_core import (
+    GATE_MODES,
     finalize_ledger,
     locate_grid,
     retrieve_and_align,
@@ -257,7 +258,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--max-local-per-round", type=int, default=55)
-    ap.add_argument("--gate-mode", default="balanced", choices=["balanced", "visual_only", "broad"])
+    ap.add_argument("--gate-mode", default="balanced", choices=list(GATE_MODES))
     ap.add_argument("--local-tool", default="autocontrast", choices=sorted(TOOLS))
     ap.add_argument("--local-tools", default="", help="comma-separated per-round local tools, e.g. autocontrast,unsharp,panel")
     ap.add_argument("--local-pad", type=float, default=0.35, help="crop padding ratio around physical cell")
@@ -366,7 +367,7 @@ def main():
         align_res = run_align(f"round_{rnd}")
 
     update_visual_consensus(cells)
-    ledger = finalize_ledger(cells, gate_mode=args.gate_mode)
+    ledger = finalize_ledger(cells, gate_mode=args.gate_mode, image_size=img.size)
     log("ledger_ready", submit=ledger["submit_count"], slots=len(ledger["slots"]))
 
     # ---- Metrics vs aligned source text / HSR proxy --------------------------

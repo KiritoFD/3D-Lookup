@@ -30,6 +30,7 @@ def main():
     for li, led in enumerate(ledgers):
         by_view.append({c["cell_id"]: c for c in led["cells"]})
     merged_cells = []
+    image_size = (ledgers[0].get("summary") or {}).get("grid", {}).get("image_size")
     for base in base_cells:
         cid = base["cell_id"]
         cell = dict(base)
@@ -61,7 +62,7 @@ def main():
         cell["text_hypotheses"] = hyps
         merged_cells.append(cell)
     update_visual_consensus(merged_cells)
-    ledger = finalize_ledger(merged_cells, gate_mode=args.gate_mode)
+    ledger = finalize_ledger(merged_cells, gate_mode=args.gate_mode, image_size=image_size)
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     summary = {

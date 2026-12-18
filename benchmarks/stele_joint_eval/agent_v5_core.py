@@ -122,6 +122,7 @@ class AlignResult:
     doc_id: str
     chunk_ids: list[str] = field(default_factory=list)
     cell_to_text: dict[int, str] = field(default_factory=dict)
+    cell_to_source: dict[int, str] = field(default_factory=dict)
 
 
 def smith_waterman(
@@ -137,6 +138,7 @@ def smith_waterman(
     text_offset: int = 0,
     doc_id: str = "",
     chunk_ids: list[str] | None = None,
+    source_text: str | None = None,
 ) -> AlignResult:
     """Semi-global / local DP alignment allowing extra cells and missing cells.
 
@@ -146,6 +148,9 @@ def smith_waterman(
     """
     text_norm = to_simplified(compact(text))
     n, m = len(cell_chars), len(text_norm)
+    source_chars = None
+    if source_text is not None and len(source_text) == m:
+        source_chars = source_text
     csim = [_sim(c) for c in cell_chars]
     cols = list(text_norm)
     if n == 0 or m == 0:
@@ -181,12 +186,15 @@ def smith_waterman(
                 best_val, best_i, best_j = val, i, j
     pairs: list[tuple[int, int]] = []
     mapping: dict[int, str] = {}
+    mapping_source: dict[int, str] = {}
     i, j = best_i, best_j
     while i > 0 and j > 0 and back[i][j] != 0:
         direction = back[i][j]
         if direction == 1:
             pairs.append((i - 1, j - 1))
             mapping[i - 1] = cols[j - 1]
+            if source_chars is not None:
+                mapping_source[i - 1] = source_chars[j - 1]
             i -= 1
             j -= 1
         elif direction == 2:
@@ -194,7 +202,7 @@ def smith_waterman(
         else:
             j -= 1
     pairs.reverse()
-    return AlignResult(best_val, pairs, text_offset, doc_id, chunk_ids or [], mapping)
+    return AlignResult(best_val, pairs, text_offset, doc_id, chunk_ids or [], mapping, mapping_source)
 
 
 def reconstruct_documents(retriever, top_hits: list[dict], max_docs: int = 4) -> list[dict]:
@@ -227,7 +235,9 @@ def reconstruct_documents(retriever, top_hits: list[dict], max_docs: int = 4) ->
                     ov = k
                     break
             raw += piece[ov:]
-        norm = to_simplified(compact(raw))
+        raw_compact = compact(raw)
+        norm = to_simplified(raw_compact)
+        source_text = raw_compact if len(raw_compact) == len(norm) else ""
         span = None
         hit_chunks = [h for h in top_hits if h["doc_id"] == doc_id]
         for h in hit_chunks[:8]:
@@ -243,6 +253,7 @@ def reconstruct_documents(retriever, top_hits: list[dict], max_docs: int = 4) ->
             "doc_id": doc_id,
             "title": hit_chunks[0].get("title", doc_id) if hit_chunks else doc_id,
             "norm_text": norm,
+            "source_text": source_text,
             "span": span,
             "hit_chunk_ids": [h["chunk_id"] for h in hit_chunks],
         }
@@ -296,8 +307,10 @@ def retrieve_and_align(cells: list[dict], retriever, top_k: int = 12) -> dict:
             seen_windows.add(key)
             if w1 - w0 < 80:
                 continue
+            source_text = doc.get("source_text") or ""
+            source_slice = source_text[w0:w1] if len(source_text) == len(text) else None
             res = smith_waterman(cell_chars, text[w0:w1], text_offset=w0, doc_id=doc["doc_id"],
-                                 chunk_ids=doc["hit_chunk_ids"])
+                                 chunk_ids=doc["hit_chunk_ids"], source_text=source_slice)
             results.append(res)
     if not results:
         return {"hits": hits, "docs": docs, "best": None, "alignments": []}
@@ -314,6 +327,7 @@ def retrieve_and_align(cells: list[dict], retriever, top_k: int = 12) -> dict:
             cell = cells[ci]
             cell["text_hypotheses"].append({
                 "character": ch,
+                "source_character": res.cell_to_source.get(ci, ch),
                 "document_id": res.doc_id,
                 "document_offset": res.text_offset + next((jj for ii, jj in res.pairs if ii == ci), -1),
                 "alignment_id": res_align_id,
@@ -323,6 +337,7 @@ def retrieve_and_align(cells: list[dict], retriever, top_k: int = 12) -> dict:
     for ci, ch in best.cell_to_text.items():
         cells[ci]["alignment"] = {
             "character": ch,
+            "source_character": best.cell_to_source.get(ci, ch),
             "document_id": best.doc_id,
             "alignment_id": f"align_best_{best.doc_id}_{best.text_offset}",
             "alignment_score": round(best.score, 3),
@@ -407,76 +422,201 @@ def select_disputed(cells: list[dict], observed_local: set[str], max_crops: int,
     return [c for _, _, c in cand[:max_crops]]
 
 
-def finalize_ledger(cells: list[dict], gate_mode: str = "balanced") -> dict:
+GATE_MODES = (
+    "balanced",
+    "visual_only",
+    "broad",
+    "col_primary",
+    "col_or_local_erased",
+    "col_and_local",
+    "all_views_damaged",
+    "local_only",
+)
+POLICY_GATE_MODES = GATE_MODES[3:]
+
+
+def _valid_char(value) -> bool:
+    return isinstance(value, str) and len(value.strip()) == 1 and value.strip() != "□"
+
+
+def _bbox_valid(bbox, image_size: tuple[int, int] | None = None) -> bool:
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return False
+    try:
+        x1, y1, x2, y2 = (int(v) for v in bbox)
+    except (TypeError, ValueError):
+        return False
+    if x1 < 0 or y1 < 0 or x2 <= x1 or y2 <= y1:
+        return False
+    if image_size is not None:
+        width, height = max(1, int(image_size[0])), max(1, int(image_size[1]))
+        if x2 > width or y2 > height:
+            return False
+    return True
+
+
+def _policy_damaged(cell: dict, gate_mode: str) -> bool:
+    obs = cell.get("observations") or []
+    col = next((o for o in obs if o.get("source") == "column_read"), {})
+    locs = [o for o in obs if o.get("source") == "local_crop"]
+    col_status = col.get("status")
+    local_statuses = [o.get("status") for o in locs]
+    if gate_mode == "col_primary":
+        return col_status in ("partial", "erased")
+    if gate_mode == "col_or_local_erased":
+        return col_status in ("partial", "erased") or any(s == "erased" for s in local_statuses)
+    if gate_mode == "col_and_local":
+        return col_status in ("partial", "erased") and (
+            not local_statuses or any(s in ("partial", "erased") for s in local_statuses)
+        )
+    if gate_mode == "all_views_damaged":
+        return (
+            col_status in ("partial", "erased")
+            and bool(local_statuses)
+            and all(s in ("partial", "erased") for s in local_statuses)
+        )
+    if gate_mode == "local_only":
+        return any(s in ("partial", "erased") for s in local_statuses)
+    return False
+
+
+def _render_glyph(observed, source, hypothesis, *, visual_agree: bool = False) -> str | None:
+    """Pick the historical glyph: prefer a traditional/variant form over simplified normalization."""
+    ordered = (observed, source, hypothesis) if visual_agree else (source, hypothesis, observed)
+    candidates = [x.strip() for x in ordered if _valid_char(x)]
+    if not candidates:
+        return None
+    for char in candidates:
+        if to_simplified(char) != char:
+            return char
+    return candidates[0]
+
+
+def _slot(cell: dict, *, damage_type: str) -> dict:
+    bbox = cell["bbox_px"]
+    return {
+        "cell_id": cell["cell_id"],
+        "bbox": bbox,
+        "cell_bbox": cell.get("cell_bbox_px") or bbox,
+        "glyph_bbox": cell.get("glyph_bbox_px") or bbox,
+        "damage_mask": cell.get("damage_mask"),
+        "damage_type": damage_type,
+        "observed_character": cell.get("visual_char"),
+        "recovered_character": cell.get("recovered_character"),
+        "disposition": cell["disposition"],
+        "evidence_type": cell.get("evidence_type", "visual"),
+        "confidence": float(cell.get("visual_conf", 0)),
+        "document_id": (cell.get("alignment") or {}).get("document_id"),
+        "alignment_id": (cell.get("alignment") or {}).get("alignment_id"),
+        "observations": cell.get("observations") or [],
+    }
+
+
+def finalize_ledger(
+    cells: list[dict],
+    gate_mode: str = "balanced",
+    image_size: tuple[int, int] | None = None,
+) -> dict:
     """Deterministic three-state gate. Only submit cells are drawable downstream.
 
     gate_mode:
-      balanced  - submit visual agreement on damaged cells, or text
-                  reconstruction on erased cells with a unique alignment.
-      visual_only - submit only when the local/column visual char agrees.
-      broad     - also allow damaged cells with a unique text hypothesis when
-                  visual is partial but disagrees (riskier; for ablation).
+      balanced / visual_only / broad - consensus-based gates.
+      col_primary - submit when column reading marks the cell partial/erased and
+                    the aligned character is unique.
+      col_or_local_erased - column says damaged, or a local crop says erased.
+      col_and_local / all_views_damaged / local_only - diagnostic variants.
     """
+    if gate_mode not in GATE_MODES:
+        raise ValueError(f"unknown gate_mode {gate_mode!r}; expected one of {GATE_MODES}")
+    policy_mode = gate_mode in POLICY_GATE_MODES
     slots = []
     for c in cells:
         vis = c.get("visual_char")
         status = c.get("visual_status", "unknown")
         conf = float(c.get("visual_conf", 0))
-        hyp = (c.get("alignment") or {}).get("character")
+        alignment = c.get("alignment") or {}
+        hyp = alignment.get("character")
+        source_char = alignment.get("source_character")
         hyps = c.get("text_hypotheses") or []
+        bbox = c.get("bbox_px")
+        bbox_ok = _bbox_valid(bbox, image_size)
+        glyph_bbox = c.get("glyph_bbox_px") or bbox
+        glyph_ok = _bbox_valid(glyph_bbox, image_size)
         if status == "empty":
             c["disposition"] = "blank"
             c["recovered_character"] = None
-            slots.append({
-                "cell_id": c["cell_id"], "bbox": c["bbox_px"], "damage_type": "empty",
-                "observed_character": None, "recovered_character": None,
-                "disposition": "blank", "evidence_type": "ink_empty",
-                "confidence": 1.0, "document_id": None, "alignment_id": None,
-                "observations": c["observations"],
-            })
+            c["evidence_type"] = "ink_empty"
+            slots.append(_slot(c, damage_type="empty"))
             continue
-        damaged = status in ("partial", "erased", "obscured", "conflict") or vis is None
+        if policy_mode:
+            damaged = _policy_damaged(c, gate_mode)
+        else:
+            damaged = status in ("partial", "erased", "obscured", "conflict") or vis is None
         if not damaged and status == "intact":
             c["disposition"] = "intact"
             c["recovered_character"] = None
             continue
-        if not hyp or (status == "conflict" and gate_mode != "broad"):
+        if policy_mode and not damaged:
             c["disposition"] = "hold"
             c["recovered_character"] = None
+            c["evidence_type"] = "policy_not_damaged"
+            slots.append(
+                _slot(
+                    c,
+                    damage_type="erased" if status in ("erased", "obscured") else "partial",
+                )
+            )
+            continue
+        blocked_conflict = (
+            not policy_mode and status == "conflict" and gate_mode != "broad"
+        )
+        if not hyp or blocked_conflict or not bbox_ok or not glyph_ok:
+            c["disposition"] = "hold"
+            c["recovered_character"] = None
+            if not bbox_ok or not glyph_ok:
+                c["evidence_type"] = "invalid_bbox"
+            elif not hyp:
+                c["evidence_type"] = "no_alignment"
+            else:
+                c["evidence_type"] = "conflict_hold"
         else:
             alt_chars = {_sim(h["character"]) for h in hyps if h.get("character")}
             unique_ok = len(alt_chars) <= 1 or all(_sim(x) == _sim(hyp) for x in alt_chars)
             visual_agree = vis is not None and _sim(vis) == _sim(hyp)
             can_submit = False
             evidence = "visual"
-            if unique_ok and visual_agree:
-                can_submit = True
-                evidence = "submit_visual_text"
-            elif unique_ok and gate_mode != "visual_only" and status in ("erased", "obscured") and vis is None:
-                can_submit = True
-                evidence = "submit_text_reconstructed"
-            elif unique_ok and gate_mode == "broad" and status in ("partial", "erased", "obscured", "conflict"):
-                can_submit = True
-                evidence = "submit_text_assisted"
+            if policy_mode:
+                if unique_ok:
+                    can_submit = True
+                    if visual_agree:
+                        evidence = "submit_visual_text"
+                    elif status in ("erased", "obscured") and vis is None:
+                        evidence = "submit_text_reconstructed"
+                    else:
+                        evidence = f"submit_{gate_mode}"
+            else:
+                if unique_ok and visual_agree:
+                    can_submit = True
+                    evidence = "submit_visual_text"
+                elif unique_ok and gate_mode != "visual_only" and status in ("erased", "obscured") and vis is None:
+                    can_submit = True
+                    evidence = "submit_text_reconstructed"
+                elif unique_ok and gate_mode == "broad" and status in ("partial", "erased", "obscured", "conflict"):
+                    can_submit = True
+                    evidence = "submit_text_assisted"
             if can_submit:
                 c["disposition"] = "submit"
-                c["recovered_character"] = hyp
+                c["recovered_character"] = _render_glyph(vis, source_char, hyp, visual_agree=visual_agree)
                 c["evidence_type"] = evidence
             else:
                 c["disposition"] = "hold"
                 c["recovered_character"] = None
+                c["evidence_type"] = "non_unique_alignment"
         if c["disposition"] in ("submit", "hold"):
-            slots.append({
-                "cell_id": c["cell_id"],
-                "bbox": c["bbox_px"],
-                "damage_type": "erased" if status in ("erased", "obscured") else "partial",
-                "observed_character": vis,
-                "recovered_character": c.get("recovered_character"),
-                "disposition": c["disposition"],
-                "evidence_type": c.get("evidence_type", "visual"),
-                "confidence": conf,
-                "document_id": (c.get("alignment") or {}).get("document_id"),
-                "alignment_id": (c.get("alignment") or {}).get("alignment_id"),
-                "observations": c["observations"],
-            })
+            slots.append(
+                _slot(
+                    c,
+                    damage_type="erased" if status in ("erased", "obscured") else "partial",
+                )
+            )
     return {"slots": slots, "cells": cells, "submit_count": sum(1 for s in slots if s["disposition"] == "submit")}

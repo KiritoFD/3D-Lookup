@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
-from pathlib import Path
+from dataclasses import dataclass, asdict, field
 from typing import Iterable
 
 from PIL import Image
@@ -11,6 +10,8 @@ from PIL import Image
 
 @dataclass
 class ExternalRepairRecord:
+    # bbox_1000 is the glyph/editing box compiled into text_merge. cell_bbox_1000
+    # keeps the physical reading-order cell; glyph_bbox_1000 is the render box.
     bbox_1000: list[int]
     observed_character: str | None
     recovered_character: str | None
@@ -19,13 +20,44 @@ class ExternalRepairRecord:
     source_ids: list[str]
     view_ids: list[str]
     repair_status: str  # "accepted" | "ambiguous_hold" | "skipped"
+    cell_bbox_1000: list[int] = field(default_factory=list)
+    glyph_bbox_1000: list[int] = field(default_factory=list)
+    document_id: str | None = None
+    alignment_id: str | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
+def _valid_char(value) -> bool:
+    return isinstance(value, str) and len(value.strip()) == 1 and value.strip() != "□"
+
+
+def _valid_bbox_1000(bbox) -> bool:
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return False
+    try:
+        x1, y1, x2, y2 = (int(v) for v in bbox)
+    except (TypeError, ValueError):
+        return False
+    return 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000
+
+
+def _valid_bbox_px(bbox, image_size: tuple[int, int]) -> bool:
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return False
+    try:
+        x1, y1, x2, y2 = (int(v) for v in bbox)
+    except (TypeError, ValueError):
+        return False
+    width, height = max(1, int(image_size[0])), max(1, int(image_size[1]))
+    return 0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height
+
+
 def to_bbox_1000(bbox: list[int | float], image_size: tuple[int, int]) -> list[int]:
     w, h = max(1, image_size[0]), max(1, image_size[1])
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        raise ValueError(f"bbox must have four coordinates: {bbox!r}")
     x0, y0, x1, y1 = [float(v) for v in bbox]
     return [
         max(0, min(999, round(x0 * 1000.0 / w))),
@@ -35,52 +67,117 @@ def to_bbox_1000(bbox: list[int | float], image_size: tuple[int, int]) -> list[i
     ]
 
 
+def _record_provenance(slot: dict) -> tuple[list[str], list[str]]:
+    source_ids: list[str] = []
+    for key in ("source_ids",):
+        for value in slot.get(key) or []:
+            text = str(value)
+            if text and text not in source_ids:
+                source_ids.append(text)
+    for key in ("document_id", "alignment_id"):
+        value = slot.get(key)
+        if value is not None and str(value) and str(value) not in source_ids:
+            source_ids.append(str(value))
+    view_ids: list[str] = []
+    for value in slot.get("view_ids") or []:
+        text = str(value)
+        if text and text not in view_ids:
+            view_ids.append(text)
+    for obs in slot.get("observations") or []:
+        for key in ("view_id", "view_group"):
+            value = obs.get(key)
+            if value is not None and str(value) and str(value) not in view_ids:
+                view_ids.append(str(value))
+    return source_ids, view_ids
+
+
 def ledger_to_external_records(
     slots: Iterable[dict],
     image_size: tuple[int, int],
 ) -> list[ExternalRepairRecord]:
+    """Convert slots to records; production path strictly requires disposition=submit."""
     records: list[ExternalRepairRecord] = []
     for s in slots:
-        dmg = str(s.get("damage_type") or "intact")
-        obs = s.get("observed_character")
-        cands = s.get("candidate_characters") or []
-        has_recovered = isinstance(s.get("recovered_character"), str) and len(s.get("recovered_character").strip()) == 1 and s.get("recovered_character").strip() != "□"
-        has_observed = isinstance(obs, str) and len(obs.strip()) == 1 and obs.strip() != "□"
         disposition = s.get("disposition")
-        if disposition is not None and disposition != "submit":
-            # v5 deterministic gate: hold/blank/intact cells are never drawable
-            # even if they carry an observed or recovered character.
-            status = "ambiguous_hold" if disposition == "hold" else "skipped"
-            target = None
-        elif dmg == "intact" and has_observed and isinstance(s.get("recovered_character"), str) and obs.strip() == s["recovered_character"].strip():
+        if disposition == "intact":
             continue
-        elif has_recovered:
-            status = "accepted"
-            target = s["recovered_character"].strip()
-        elif dmg != "intact" and has_observed:
-            # Legacy ledgers without disposition: kept for backward compatibility.
-            status = "accepted"
-            target = obs.strip()
-        elif len(cands) > 1:
-            status = "ambiguous_hold"
+        dmg = str(s.get("damage_type") or "intact")
+        obs = s.get("observed_character") if _valid_char(s.get("observed_character")) else None
+        obs = obs.strip() if obs else None
+        recovered = s.get("recovered_character") if _valid_char(s.get("recovered_character")) else None
+        recovered = recovered.strip() if recovered else None
+        # Reject mismatched cell/glyph identities rather than silently drawing
+        # the wrong physical cell.
+        cell_px = s.get("cell_bbox", s.get("bbox"))
+        glyph_px = s.get("glyph_bbox", s.get("bbox"))
+        pixel_ok = (
+            (cell_px is None or _valid_bbox_px(cell_px, image_size))
+            and (glyph_px is None or _valid_bbox_px(glyph_px, image_size))
+        )
+        if pixel_ok and cell_px is not None and glyph_px is not None:
+            try:
+                # cell bbox must contain (or equal) the glyph box; otherwise
+                # reading-order identity and drawn glyph disagree.
+                cx0, cy0, cx1, cy1 = (int(v) for v in cell_px)
+                gx0, gy0, gx1, gy1 = (int(v) for v in glyph_px)
+                pixel_ok = cx0 <= gx0 and cy0 <= gy0 and gx1 <= cx1 and gy1 <= cy1
+            except (TypeError, ValueError):
+                pixel_ok = False
+        try:
+            if "cell_bbox_1000" in s:
+                cell_bbox = [int(v) for v in s["cell_bbox_1000"]]
+            elif cell_px is not None:
+                cell_bbox = to_bbox_1000(cell_px, image_size)
+            else:
+                cell_bbox = [int(v) for v in s["bbox_1000"]]
+            if "glyph_bbox_1000" in s:
+                glyph_bbox = [int(v) for v in s["glyph_bbox_1000"]]
+            elif glyph_px is not None:
+                glyph_bbox = to_bbox_1000(glyph_px, image_size)
+            else:
+                glyph_bbox = [int(v) for v in s["bbox_1000"]]
+        except (KeyError, TypeError, ValueError):
+            cell_bbox, glyph_bbox = [], []
+        bbox_ok = pixel_ok and _valid_bbox_1000(cell_bbox) and _valid_bbox_1000(glyph_bbox)
+        source_ids, view_ids = _record_provenance(s)
+        document_id = s.get("document_id")
+        alignment_id = s.get("alignment_id")
+        evidence_type = str(s.get("evidence_type") or "visual")
+
+        if disposition != "submit":
+            if disposition == "hold":
+                status = "ambiguous_hold"
+            else:
+                status = "skipped"
+                if disposition is None:
+                    evidence_type = "legacy_missing_disposition"
             target = None
-        elif dmg == "intact":
-            continue
-        else:
+        elif not bbox_ok:
             status = "skipped"
             target = None
+            evidence_type = "invalid_bbox"
+        elif recovered is None:
+            status = "skipped"
+            target = None
+            evidence_type = "missing_recovered_character"
+        else:
+            status = "accepted"
+            target = recovered
 
-        bbox_1000 = s["bbox_1000"] if "bbox_1000" in s else to_bbox_1000(s["bbox"], image_size)
         records.append(
             ExternalRepairRecord(
-                bbox_1000=[int(v) for v in bbox_1000],
+                bbox_1000=glyph_bbox,
                 observed_character=obs,
                 recovered_character=target,
                 damage_type=dmg,
-                evidence_type=str(s.get("evidence_type") or "visual"),
-                source_ids=list(s.get("source_ids") or []),
-                view_ids=list(s.get("view_ids") or []),
+                evidence_type=evidence_type,
+                source_ids=source_ids,
+                view_ids=view_ids,
                 repair_status=status,
+                cell_bbox_1000=cell_bbox,
+                glyph_bbox_1000=glyph_bbox,
+                document_id=str(document_id) if document_id is not None else None,
+                alignment_id=str(alignment_id) if alignment_id is not None else None,
             )
         )
     return records
@@ -90,10 +187,13 @@ def build_text_merge(records: Iterable[ExternalRepairRecord]) -> str:
     """Compile accepted repair records into UniHIR `<|box_start|>x1,y1,x2,y2,char<|box_end|>`."""
     tags = []
     for r in records:
-        if r.repair_status != "accepted" or not r.recovered_character:
+        if r.repair_status != "accepted" or not _valid_char(r.recovered_character):
             continue
-        x1, y1, x2, y2 = r.bbox_1000
-        tags.append(f"<|box_start|>{x1},{y1},{x2},{y2},{r.recovered_character}<|box_end|>")
+        bbox = r.glyph_bbox_1000 or r.bbox_1000
+        if not _valid_bbox_1000(bbox):
+            continue
+        x1, y1, x2, y2 = bbox
+        tags.append(f"<|box_start|>{x1},{y1},{x2},{y2},{r.recovered_character.strip()}<|box_end|>")
     return "".join(tags)
 
 

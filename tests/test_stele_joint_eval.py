@@ -116,9 +116,9 @@ def test_external_understanding_build_text_merge():
     from UniHIR.external_understanding import ledger_to_external_records, build_text_merge
 
     slots = [
-        {"bbox": [0, 0, 100, 100], "damage_type": "intact", "observed_character": "天", "recovered_character": "天"},
-        {"bbox": [100, 100, 200, 200], "damage_type": "missing", "observed_character": None, "recovered_character": "玄"},
-        {"bbox": [200, 200, 300, 300], "damage_type": "missing", "observed_character": None, "recovered_character": None, "candidate_characters": ["宇", "宙"]},
+        {"bbox": [0, 0, 100, 100], "damage_type": "intact", "observed_character": "天", "recovered_character": "天", "disposition": "intact"},
+        {"bbox": [100, 100, 200, 200], "damage_type": "missing", "observed_character": None, "recovered_character": "玄", "disposition": "submit"},
+        {"bbox": [200, 200, 300, 300], "damage_type": "missing", "observed_character": None, "recovered_character": None, "disposition": "hold", "candidate_characters": ["宇", "宙"]},
     ]
     records = ledger_to_external_records(slots, (1000, 1000))
     assert len(records) == 2
@@ -127,23 +127,44 @@ def test_external_understanding_build_text_merge():
     merged = build_text_merge(records)
     assert merged == "<|box_start|>100,100,200,200,玄<|box_end|>"
 
-    recovered_intact = ledger_to_external_records(
-        [{"bbox": [0, 0, 10, 10], "damage_type": "intact", "observed_character": None, "recovered_character": "死"}],
+    # Legacy ledgers without disposition are not accepted in the production path.
+    legacy = ledger_to_external_records(
+        [{"bbox": [0, 0, 10, 10], "damage_type": "partial", "observed_character": "天", "recovered_character": "天"}],
         (1000, 1000),
     )
-    assert len(recovered_intact) == 1
-    assert recovered_intact[0].repair_status == "accepted"
+    assert legacy[0].repair_status == "skipped"
+    assert legacy[0].recovered_character is None
+    assert build_text_merge(legacy) == ""
+
+    # submit with invalid recovered char or invalid bbox is rejected.
+    bad = ledger_to_external_records(
+        [
+            {"bbox": [0, 0, 10, 10], "damage_type": "partial", "observed_character": "天", "recovered_character": "天地", "disposition": "submit"},
+            {"bbox": [10, 10, 5, 20], "damage_type": "partial", "observed_character": "天", "recovered_character": "天", "disposition": "submit"},
+        ],
+        (100, 100),
+    )
+    assert [r.repair_status for r in bad] == ["skipped", "skipped"]
+    assert build_text_merge(bad) == ""
 
     gated = ledger_to_external_records(
         [
-            {"bbox": [0, 0, 10, 10], "damage_type": "partial", "observed_character": "天", "recovered_character": "天", "disposition": "submit"},
+            {
+                "bbox": [0, 0, 10, 10], "damage_type": "partial", "observed_character": "天",
+                "recovered_character": "天", "disposition": "submit",
+                "document_id": "doc", "alignment_id": "align",
+                "observations": [{"view_id": "v1", "source": "column_read"}],
+            },
             {"bbox": [10, 10, 20, 20], "damage_type": "partial", "observed_character": "地", "recovered_character": "地", "disposition": "hold"},
             {"bbox": [20, 20, 30, 30], "damage_type": "erased", "observed_character": None, "recovered_character": "玄", "disposition": "blank"},
         ],
-        (1000, 1000),
+        (100, 100),
     )
     assert [r.repair_status for r in gated] == ["accepted", "ambiguous_hold", "skipped"]
     assert gated[1].recovered_character is None and gated[2].recovered_character is None
+    assert gated[0].source_ids == ["doc", "align"]
+    assert gated[0].view_ids == ["v1"]
+    assert gated[0].cell_bbox_1000 == gated[0].glyph_bbox_1000 == gated[0].bbox_1000
 
 
 def test_agent_v5_dp_and_dispositions():
@@ -177,3 +198,49 @@ def test_agent_v5_dp_and_dispositions():
         ("C01_R01", "submit", "昧"),
         ("C01_R02", "submit", "海"),
     ]
+
+
+def test_agent_v5_policy_gates_and_glyph_preservation():
+    from benchmarks.stele_joint_eval.agent_v5_core import finalize_ledger, update_visual_consensus
+
+    cells = []
+    for cid, col_status, local_status, obs, hyp, source, status in [
+        ("C01_R01", "partial", "partial", "難", "难", "難", "partial"),
+        ("C01_R02", "erased", "erased", "云", "说", "說", "conflict"),
+        ("C01_R03", "intact", "erased", "林", "殊", "殊", "conflict"),
+        ("C01_R04", "intact", "intact", "佛", "佛", "佛", "intact"),
+    ]:
+        cell = {
+            "cell_id": cid, "bbox_px": [0, 0, 10, 10],
+            "observations": [
+                {"view_id": "col", "source": "column_read", "status": col_status, "conf": 0.9},
+                {"view_id": "loc", "source": "local_crop", "status": local_status, "conf": 0.9},
+            ],
+            "text_hypotheses": [{"character": hyp, "source_character": source}],
+            "alignment": {"character": hyp, "source_character": source, "document_id": "d", "alignment_id": "a"},
+        }
+        cells.append(cell)
+    update_visual_consensus(cells)
+    # restore observed chars (consensus picks them from observations)
+    for cell, ch in zip(cells, ["難", "云", "林", "佛"]):
+        if ch:
+            cell["visual_char"] = ch
+    col_primary = finalize_ledger(json.loads(json.dumps(cells)), "col_primary", image_size=(10, 10))
+    assert col_primary["submit_count"] == 2
+    assert [(s["cell_id"], s["recovered_character"]) for s in col_primary["slots"] if s["disposition"] == "submit"] == [
+        ("C01_R01", "難"), ("C01_R02", "說")
+    ]
+    col_or_local = finalize_ledger(json.loads(json.dumps(cells)), "col_or_local_erased", image_size=(10, 10))
+    assert col_or_local["submit_count"] == 3
+    assert [(s["cell_id"], s["recovered_character"]) for s in col_or_local["slots"] if s["disposition"] == "submit"] == [
+        ("C01_R01", "難"), ("C01_R02", "說"), ("C01_R03", "殊")
+    ]
+    # Coordinate check rejects out-of-bounds/non-unique cells.
+    bad_cells = json.loads(json.dumps(cells[:1]))
+    bad_cells[0]["bbox_px"] = [0, 0, 20, 10]
+    bad = finalize_ledger(bad_cells, "col_primary", image_size=(10, 10))
+    assert bad["submit_count"] == 0
+    dup_cells = json.loads(json.dumps(cells[:1]))
+    dup_cells[0]["text_hypotheses"].append({"character": "雨"})
+    dup = finalize_ledger(dup_cells, "col_primary", image_size=(10, 10))
+    assert dup["submit_count"] == 0
