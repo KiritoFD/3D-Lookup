@@ -24,6 +24,16 @@
       "id": "D4",
       "name": "offline_col_primary_and_col_or_local_erased_gates",
       "status": "best_risk_coverage_combo_27b_.778_.609_35b_1.0_.435"
+    },
+    {
+      "id": "D5",
+      "name": "dual27b_tight_context_adaptive_ensemble",
+      "status": "completed_best_g0_adaptive_tight_col_or_local_erased_.826_.826"
+    },
+    {
+      "id": "D6",
+      "name": "free35b_offload",
+      "status": "stopped_no_clear_advantage_host_offload"
     }
   ]
 }

@@ -94,11 +94,11 @@ def _column_half_image(img: Image.Image, col_cells: list[dict], row_start: int, 
     return canvas
 
 
-def _cell_crop(img: Image.Image, cell: dict, tool: str = "autocontrast") -> Image.Image:
+def _cell_crop(img: Image.Image, cell: dict, tool: str = "autocontrast", pad_ratio: float = 0.35) -> Image.Image:
     x0, y0, x1, y1 = cell["bbox_px"]
     bw, bh = x1 - x0, y1 - y0
-    box = (max(0, int(x0 - bw * 0.35)), max(0, int(y0 - bh * 0.35)),
-           min(img.width, int(x1 + bw * 0.35)), min(img.height, int(y1 + bh * 0.35)))
+    box = (max(0, int(x0 - bw * pad_ratio)), max(0, int(y0 - bh * pad_ratio)),
+           min(img.width, int(x1 + bw * pad_ratio)), min(img.height, int(y1 + bh * pad_ratio)))
     crop = img.crop(box)
     crop = enhance(crop, tool)
     scale = max(1.0, 238 / max(1, min(crop.size)))
@@ -125,8 +125,8 @@ def _read_column_half(endpoint: str, model: str, img: Image.Image, col_cells: li
     return rows
 
 
-def _read_cell(endpoint: str, model: str, img: Image.Image, cell: dict, tool: str = "autocontrast", api_key: str = "") -> dict:
-    crop = _cell_crop(img, cell, tool)
+def _read_cell(endpoint: str, model: str, img: Image.Image, cell: dict, tool: str = "autocontrast", api_key: str = "", pad_ratio: float = 0.35) -> dict:
+    crop = _cell_crop(img, cell, tool, pad_ratio)
     prompt = (
         "这是单个碑帖字格的高清裁剪（已增强对比度），目标字位于中央。请只根据图像中实际可见的笔画判断中央字格，不要根据上下文补字，不要猜测缺失笔画。\n"
         "char 只填你能从可见笔画直接认出的字（即使残损也填最接近的可见字形）；完全无可见笔画或有墨迹遮挡但无字可读时填 null。"
@@ -260,6 +260,7 @@ def main():
     ap.add_argument("--gate-mode", default="balanced", choices=["balanced", "visual_only", "broad"])
     ap.add_argument("--local-tool", default="autocontrast", choices=sorted(TOOLS))
     ap.add_argument("--local-tools", default="", help="comma-separated per-round local tools, e.g. autocontrast,unsharp,panel")
+    ap.add_argument("--local-pad", type=float, default=0.35, help="crop padding ratio around physical cell")
     ap.add_argument("--recheck", action="store_true", help="allow a second local crop on conflicted cells in later rounds")
     ap.add_argument("--force-all-local", action="store_true", help="blind-crop every physical cell (dense long rollout)")
     ap.add_argument("--column-tool", default="autocontrast", choices=sorted(TOOLS))
@@ -353,7 +354,7 @@ def main():
         if not disputed:
             break
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
-            futs = {ex.submit(_read_cell, args.endpoint, args.model, img, c, tool, args.api_key): c for c in disputed}
+            futs = {ex.submit(_read_cell, args.endpoint, args.model, img, c, tool, args.api_key, args.local_pad): c for c in disputed}
             for fut in as_completed(futs):
                 c = futs[fut]
                 raw = fut.result()
@@ -407,6 +408,7 @@ def main():
         "local_tool": args.local_tool,
         "local_tools": local_tools,
         "column_tool": args.column_tool,
+        "local_pad": args.local_pad,
         "recheck": args.recheck,
         "force_all_local": args.force_all_local,
         "ledger_submit": ledger["submit_count"],

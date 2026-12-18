@@ -1,0 +1,16 @@
+{
+  "merged_views": [
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g3_tight_fresh",
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g0_primary_fresh"
+  ],
+  "cells": 493,
+  "gate_mode": "balanced",
+  "submit": 14,
+  "manual_eval": {
+    "manual_gt_cells": 78,
+    "manual_submitted": 10,
+    "manual_submit_correct": 7,
+    "manual_submit_precision": 0.7,
+    "manual_damage_coverage": 0.3043
+  }
+}

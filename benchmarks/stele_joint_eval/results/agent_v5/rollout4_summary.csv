@@ -1,0 +1,17 @@
+run,model,arm,calls,wall_s,visual_init_acc,visual_final_acc,align_cov,manual_sub,manual_ok,manual_prec,manual_cov,col_sub,col_ok,col_prec,col_cov,hsr_prec,hsr_cov,gate,tools,force_all,recheck
+g0_adaptive_tight,g0,tight,99,179.3,0.8947,0.8947,0.9047,10,7,0.7,0.3043,7,5,0.7143,0.2632,0.7333,0.0853,balanced,"adaptive,edge",False,False
+g0_context,g0,context,88,184.3,0.9128,0.9114,0.9047,10,6,0.6,0.2609,5,5,1.0,0.2632,0.7692,0.0775,balanced,"autocontrast,unsharp",False,False
+g0_edgecol_fresh,g0,fresh,157,373.8,0.8947,0.8995,0.9047,9,7,0.7778,0.3043,5,4,0.8,0.2105,0.7647,0.1008,balanced,"autocontrast,unsharp",False,False
+g0_gammacol_fresh,g0,fresh,166,335.0,0.8986,0.9106,0.9026,17,11,0.6471,0.4783,12,9,0.75,0.4737,0.913,0.1628,balanced,"unsharp,autocontrast",False,False
+g0_multi_recheck,g0,recheck,140,210.0,0.9132,0.9089,0.9067,8,7,0.875,0.3043,6,6,1.0,0.3158,0.8333,0.0775,balanced,"adaptive,gamma,edge,unsharp",False,True
+g0_primary_fresh,g0,fresh,193,355.6,0.9132,0.918,0.9067,9,6,0.6667,0.2609,5,5,1.0,0.2632,0.7857,0.0853,balanced,"autocontrast,unsharp,autocontrast",False,True
+g0_tight_recheck,g0,recheck,120,238.9,0.9195,0.9287,0.9026,13,8,0.6154,0.3478,7,6,0.8571,0.3158,0.7778,0.1085,balanced,"edge,unsharp,autocontrast",False,True
+g0_unsharpcol_fresh,g0,fresh,165,341.7,0.8886,0.8779,0.8702,8,6,0.75,0.2609,6,4,0.6667,0.2105,0.8333,0.0775,balanced,"autocontrast,unsharp",False,False
+g3_adaptive_recheck,g3,recheck,120,188.7,0.911,0.9087,0.9067,8,7,0.875,0.3043,6,6,1.0,0.3158,0.8182,0.0698,balanced,"adaptive,edge,unsharp",False,True
+g3_context,g3,context,87,173.6,0.911,0.9182,0.9067,9,6,0.6667,0.2609,6,5,0.8333,0.2632,0.9286,0.1008,balanced,"unsharp,autocontrast",False,False
+g3_gamma_tight,g3,tight,102,182.1,0.894,0.8894,0.858,9,8,0.8889,0.3478,6,5,0.8333,0.2632,0.875,0.1085,balanced,"gamma,unsharp",False,False
+g3_gammacol_fresh,g3,fresh,167,339.2,0.9007,0.9076,0.9026,17,11,0.6471,0.4783,11,8,0.7273,0.4211,0.8077,0.1628,balanced,"unsharp,autocontrast",False,False
+g3_multi_recheck,g3,recheck,140,206.0,0.911,0.9089,0.9067,8,7,0.875,0.3043,6,6,1.0,0.3158,0.9091,0.0775,balanced,"adaptive,gamma,edge,unsharp",False,True
+g3_tight_fresh,g3,fresh,145,344.2,0.913,0.9245,0.9067,12,8,0.6667,0.3478,8,6,0.75,0.3158,0.8824,0.1163,balanced,"unsharp,autocontrast",False,False
+g3_tight_recheck,g3,recheck,120,193.4,0.911,0.9087,0.9067,9,8,0.8889,0.3478,6,6,1.0,0.3158,0.9091,0.0775,balanced,"autocontrast,unsharp,edge",False,True
+g3_unsharpcol_fresh,g3,fresh,160,346.3,0.8871,0.8995,0.8966,17,11,0.6471,0.4783,13,7,0.5385,0.3684,0.8519,0.1783,balanced,"unsharp,autocontrast",False,False

@@ -1,0 +1,21 @@
+{
+  "merged_views": [
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g3_tight_fresh",
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g3_tight_recheck",
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g3_multi_recheck",
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g0_primary_fresh",
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g0_multi_recheck",
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g0_gammacol_fresh",
+    "benchmarks/stele_joint_eval/results/agent_v5/rollout4_all/agent_v5_rollout4/g0_edgecol_fresh"
+  ],
+  "cells": 493,
+  "gate_mode": "balanced",
+  "submit": 23,
+  "manual_eval": {
+    "manual_gt_cells": 78,
+    "manual_submitted": 13,
+    "manual_submit_correct": 7,
+    "manual_submit_precision": 0.5385,
+    "manual_damage_coverage": 0.3043
+  }
+}

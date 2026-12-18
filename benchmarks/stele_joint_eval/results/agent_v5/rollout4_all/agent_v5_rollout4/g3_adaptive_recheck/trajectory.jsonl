@@ -1,0 +1,11 @@
+{"t": 0.44, "event": "grid_ready", "cells": 493, "meta": {"image_size": [1836, 1033], "x_centers": [125.95, 184.4, 242.85, 301.3, 359.75, 418.2, 476.65, 535.1, 593.55, 652.0, 710.45, 768.9, 827.35, 885.8, 944.25, 1002.7, 1061.15, 1119.6, 1178.05, 1236.5, 1294.95, 1353.4, 1411.85, 1470.3, 1528.75, 1587.2, 1645.65, 1704.1, 1762.55], "y_centers": [72.0, 125.5, 179.0, 232.5, 286.0, 339.5, 393.0, 446.5, 500.0, 553.5, 607.0, 660.5, 714.0, 767.5, 821.0, 874.5, 928.0], "pitch_x": 58.45, "pitch_y": 53.5, "n_columns": 29, "n_rows": 17, "reading_order": "columns RTL, rows top-to-bottom", "grid_hash": "6b01c53df5c39d3bab4b6cc1397d8cbb4759fb098d64ed2cb72da8347a70cd6c"}}
+{"t": 0.45, "event": "column_read_reused", "source": "/root/eval_work/results/agent_v5_rollout4/g3_tight_fresh/ledger.json", "cells": 493}
+{"t": 116.08, "event": "retriever_ready", "docs": 158201}
+{"t": 119.78, "event": "align_done", "tag": "initial", "score": 714.0, "doc": "guanfo287", "mapped_cells": 447, "n_hypotheses": 6}
+{"t": 119.78, "event": "loop_round", "round": 1, "disputed_selected": 40, "seen_local": 0, "tool": "adaptive"}
+{"t": 142.77, "event": "align_done", "tag": "round_1", "score": 712.2, "doc": "guanfo287", "mapped_cells": 447, "n_hypotheses": 6}
+{"t": 142.78, "event": "loop_round", "round": 2, "disputed_selected": 40, "seen_local": 40, "tool": "edge"}
+{"t": 165.23, "event": "align_done", "tag": "round_2", "score": 708.2, "doc": "guanfo287", "mapped_cells": 447, "n_hypotheses": 6}
+{"t": 165.23, "event": "loop_round", "round": 3, "disputed_selected": 40, "seen_local": 72, "tool": "unsharp"}
+{"t": 188.73, "event": "align_done", "tag": "round_3", "score": 708.2, "doc": "guanfo287", "mapped_cells": 447, "n_hypotheses": 6}
+{"t": 188.73, "event": "ledger_ready", "submit": 11, "slots": 78}

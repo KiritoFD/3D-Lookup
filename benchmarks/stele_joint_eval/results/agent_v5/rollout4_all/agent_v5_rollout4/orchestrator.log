@@ -1,0 +1,35 @@
+[r4] START g3 tight_fresh 11:30:18
+[r4] START g0 primary_fresh 11:30:18
+[r4] END g3 tight_fresh rc=0 11:36:18
+[r4] START g3 context 11:36:18
+[r4] END g0 primary_fresh rc=0 11:36:29
+[r4] START g0 unsharpcol_fresh 11:36:29
+[r4] END g3 context rc=0 11:39:28
+[r4] START g3 adaptive_recheck 11:39:28
+[r4] END g0 unsharpcol_fresh rc=0 11:42:25
+[r4] START g0 tight_recheck 11:42:25
+[r4] END g3 adaptive_recheck rc=0 11:42:53
+[r4] START g3 tight_recheck 11:42:53
+[r4] END g3 tight_recheck rc=0 11:46:21
+[r4] START g3 unsharpcol_fresh 11:46:21
+[r4] END g0 tight_recheck rc=0 11:46:46
+[r4] START g0 context 11:46:46
+[r4] END g0 context rc=0 11:50:06
+[r4] START g0 edgecol_fresh 11:50:06
+[r4] END g3 unsharpcol_fresh rc=0 11:52:23
+[r4] START g3 gamma_tight 11:52:23
+[r4] END g3 gamma_tight rc=0 11:55:41
+[r4] START g3 gammacol_fresh 11:55:41
+[r4] END g0 edgecol_fresh rc=0 11:56:35
+[r4] START g0 adaptive_tight 11:56:35
+[r4] END g0 adaptive_tight rc=0 11:59:50
+[r4] START g0 gammacol_fresh 11:59:50
+[r4] END g3 gammacol_fresh rc=0 12:01:35
+[r4] START g3 multi_recheck 12:01:35
+[r4] END g3 multi_recheck rc=0 12:05:20
+[r4] g3 ALL_DONE 12:05:20
+[r4] END g0 gammacol_fresh rc=0 12:05:40
+[r4] START g0 multi_recheck 12:05:40
+[r4] END g0 multi_recheck rc=0 12:09:24
+[r4] g0 ALL_DONE 12:09:24
+[r4] ALL_DONE 12:09:24
