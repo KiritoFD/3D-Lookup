@@ -124,7 +124,11 @@ def run_external_ar(
             mode="local",
             num_timesteps=num_timesteps,
             seed=seed,
-            mask_hint=False,
+            # True: blue box + standard-glyph comparison image with the
+            # trained prompt. The frozen BAGEL was trained on that condition;
+            # an unmarked crop + coordinate instruction yields blank cells
+            # (verified: local slot bright-pixel fraction 0.0 on steles S2/S3).
+            mask_hint=True,
         )
         return {
             "text_merge": text_merge,
