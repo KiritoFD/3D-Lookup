@@ -238,13 +238,38 @@ def main():
                               "conf": float(it.get("conf", 0.7) or 0.7)})
             except Exception:
                 continue
+        if len(chars) < 25:
+            # Short-output failure mode (model stops early): split the tile
+            # horizontally and OCR each half, then merge.
+            mid = tw // 2
+            for hx0, hx1 in ((tx0, tx0 + mid), (tx0 + mid, tx1)):
+                try:
+                    half = img.crop((hx0, ty0, hx1, ty1))
+                    hrep = vlm_json(args.endpoint, args.model, TURN1, half, max_tokens=6144)
+                except Exception as exc:
+                    print(f"[agent2] tile {ti} half x{hx0}-{hx1} FAILED {type(exc).__name__}: {exc}", flush=True)
+                    continue
+                hw = hx1 - hx0
+                for it in hrep.get("chars", []):
+                    try:
+                        b = it["box"]
+                        pb = [int(hx0 + b[0] / 1000 * hw), int(ty0 + b[1] / 1000 * th),
+                              int(hx0 + b[2] / 1000 * hw), int(ty0 + b[3] / 1000 * th)]
+                        if pb[2] <= pb[0] + 4 or pb[3] <= pb[1] + 4:
+                            continue
+                        chars.append({"bbox": pb, "char": _char(it.get("char")),
+                                      "status": str(it.get("status") or "intact"),
+                                      "conf": float(it.get("conf", 0.7) or 0.7)})
+                    except Exception:
+                        continue
+            print(f"[agent2] tile {ti} short-output split retry -> {len(chars)} chars", flush=True)
         print(f"[agent2] tile {ti} ({tx0},{ty0})-({tx1},{ty1}): {len(chars)} chars OCR, "
               f"damaged={sum(c['status'] != 'intact' for c in chars)} ({time.time()-t:.1f}s)", flush=True)
 
         for idx, c in enumerate(chars):
-            prev_c = next((chars[j]["char"] for j in range(idx - 1, -1, -1) if chars[j]["char"]), None)
-            next_c = next((chars[j]["char"] for j in range(idx + 1, len(chars)) if chars[j]["char"]), None)
-            ocr_neighbors[tuple(c["bbox"])] = (prev_c, next_c)
+            before = [chars[j]["char"] for j in range(idx - 1, -1, -1) if chars[j]["char"]][:3][::-1]
+            after = [chars[j]["char"] for j in range(idx + 1, len(chars)) if chars[j]["char"]][:3]
+            ocr_neighbors[tuple(c["bbox"])] = (before, after)
 
         # Tile-scale status is unreliable (most tiles report 0 damaged); the
         # native-resolution crop judge is the reliable signal (Track A per-cell
@@ -253,12 +278,12 @@ def main():
         doubtful = doubtful[: args.max_crop_per_tile]
 
         def _ctx(c):
-            prev_c, next_c = ocr_neighbors.get(tuple(c["bbox"]), (None, None))
+            before, after = ocr_neighbors.get(tuple(c["bbox"]), ([], []))
             parts = []
-            if prev_c:
-                parts.append(f"阅读顺序前一字={prev_c}")
-            if next_c:
-                parts.append(f"后一字={next_c}")
+            if before:
+                parts.append(f"阅读顺序前一字={before[-1]}")
+            if after:
+                parts.append(f"后一字={after[0]}")
             if c["char"]:
                 parts.append(f"整图初判={c['char']}")
             return "；".join(parts)
@@ -330,15 +355,17 @@ def main():
         print("[agent2] retriever indexed", flush=True)
     if retriever is not None:
         for s in deduped:
-            prev_c, next_c = ocr_neighbors.get(tuple(s["bbox"]), (None, None))
-            # nearest OCR neighbours by geometry if exact bbox missed
-            if prev_c is None and next_c is None:
-                continue
-            s["prev_char"], s["next_char"] = prev_c, next_c
-            if prev_c and next_c:
-                # Always verify: an exact-flank unique corpus answer is stronger
-                # evidence than a crop judge guessing on damaged strokes.
-                ret = retriever.search_with_status(f"{prev_c}□{next_c}", top_k=5, target_gap_index=0)
+            before, after = ocr_neighbors.get(tuple(s["bbox"]), ([], []))
+            s["prev_char"] = before[-1] if before else None
+            s["next_char"] = after[0] if after else None
+            s["retrieval_status"] = None
+            if before and after:
+                # Wider flanks: single-char neighbours from agent OCR are often
+                # wrong; up to 3 chars each side makes exact matching selective.
+                query = "".join(before) + "□" + "".join(after)
+                s["retrieval_query"] = query
+                ret = retriever.search_with_status(query, top_k=5, target_gap_index=0)
+                s["retrieval_status"] = ret.get("status")
                 if ret.get("status") == "unique" and ret.get("unique_answer"):
                     ans = ret["unique_answer"][:1]
                     if ans != s["recovered_character"]:
@@ -347,8 +374,33 @@ def main():
                     s["confidence"] = max(s["confidence"], 0.85)
                     s["evidence_type"] = "retrieval_unique"
                     s["source_ids"] = ret.get("source_ids", [])
-                elif not s["recovered_character"]:
+                else:
                     s["candidate_characters"] = sorted({h["matched_fill"] for h in ret.get("hits", []) if h.get("matched_fill")})[:5]
+
+    # Three-state disposition. Over-reporting damage is harmless PROVIDED the
+    # harness can say "no character here": only slots cleared to submit may
+    # carry a recovered character into AR; hold/blank must not paint a guess.
+    # Calibration on v2b/v2c ledgers: crop-judge conf>=0.8 is still only ~30%
+    # char-correct, so submit requires retrieval-unique evidence, or crop
+    # conf>=0.8 with turn-1/tile OCR agreement on the same character.
+    for s in deduped:
+        rec = s.get("recovered_character")
+        if s.get("evidence_type") == "retrieval_unique" and rec:
+            s["disposition"] = "submit"
+        elif rec and s.get("confidence", 0) >= 0.8 and s.get("turn1_char") == rec:
+            s["disposition"] = "submit"
+        elif s.get("damage_type") == "erased" and not s.get("observed_character"):
+            s["disposition"] = "blank"
+            s["guessed_character"] = rec
+            s["recovered_character"] = None
+        elif rec or s.get("observed_character"):
+            s["disposition"] = "hold"
+            s["guessed_character"] = rec
+            s["recovered_character"] = None
+        else:
+            s["disposition"] = "blank"
+            s["guessed_character"] = rec
+            s["recovered_character"] = None
 
     deduped.sort(key=lambda s: (-s["bbox"][0], s["bbox"][1]))
     for i, s in enumerate(deduped):
@@ -388,8 +440,36 @@ def main():
         summary["char_acc_on_matched"] = round(char_ok / max(1, matched_ref), 4)
         summary["matched"] = matched_ref
         summary["char_ok"] = char_ok
+        # Disposition-aware harm accounting: a submitted slot that matches no
+        # frozen box, or carries the wrong character, would paint a wrong
+        # glyph into intact text (harm). Blank/hold slots only record damage
+        # localization and cannot harm downstream AR.
+        disp_counts = {"submit": 0, "hold": 0, "blank": 0}
+        submitted_correct = 0
+        harmless_overreport = 0
+        for s in deduped:
+            disp_counts[s.get("disposition", "?")] = disp_counts.get(s.get("disposition", "?"), 0) + 1
+            best_i, best_v = -1, 0.0
+            for ri, r in enumerate(ref):
+                v = _iou(s["bbox"], r["bbox"])
+                if v > best_v:
+                    best_i, best_v = ri, v
+            if s.get("disposition") == "submit":
+                if best_v >= 0.25 and s.get("recovered_character") == ref[best_i]["char"]:
+                    submitted_correct += 1
+            elif best_v < 0.25:
+                harmless_overreport += 1
+        submitted_n = disp_counts.get("submit", 0)
+        summary["disposition_counts"] = disp_counts
+        summary["submitted_correct"] = submitted_correct
+        summary["submitted_harm"] = submitted_n - submitted_correct
+        summary["submitted_char_precision"] = round(submitted_correct / max(1, submitted_n), 4)
+        summary["recall_submitted_correct"] = round(submitted_correct / max(1, len(ref)), 4)
+        summary["harmless_overreport_blank_hold"] = harmless_overreport
         print(f"[agent2] vs frozen HSR: recall@.25={summary['recall_iou025']} "
-              f"prec={summary['precision_iou025']} char_acc={summary['char_acc_on_matched']}", flush=True)
+              f"prec={summary['precision_iou025']} char_acc={summary['char_acc_on_matched']} "
+              f"disp={disp_counts} submitted_correct={submitted_correct}/{submitted_n} "
+              f"harm={summary['submitted_harm']} harmless_overreport={harmless_overreport}", flush=True)
 
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
