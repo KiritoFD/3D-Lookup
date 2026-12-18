@@ -75,14 +75,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     panels = [
         ("修复前（原始拓片）", args.before),
-        ("原 Pipeline Full AR（128框）", args.original_full),
-        ("原 Pipeline Local AR（128框/20 ROI）", args.original_local),
-        ("VLM v5 Full AR（39框）", args.vlm_full),
+        ("原 Pipeline Full（128框）", args.original_full),
+        ("原 Pipeline Local（128框/20ROI）", args.original_local),
+        ("VLM v5 Full（39框）", args.vlm_full),
     ]
     if args.vlm_local_a:
-        panels.append(("VLM v5 Local Phase A（39框）", args.vlm_local_a))
+        panels.append(("VLM v5 Local Phase A", args.vlm_local_a))
     if args.vlm_local_b:
-        panels.append(("VLM v5 Local Phase B（39框）", args.vlm_local_b))
+        panels.append(("VLM v5 Local Phase B", args.vlm_local_b))
     images = [Image.open(path).convert("RGB") for _, path in panels]
     if len({image.size for image in images}) != 1:
         raise ValueError(f"panels must share size: {[image.size for image in images]}")
@@ -127,7 +127,7 @@ def main():
             chosen.append(box)
 
     ncols = len(panels)
-    font = _font(24, bold=True)
+    font = _font(19, bold=True)
     small_font = _font(18)
     panel_w = 420
     panel_h = int(round(panel_w * source.height / source.width))

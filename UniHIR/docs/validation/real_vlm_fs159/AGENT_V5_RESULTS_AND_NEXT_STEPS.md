@@ -50,7 +50,7 @@
 
 - 人工 GT 目前 78 格（4 完整列 + 10 提交格），23 格标损；不是全页 GT；淡字损伤状态主观，需扩标或引入客观 mask GT。
 - 人工小集上报告的 precision/coverage 存在样本量小、边界主观的问题；HSR 仅历史 proxy。
-- 真实修复质量仍无像素级 GT；本轮未把新 gate 接到下游 AR 生成做配对。
+- 真实修复质量仍无像素级 GT；本轮（2026-12-18 晚）已把 `g0_adaptive_tight + col_or_local_erased`（39 submit）经适配器接入 4094 GPU3 的 Full / Local Phase A / Phase B 50-step 生成，并与原 128 框 pipeline 同图对照；Local Phase B 在放大字格中消除灰色标准字 tile 伪影、改动约 16.2 万像素且 mask 外零改动。详见 `vlm_v5_ar_20261218/REPORT.md`。
 
 ## 4. 下一步建议（按 ROI 排序）
 

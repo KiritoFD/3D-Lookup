@@ -1,0 +1,61 @@
+{
+  "source_size": [
+    1836,
+    1033
+  ],
+  "panels": {
+    "before.png": {
+      "label": "修复前（原始拓片）",
+      "changed_pixels_vs_before": 0
+    },
+    "hir_full_50step.png": {
+      "label": "原 Pipeline Full（128框）",
+      "changed_pixels_vs_before": 1850181
+    },
+    "local_50step.png": {
+      "label": "原 Pipeline Local（128框/20ROI）",
+      "changed_pixels_vs_before": 481177
+    },
+    "vlm_full.png": {
+      "label": "VLM v5 Full（39框）",
+      "changed_pixels_vs_before": 1837635
+    },
+    "vlm_local_phase_a.png": {
+      "label": "VLM v5 Local Phase A",
+      "changed_pixels_vs_before": 164126,
+      "changed_outside_allowed_box_mask_10px": 0,
+      "allowed_mask_note": "derived from text_merge boxes with renderer +/-2px pad plus edit-mask border 2 + feather 6 (10px total) because 4094 debug masks were not pulled"
+    },
+    "vlm_local_phase_b.png": {
+      "label": "VLM v5 Local Phase B",
+      "changed_pixels_vs_before": 161951,
+      "changed_outside_allowed_box_mask_10px": 0,
+      "allowed_mask_note": "derived from text_merge boxes with renderer +/-2px pad plus edit-mask border 2 + feather 6 (10px total) because 4094 debug masks were not pulled"
+    }
+  },
+  "vlm_accepted_slots": 39,
+  "vlm_chars": "雨尼中釋佛愚佛阿難慎汝說此色身爾眾從空而下殊佛子等華子坐竟白世尊欲說於生因緣唯",
+  "original_pipeline": {
+    "original_full_changed_pixels": 1850181,
+    "original_local_changed_pixels": 481177,
+    "original_boxes": 128,
+    "original_local_rois": 20
+  },
+  "vlm_wall_seconds": {
+    "full": 784.9,
+    "local_phase_a": 459.8,
+    "local_phase_b": 650.0
+  },
+  "vlm_rois": {
+    "full": 1,
+    "local_phase_a": 12,
+    "local_phase_b": 7
+  },
+  "manual_gt_subset": {
+    "submitted": 23,
+    "correct": 19,
+    "damaged": 23,
+    "precision": 0.826,
+    "coverage": 0.826
+  }
+}
