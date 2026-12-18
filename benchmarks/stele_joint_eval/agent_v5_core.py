@@ -38,18 +38,30 @@ def _peaks(profile: np.ndarray, distance: int, height: float) -> list[int]:
     return sorted(kept)
 
 
-def _fit_axis(profile: np.ndarray, trim: int = 70) -> tuple[list[float], float]:
+def _fit_axis(
+    profile: np.ndarray,
+    trim: int = 70,
+    min_pitch: float = 46.0,
+    max_pitch: float = 68.0,
+    min_distance: int = 38,
+    pitch_step: float = 0.05,
+) -> tuple[list[float], float]:
     """Fit a regular lattice to the ink projection. Returns centers, pitch."""
     prof = profile.astype(np.float64).copy()
-    prof[:trim] = 0
-    prof[-trim:] = 0
+    eff_trim = min(trim, max(0, len(prof) // 10))
+    if eff_trim > 0:
+        prof[:eff_trim] = 0
+        prof[-eff_trim:] = 0
     sm = _smooth(prof)
-    peaks = _peaks(prof, distance=38, height=0.12 * float(sm.max()))
-    peaks = np.array([p for p in peaks if trim <= p <= len(prof) - trim], dtype=np.float64)
-    if len(peaks) < 4:
+    max_val = float(sm.max())
+    if max_val <= 0:
+        raise ValueError("empty ink projection")
+    peaks = _peaks(prof, distance=min_distance, height=0.12 * max_val)
+    peaks = np.array([p for p in peaks if eff_trim <= p <= len(prof) - eff_trim], dtype=np.float64)
+    if len(peaks) < 3:
         raise ValueError("too few projection peaks")
     best = None
-    for pitch in np.arange(46.0, 68.01, 0.05):
+    for pitch in np.arange(min_pitch, max_pitch + 1e-6, pitch_step):
         phases = np.unique(np.round(peaks % pitch, 2))
         for phase in phases:
             err = np.abs((peaks - phase + pitch / 2) % pitch - pitch / 2)
@@ -67,16 +79,41 @@ def _fit_axis(profile: np.ndarray, trim: int = 70) -> tuple[list[float], float]:
     return centers, pitch
 
 
-def locate_grid(image_path: str | Path) -> dict:
-    """CV physical grid: 29 columns x 17 rows on FS159, without using HSR boxes."""
+def locate_grid(
+    image_path: str | Path,
+    *,
+    auto_fallback: bool = True,
+) -> dict:
+    """CV physical grid: 29 columns x 17 rows on FS159, with auto-pitch fallback for other steles."""
     img = Image.open(image_path).convert("L")
     arr = np.asarray(img, dtype=np.float32)
     h, w = arr.shape
     med = float(np.median(arr))
     bright = float(np.percentile(arr, 99.5))
     fg = (arr >= med + 0.45 * max(1.0, bright - med)).astype(np.float32)
-    x_centers, pitch_x = _fit_axis(fg.sum(axis=0))
-    y_centers, pitch_y = _fit_axis(fg.sum(axis=1))
+    # Try default FS159 range first for exact reproducibility.
+    try:
+        x_centers, pitch_x = _fit_axis(fg.sum(axis=0))
+        y_centers, pitch_y = _fit_axis(fg.sum(axis=1))
+        if auto_fallback and (len(x_centers) < 3 or len(y_centers) < 3 or abs(pitch_x - pitch_y) / max(pitch_x, pitch_y) > 0.35):
+            raise ValueError("implausible default lattice fit")
+    except ValueError:
+        if not auto_fallback:
+            raise
+        # Wider search for arbitrary resolutions / synthetic steles / other rubbings.
+        # Estimate rough pitch from median peak gap on the image.
+        x_prof = fg.sum(axis=0)
+        y_prof = fg.sum(axis=1)
+        x_min, x_max = max(20.0, w / 60.0), max(80.0, min(260.0, w / 4.0))
+        y_min, y_max = max(20.0, h / 45.0), max(80.0, min(260.0, h / 3.0))
+        x_centers, pitch_x = _fit_axis(
+            x_prof, trim=min(40, w // 25), min_pitch=x_min, max_pitch=x_max,
+            min_distance=max(16, int(x_min * 0.7)), pitch_step=0.25,
+        )
+        y_centers, pitch_y = _fit_axis(
+            y_prof, trim=min(40, h // 25), min_pitch=y_min, max_pitch=y_max,
+            min_distance=max(16, int(y_min * 0.7)), pitch_step=0.25,
+        )
     cols = len(x_centers)
     rows = len(y_centers)
     cells = []
@@ -667,11 +704,20 @@ def finalize_ledger(
         glyph_bbox = c.get("glyph_bbox_px") or bbox
         glyph_ok = _bbox_valid(glyph_bbox, image_size)
         if status == "empty":
-            c["disposition"] = "blank"
-            c["recovered_character"] = None
-            c["evidence_type"] = "ink_empty"
-            slots.append(_slot(c, damage_type="empty"))
-            continue
+            # A completely erased/chipped-off glyph has ink_fraction < 0.02, just like a blank margin.
+            # If SW alignment maps a character onto this cell AND a view reported damage/erased/null,
+            # rescue it as 'erased' instead of discarding it as 'blank'.
+            obs_list = c.get("observations") or []
+            has_col_obs = any(o.get("source") == "column_read" for o in obs_list)
+            any_erased_obs = any(o.get("status") in ("erased", "partial", "obscured") for o in obs_list)
+            if hyp and has_col_obs and any_erased_obs:
+                status = "erased"
+            else:
+                c["disposition"] = "blank"
+                c["recovered_character"] = None
+                c["evidence_type"] = "ink_empty"
+                slots.append(_slot(c, damage_type="empty"))
+                continue
         if policy_mode:
             damaged = _policy_damaged(c, gate_mode)
         else:

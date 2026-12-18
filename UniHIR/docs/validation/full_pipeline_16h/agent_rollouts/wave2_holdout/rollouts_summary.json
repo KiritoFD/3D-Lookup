@@ -1,0 +1,531 @@
+[
+  {
+    "name": "fs138_U2_dgl_full",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "fs138_U2_dgl_full",
+      "target": "FS138",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 55,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": false,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 165,
+    "wall_seconds": 112.25,
+    "alignment_score": 833.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 87,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs138_U2_dgl_fixed4",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "fs138_U2_dgl_fixed4",
+      "target": "FS138",
+      "strategy": "U2_dgl_agent",
+      "rounds": 4,
+      "max_local": 55,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp",
+        "adaptive"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": false,
+      "recheck": true
+    },
+    "rounds_run": 4,
+    "vlm_calls": 184,
+    "wall_seconds": 126.66,
+    "alignment_score": 841.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 87,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs138_U2_dgl_noverify",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "fs138_U2_dgl_noverify",
+      "target": "FS138",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 55,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": false,
+      "adaptive_stop": false,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 165,
+    "wall_seconds": 92.48,
+    "alignment_score": 747.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 87,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs138_U2_dgl_r1",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "fs138_U2_dgl_r1",
+      "target": "FS138",
+      "strategy": "U2_dgl_agent",
+      "rounds": 1,
+      "max_local": 60,
+      "tools": [
+        "adaptive"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": false,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 60,
+    "wall_seconds": 41.26,
+    "alignment_score": 797.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 87,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs138_U4_nodgl_col",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "fs138_U4_nodgl_col",
+      "target": "FS138",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 45,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 114,
+    "wall_seconds": 79.98,
+    "alignment_score": 835.2,
+    "alignment_doc": "guanfo287",
+    "submit_count": 24,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs138_U4_nodgl_noverify",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "fs138_U4_nodgl_noverify",
+      "target": "FS138",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 45,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": false,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 117,
+    "wall_seconds": 71.35,
+    "alignment_score": 789.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 25,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S0_00_U2_dgl_full",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "S0_00_U2_dgl_full",
+      "target": "S0_00",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 1,
+    "wall_seconds": 5.29,
+    "alignment_score": 48.0,
+    "alignment_doc": "全上古三代秦汉三国六朝文_00001",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S0_00_U4_nodgl_col",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "S0_00_U4_nodgl_col",
+      "target": "S0_00",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 1,
+    "wall_seconds": 4.55,
+    "alignment_score": 48.0,
+    "alignment_doc": "全上古三代秦汉三国六朝文_00001",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S1_00_U2_dgl_full",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "S1_00_U2_dgl_full",
+      "target": "S1_00",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 2,
+    "vlm_calls": 4,
+    "wall_seconds": 6.41,
+    "alignment_score": 42.0,
+    "alignment_doc": "唐文拾遗续拾_00001",
+    "submit_count": 1,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S1_00_U4_nodgl_col",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "S1_00_U4_nodgl_col",
+      "target": "S1_00",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 2,
+    "vlm_calls": 4,
+    "wall_seconds": 6.08,
+    "alignment_score": 42.0,
+    "alignment_doc": "唐文拾遗续拾_00001",
+    "submit_count": 1,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S2_00_U2_dgl_full",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "S2_00_U2_dgl_full",
+      "target": "S2_00",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 6,
+    "wall_seconds": 12.41,
+    "alignment_score": 35.6,
+    "alignment_doc": "文苑英华_00001",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S2_00_U4_nodgl_col",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "S2_00_U4_nodgl_col",
+      "target": "S2_00",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 6,
+    "wall_seconds": 12.67,
+    "alignment_score": 35.6,
+    "alignment_doc": "文苑英华_00001",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S3_00_U2_dgl_full",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "S3_00_U2_dgl_full",
+      "target": "S3_00",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 2,
+    "wall_seconds": 4.26,
+    "alignment_score": 43.8,
+    "alignment_doc": "corpus_000095",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S3_00_U4_nodgl_col",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "S3_00_U4_nodgl_col",
+      "target": "S3_00",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 2,
+    "wall_seconds": 3.69,
+    "alignment_score": 43.8,
+    "alignment_doc": "corpus_000095",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S4_00_U2_dgl_full",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "S4_00_U2_dgl_full",
+      "target": "S4_00",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 4,
+    "wall_seconds": 2.98,
+    "alignment_score": 43.6,
+    "alignment_doc": "corpus_000636",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S4_00_U4_nodgl_col",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "S4_00_U4_nodgl_col",
+      "target": "S4_00",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 4,
+    "wall_seconds": 2.94,
+    "alignment_score": 43.6,
+    "alignment_doc": "corpus_000636",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S5_00_U2_dgl_full",
+    "strategy": "U2_dgl_agent",
+    "config": {
+      "name": "S5_00_U2_dgl_full",
+      "target": "S5_00",
+      "strategy": "U2_dgl_agent",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 3,
+    "wall_seconds": 6.78,
+    "alignment_score": 43.6,
+    "alignment_doc": "corpus_000809",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "S5_00_U4_nodgl_col",
+    "strategy": "U4_agent_only",
+    "config": {
+      "name": "S5_00_U4_nodgl_col",
+      "target": "S5_00",
+      "strategy": "U4_agent_only",
+      "gate_mode": "col_or_local_erased",
+      "rounds": 3,
+      "max_local": 24,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": false,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 3,
+    "wall_seconds": 6.52,
+    "alignment_score": 43.6,
+    "alignment_doc": "corpus_000809",
+    "submit_count": 0,
+    "simplified_only_count": 0,
+    "overrides": 0
+  }
+]

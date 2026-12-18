@@ -1,0 +1,16 @@
+{
+  "job_id": "U0_FS159_hsr_early2",
+  "kind": "native_dgl_hsr",
+  "image": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+  "output_dir": "/root/Test/results/full_pipeline_16h/native_baseline/U0_FS159_hsr_early2",
+  "sdpa_backends": "flash,cudnn,math",
+  "query_chunk": "0",
+  "num_timesteps": 50,
+  "max_size": 2048,
+  "seed": 42,
+  "status": "ok",
+  "hsr_boxes": 126,
+  "peak_allocated_gib": 17.97,
+  "peak_reserved_gib": 18.05,
+  "wall_seconds": 262.7
+}

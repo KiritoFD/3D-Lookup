@@ -1,0 +1,1586 @@
+[
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 65,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 62,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 84,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 32,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 85,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 78,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_full",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 72,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 69,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 93,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 33,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 93,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 83,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_fixed4",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 27,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 24,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 66,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 34,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 20,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 66,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 64,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_noverify",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 19,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 16,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 33,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 23,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 33,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 32,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U2_dgl_r1",
+    "target": "FS138",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 87,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 20,
+    "simp_only": 1
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 16,
+    "simp_only": 1
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 36,
+    "simp_only": 1
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 24,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 37,
+    "simp_only": 1
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_col",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 24,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 7,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 4,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 31,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 25,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 20,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 31,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 21,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "fs138_U4_nodgl_noverify",
+    "target": "FS138",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 25,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U2_dgl_full",
+    "target": "S0_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S0_00_U4_nodgl_col",
+    "target": "S0_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 1,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 1,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U2_dgl_full",
+    "target": "S1_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 1,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 1,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 1,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S1_00_U4_nodgl_col",
+    "target": "S1_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 1,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U2_dgl_full",
+    "target": "S2_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S2_00_U4_nodgl_col",
+    "target": "S2_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U2_dgl_full",
+    "target": "S3_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S3_00_U4_nodgl_col",
+    "target": "S3_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U2_dgl_full",
+    "target": "S4_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S4_00_U4_nodgl_col",
+    "target": "S4_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U2_dgl_full",
+    "target": "S5_00",
+    "strategy": "U2_dgl_agent",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "balanced",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "visual_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "broad",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_primary",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_or_local_erased",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "col_and_local",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "all_views_damaged",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "local_only",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_or_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_and_col",
+    "submit_count": 0,
+    "simp_only": 0
+  },
+  {
+    "rollout": "S5_00_U4_nodgl_col",
+    "target": "S5_00",
+    "strategy": "U4_agent_only",
+    "gate_mode": "dgl_assisted",
+    "submit_count": 0,
+    "simp_only": 0
+  }
+]

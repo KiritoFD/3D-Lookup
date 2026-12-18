@@ -1,0 +1,275 @@
+<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'>
+<title>Full Pipeline 16h Report</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;background:#0b1120;color:#e5e7eb;max-width:1280px;margin:0 auto;padding:24px;}h1,h2{color:#f9fafb;}table{border-collapse:collapse;width:100%;margin:12px 0 28px;font-size:12px;}th,td{border:1px solid #374151;padding:6px 8px;text-align:left;}th{background:#1f2937;}tr:nth-child(even){background:#111827;}.ok{color:#34d399;}.fail{color:#f87171;}</style></head><body>
+<h1>Full Pipeline 16h 实验报告</h1>
+<p>GPU Jobs: 98 | Agent Rollouts: 42 | Gate Replays: 462</p>
+<h2>P1 Full AR 优化 (耗时与完好笔画保护)</h2>
+<svg width="720" height="286" viewBox="0 0 720 286" xmlns="http://www.w3.org/2000/svg" style="background:#111827;border-radius:8px;margin:10px 0;">
+<text x="14" y="24" fill="#f3f4f6" font-size="14" font-weight="600" font-family="system-ui,sans-serif">P1 Full AR Wall Time (s)</text>
+<text x="222" y="56" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5_flash_full_2048_50</text>
+<rect x="230" y="44" width="395" height="16" rx="3" fill="#3b82f6"/>
+<text x="631" y="56" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">176.44s</text>
+<text x="222" y="82" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5_flash_c512_2048_50</text>
+<rect x="230" y="70" width="242" height="16" rx="3" fill="#3b82f6"/>
+<text x="478" y="82" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">108.10s</text>
+<text x="222" y="108" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5_flash_c256_2048_50</text>
+<rect x="230" y="96" width="246" height="16" rx="3" fill="#3b82f6"/>
+<text x="482" y="108" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">109.91s</text>
+<text x="222" y="134" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F1_flash_2048_30</text>
+<rect x="230" y="122" width="173" height="16" rx="3" fill="#3b82f6"/>
+<text x="409" y="134" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">77.40s</text>
+<text x="222" y="160" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F2_flash_2048_20</text>
+<rect x="230" y="148" width="129" height="16" rx="3" fill="#3b82f6"/>
+<text x="365" y="160" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">57.67s</text>
+<text x="222" y="186" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F3_flash_1536_30</text>
+<rect x="230" y="174" width="114" height="16" rx="3" fill="#3b82f6"/>
+<text x="350" y="186" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">51.35s</text>
+<text x="222" y="212" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F4_flash_1536_50</text>
+<rect x="230" y="200" width="162" height="16" rx="3" fill="#3b82f6"/>
+<text x="398" y="212" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">72.66s</text>
+<text x="222" y="238" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">B_native128_flash_2048_50</text>
+<rect x="230" y="226" width="249" height="16" rx="3" fill="#3b82f6"/>
+<text x="485" y="238" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">111.29s</text>
+<text x="222" y="264" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">B_agent39_flash_2048_50</text>
+<rect x="230" y="252" width="245" height="16" rx="3" fill="#3b82f6"/>
+<text x="481" y="264" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">109.83s</text>
+</svg>
+<svg width="720" height="182" viewBox="0 0 720 182" xmlns="http://www.w3.org/2000/svg" style="background:#111827;border-radius:8px;margin:10px 0;">
+<text x="14" y="24" fill="#f3f4f6" font-size="14" font-weight="600" font-family="system-ui,sans-serif">P1 M0-M4 Intact Stroke MAE vs Before (lower better)</text>
+<text x="222" y="56" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5 M0</text>
+<rect x="230" y="44" width="395" height="16" rx="3" fill="#f59e0b"/>
+<text x="631" y="56" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">9.30</text>
+<text x="222" y="82" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5 M1</text>
+<rect x="230" y="70" width="2" height="16" rx="3" fill="#f59e0b"/>
+<text x="238" y="82" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">0.00</text>
+<text x="222" y="108" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5 M2</text>
+<rect x="230" y="96" width="10" height="16" rx="3" fill="#10b981"/>
+<text x="246" y="108" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">0.25</text>
+<text x="222" y="134" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5 M3</text>
+<rect x="230" y="122" width="116" height="16" rx="3" fill="#f59e0b"/>
+<text x="352" y="134" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">2.75</text>
+<text x="222" y="160" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">F5 M4</text>
+<rect x="230" y="148" width="68" height="16" rx="3" fill="#10b981"/>
+<text x="304" y="160" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">1.60</text>
+</svg>
+<h2>P4 Local vs Full 对比</h2>
+<svg width="720" height="624" viewBox="0 0 720 624" xmlns="http://www.w3.org/2000/svg" style="background:#111827;border-radius:8px;margin:10px 0;">
+<text x="14" y="24" fill="#f3f4f6" font-size="14" font-weight="600" font-family="system-ui,sans-serif">P4 Wall Time (s)</text>
+<text x="222" y="56" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P3_FS138_U1_sel_50</text>
+<rect x="230" y="44" width="150" height="16" rx="3" fill="#3b82f6"/>
+<text x="386" y="56" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">157.60s</text>
+<text x="222" y="82" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P3_FS138_U3_r1_50</text>
+<rect x="230" y="70" width="103" height="16" rx="3" fill="#3b82f6"/>
+<text x="339" y="82" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">108.22s</text>
+<text x="222" y="108" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P3_FS138_U2_andcol_50</text>
+<rect x="230" y="96" width="102" height="16" rx="3" fill="#3b82f6"/>
+<text x="338" y="108" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">107.07s</text>
+<text x="222" y="134" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_fs159_12_L0_full30</text>
+<rect x="230" y="122" width="65" height="16" rx="3" fill="#3b82f6"/>
+<text x="301" y="134" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">68.29s</text>
+<text x="222" y="160" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_fs159_12_L1_loc512</text>
+<rect x="230" y="148" width="131" height="16" rx="3" fill="#06b6d4"/>
+<text x="367" y="160" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">138.10s</text>
+<text x="222" y="186" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_fs159_12_L2_loc768</text>
+<rect x="230" y="174" width="171" height="16" rx="3" fill="#06b6d4"/>
+<text x="407" y="186" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">180.39s</text>
+<text x="222" y="212" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_fs159_12_L3_loc768_c64</text>
+<rect x="230" y="200" width="170" height="16" rx="3" fill="#06b6d4"/>
+<text x="406" y="212" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">179.38s</text>
+<text x="222" y="238" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_fs159_12_L4_draft_locHD</text>
+<rect x="230" y="226" width="190" height="16" rx="3" fill="#8b5cf6"/>
+<text x="426" y="238" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">200.24s</text>
+<text x="222" y="264" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_medium_fs159_col_L0_full30</text>
+<rect x="230" y="252" width="65" height="16" rx="3" fill="#3b82f6"/>
+<text x="301" y="264" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">68.77s</text>
+<text x="222" y="290" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_medium_fs159_col_L1_loc512</text>
+<rect x="230" y="278" width="230" height="16" rx="3" fill="#06b6d4"/>
+<text x="466" y="290" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">241.59s</text>
+<text x="222" y="316" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_medium_fs159_col_L2_loc768</text>
+<rect x="230" y="304" width="243" height="16" rx="3" fill="#06b6d4"/>
+<text x="479" y="316" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">255.63s</text>
+<text x="222" y="342" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_medium_fs159_col_L3_loc768_c64</text>
+<rect x="230" y="330" width="243" height="16" rx="3" fill="#06b6d4"/>
+<text x="479" y="342" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">255.90s</text>
+<text x="222" y="368" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_medium_fs159_col_L4_draft_locHD</text>
+<rect x="230" y="356" width="263" height="16" rx="3" fill="#8b5cf6"/>
+<text x="499" y="368" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">276.52s</text>
+<text x="222" y="394" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_dense_fs159_119_L0_full30</text>
+<rect x="230" y="382" width="66" height="16" rx="3" fill="#3b82f6"/>
+<text x="302" y="394" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">70.12s</text>
+<text x="222" y="420" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_dense_fs159_119_L1_loc512</text>
+<rect x="230" y="408" width="395" height="16" rx="3" fill="#06b6d4"/>
+<text x="631" y="420" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">414.58s</text>
+<text x="222" y="446" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_dense_fs159_119_L2_loc768</text>
+<rect x="230" y="434" width="303" height="16" rx="3" fill="#06b6d4"/>
+<text x="539" y="446" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">318.65s</text>
+<text x="222" y="472" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_dense_fs159_119_L3_loc768_c64</text>
+<rect x="230" y="460" width="303" height="16" rx="3" fill="#06b6d4"/>
+<text x="539" y="472" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">318.40s</text>
+<text x="222" y="498" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_dense_fs159_119_L4_draft_locHD</text>
+<rect x="230" y="486" width="321" height="16" rx="3" fill="#8b5cf6"/>
+<text x="557" y="498" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">337.17s</text>
+<text x="222" y="524" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_S2_00_2_L0_full30</text>
+<rect x="230" y="512" width="81" height="16" rx="3" fill="#3b82f6"/>
+<text x="317" y="524" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">85.77s</text>
+<text x="222" y="550" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_S2_00_2_L1_loc512</text>
+<rect x="230" y="538" width="37" height="16" rx="3" fill="#06b6d4"/>
+<text x="273" y="550" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">39.84s</text>
+<text x="222" y="576" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_S2_00_2_L2_loc768</text>
+<rect x="230" y="564" width="48" height="16" rx="3" fill="#06b6d4"/>
+<text x="284" y="576" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">51.07s</text>
+<text x="222" y="602" fill="#d1d5db" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">P4_sparse_S2_00_2_L4_draft_locHD</text>
+<rect x="230" y="590" width="69" height="16" rx="3" fill="#8b5cf6"/>
+<text x="305" y="602" fill="#e5e7eb" font-size="11" font-family="ui-monospace,monospace">72.51s</text>
+</svg>
+<h2>P1 Full AR Optimization</h2><table><tr><th>Job</th><th>Kind</th><th>Status</th><th>Size/Steps</th><th>SDPA/Chunk</th><th>Acc/ROI</th><th>Wall(s)</th><th>Peak(GiB)</th><th>M2/M4 Drift</th><th>PSNR/SSIM</th></tr>
+<tr><td>F5_flash_full_2048_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>119/</td><td>176.44</td><td>19.87</td><td>M0:9.297 / M2:0.25 / M4:1.603</td><td></td></tr>
+<tr><td>F5_cudnn_full_2048_50</td><td>full_ar</td><td class='fail'>failed</td><td>2048/50</td><td>cudnn,math / 0</td><td>119/</td><td>5.79</td><td>19.88</td><td></td><td></td></tr>
+<tr><td>F5_flash_c512_2048_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 512</td><td>119/</td><td>108.1</td><td>21.33</td><td>M0:9.281 / M2:0.25</td><td></td></tr>
+<tr><td>F5_flash_c256_2048_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 256</td><td>119/</td><td>109.91</td><td>19.88</td><td>M0:9.275 / M2:0.25</td><td></td></tr>
+<tr><td>F1_flash_2048_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/</td><td>77.4</td><td>19.88</td><td>M0:9.55 / M2:0.252 / M4:1.659</td><td></td></tr>
+<tr><td>F2_flash_2048_20</td><td>full_ar</td><td class='ok'>ok</td><td>2048/20</td><td>flash,cudnn,math / 0</td><td>119/</td><td>57.67</td><td>19.88</td><td>M0:10.215 / M2:0.259 / M4:1.785</td><td></td></tr>
+<tr><td>F3_flash_1536_30</td><td>full_ar</td><td class='ok'>ok</td><td>1536/30</td><td>flash,cudnn,math / 0</td><td>119/</td><td>51.35</td><td>18.28</td><td>M0:12.803 / M2:0.29 / M4:2.152</td><td></td></tr>
+<tr><td>F4_flash_1536_50</td><td>full_ar</td><td class='ok'>ok</td><td>1536/50</td><td>flash,cudnn,math / 0</td><td>119/</td><td>72.66</td><td>18.28</td><td>M0:12.406 / M2:0.286 / M4:2.07</td><td></td></tr>
+<tr><td>B_native128_flash_2048_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>265/</td><td>111.29</td><td>19.88</td><td>M0:9.223 / M2:0.4 / M4:1.547</td><td></td></tr>
+<tr><td>B_agent39_flash_2048_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>39/</td><td>109.83</td><td>19.88</td><td>M0:8.151 / M2:0.071 / M4:1.923</td><td></td></tr>
+<tr><td>DGL_FS138</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>37.83</td><td>17.97</td><td></td><td></td></tr>
+<tr><td>U0_FS159_hsr_early2</td><td>native_dgl_hsr</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>262.7</td><td>17.97</td><td></td><td></td></tr>
+<tr><td>DGL_S0_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>42.26</td><td>18.1</td><td></td><td></td></tr>
+<tr><td>DGL_S1_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>43.13</td><td>18.1</td><td></td><td></td></tr>
+<tr><td>DGL_S2_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>43.0</td><td>18.1</td><td></td><td></td></tr>
+<tr><td>DGL_S3_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>43.17</td><td>18.1</td><td></td><td></td></tr>
+<tr><td>DGL_S4_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>43.1</td><td>18.1</td><td></td><td></td></tr>
+<tr><td>DGL_S5_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>43.0</td><td>18.1</td><td></td><td></td></tr>
+</table>
+<h2>P2 Full Pipeline Matrix</h2><table><tr><th>Job</th><th>Kind</th><th>Status</th><th>Size/Steps</th><th>SDPA/Chunk</th><th>Acc/ROI</th><th>Wall(s)</th><th>Peak(GiB)</th><th>M2/M4 Drift</th><th>PSNR/SSIM</th></tr>
+<tr><td>U0_FS138_hsr_early2</td><td>native_dgl_hsr</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>311.93</td><td>20.3</td><td>8.241</td><td></td></tr>
+<tr><td>P2_FS159_U0_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>126/</td><td>108.2</td><td>19.93</td><td>M0:9.734 / M2:0.613 / M4:1.735</td><td></td></tr>
+<tr><td>P2_FS159_U0_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>126/</td><td>71.19</td><td>19.93</td><td>M0:10.017 / M2:0.615 / M4:1.782</td><td></td></tr>
+<tr><td>P2_FS159_U1_sel_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>128/</td><td>108.14</td><td>19.93</td><td>M0:11.252 / M2:1.529 / M4:2.913</td><td></td></tr>
+<tr><td>P2_FS159_U1_sel_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>128/</td><td>70.79</td><td>19.93</td><td>M0:11.516 / M2:1.531 / M4:2.961</td><td></td></tr>
+<tr><td>P2_FS159_U1_nover_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>128/</td><td>104.33</td><td>19.93</td><td>M0:11.259 / M2:1.527 / M4:2.91</td><td></td></tr>
+<tr><td>P2_FS159_U2_dgl_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>119/</td><td>107.42</td><td>19.93</td><td>M0:9.297 / M2:0.25 / M4:1.603</td><td></td></tr>
+<tr><td>P2_FS159_U2_dgl_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/</td><td>70.71</td><td>19.93</td><td>M0:9.55 / M2:0.252 / M4:1.659</td><td></td></tr>
+<tr><td>P2_FS159_U2_andcol_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>97/</td><td>107.38</td><td>19.93</td><td>M0:8.857 / M2:0.228 / M4:1.686</td><td></td></tr>
+<tr><td>P2_FS159_U2_andcol_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>97/</td><td>70.98</td><td>19.93</td><td>M0:9.141 / M2:0.231 / M4:1.748</td><td></td></tr>
+<tr><td>P2_FS159_U3_r1_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>119/</td><td>108.49</td><td>19.93</td><td>M0:9.304 / M2:0.274 / M4:1.633</td><td></td></tr>
+<tr><td>P2_FS159_U3_r1_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/</td><td>71.7</td><td>19.93</td><td>M0:9.578 / M2:0.276 / M4:1.691</td><td></td></tr>
+<tr><td>P2_FS159_U4_nodgl_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>40/</td><td>107.82</td><td>19.93</td><td>M0:7.95 / M2:0.087 / M4:1.883</td><td></td></tr>
+<tr><td>P2_FS159_U4_nodgl_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>40/</td><td>71.16</td><td>19.93</td><td>M0:8.27 / M2:0.088 / M4:1.957</td><td></td></tr>
+</table>
+<h2>P3 Holdout Validation</h2><table><tr><th>Job</th><th>Kind</th><th>Status</th><th>Size/Steps</th><th>SDPA/Chunk</th><th>Acc/ROI</th><th>Wall(s)</th><th>Peak(GiB)</th><th>M2/M4 Drift</th><th>PSNR/SSIM</th></tr>
+<tr><td>P3_S1_00_Agent_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>1/</td><td>184.25</td><td>21.43</td><td>M0:11.994 / M2:0.0 / M4:0.0</td><td>11.1 / 0.711</td></tr>
+<tr><td>P3_S1_00_U5_GT_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.39</td><td>21.45</td><td>M0:11.937 / M2:0.0 / M4:0.0</td><td>11.27 / 0.7361</td></tr>
+<tr><td>P3_S2_00_Agent_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.43</td><td>21.45</td><td>M0:11.844 / M2:0.0 / M4:0.0</td><td>9.9 / 0.65</td></tr>
+<tr><td>P3_S2_00_U5_GT_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.26</td><td>21.45</td><td>M0:11.845 / M2:0.0 / M4:0.0</td><td>9.84 / 0.6474</td></tr>
+<tr><td>P3_S3_00_Agent_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>1/</td><td>137.27</td><td>21.45</td><td>M0:11.633 / M2:0.0 / M4:0.0</td><td>12.2 / 0.7604</td></tr>
+<tr><td>P3_S3_00_U5_GT_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.25</td><td>21.45</td><td>M0:11.606 / M2:0.0 / M4:0.0</td><td>10.44 / 0.6824</td></tr>
+<tr><td>P3_S4_00_Agent_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.49</td><td>21.45</td><td>M0:11.805 / M2:0.0 / M4:0.0</td><td>10.06 / 0.3674</td></tr>
+<tr><td>P3_S4_00_U5_GT_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.23</td><td>21.45</td><td>M0:11.825 / M2:0.0 / M4:0.0</td><td>9.9 / 0.3548</td></tr>
+<tr><td>P3_S5_00_Agent_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.19</td><td>21.45</td><td>M0:11.943 / M2:0.0 / M4:0.0</td><td>11.25 / 0.593</td></tr>
+<tr><td>P3_S5_00_U5_GT_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>2/</td><td>137.23</td><td>21.45</td><td>M0:11.943 / M2:0.0 / M4:0.0</td><td>11.25 / 0.593</td></tr>
+<tr><td>P3_FS138_U0_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>93/</td><td>107.09</td><td>19.93</td><td>M0:9.119 / M2:0.424 / M4:1.855</td><td></td></tr>
+<tr><td>P3_FS138_U2_dgl_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>87/</td><td>106.97</td><td>19.93</td><td>M0:9.23 / M2:0.483 / M4:2.026</td><td></td></tr>
+<tr><td>P3_FS138_U2_dgl_30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>87/</td><td>70.89</td><td>19.93</td><td>M0:9.443 / M2:0.484 / M4:2.076</td><td></td></tr>
+<tr><td>P3_FS138_U4_nodgl_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>24/</td><td>107.71</td><td>19.93</td><td>M0:8.2 / M2:0.142 / M4:1.929</td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.42</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_01</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.87</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_02</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.19</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_03</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.28</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_04</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.91</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_05</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.16</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_06</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.1</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_07</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.86</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_08</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.04</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_character_missing_09</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.1</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.13</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_01</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.9</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_02</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.08</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_03</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.25</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_04</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.9</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_05</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.18</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_06</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.07</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_07</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.82</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_08</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.85</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_ink_erosion_09</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.18</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_00</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.16</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_01</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.07</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_02</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.87</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_03</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.86</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_04</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.28</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_05</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.12</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_06</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.12</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_07</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>52.18</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_08</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.96</td><td>18.33</td><td></td><td></td></tr>
+<tr><td>P3_HDR_DGL_paper_damage_09</td><td>dgl_draft</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>/</td><td>51.94</td><td>18.33</td><td></td><td></td></tr>
+</table>
+<h2>P4 Local Comparison</h2><table><tr><th>Job</th><th>Kind</th><th>Status</th><th>Size/Steps</th><th>SDPA/Chunk</th><th>Acc/ROI</th><th>Wall(s)</th><th>Peak(GiB)</th><th>M2/M4 Drift</th><th>PSNR/SSIM</th></tr>
+<tr><td>P3_FS138_U1_sel_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>91/</td><td>157.6</td><td>19.91</td><td>M0:9.847 / M2:0.9 / M4:2.442</td><td></td></tr>
+<tr><td>P3_FS138_U3_r1_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>87/</td><td>108.22</td><td>19.92</td><td>M0:9.275 / M2:0.533 / M4:2.071</td><td></td></tr>
+<tr><td>P3_FS138_U2_andcol_50</td><td>full_ar</td><td class='ok'>ok</td><td>2048/50</td><td>flash,cudnn,math / 0</td><td>83/</td><td>107.07</td><td>19.92</td><td>M0:9.115 / M2:0.451 / M4:1.995</td><td></td></tr>
+<tr><td>P4_sparse_fs159_12_L0_full30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>12/</td><td>68.29</td><td>19.92</td><td>M0:7.649 / M2:0.021 / M4:1.966</td><td></td></tr>
+<tr><td>P4_sparse_fs159_12_L1_loc512</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>12/7</td><td>138.1</td><td>17.82</td><td>0.127</td><td></td></tr>
+<tr><td>P4_sparse_fs159_12_L2_loc768</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>12/7</td><td>180.39</td><td>18.05</td><td>0.093</td><td></td></tr>
+<tr><td>P4_sparse_fs159_12_L3_loc768_c64</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>12/7</td><td>179.38</td><td>18.05</td><td>0.093</td><td></td></tr>
+<tr><td>P4_sparse_fs159_12_L4_draft_locHD</td><td>full_draft_local_hd</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>12/7</td><td>200.24</td><td>18.04</td><td>0.049</td><td></td></tr>
+<tr><td>P4_medium_fs159_col_L0_full30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>46/</td><td>68.77</td><td>19.92</td><td>M0:8.356 / M2:0.076 / M4:1.941</td><td></td></tr>
+<tr><td>P4_medium_fs159_col_L1_loc512</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>46/12</td><td>241.59</td><td>18.05</td><td>0.31</td><td></td></tr>
+<tr><td>P4_medium_fs159_col_L2_loc768</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>46/10</td><td>255.63</td><td>18.05</td><td>0.229</td><td></td></tr>
+<tr><td>P4_medium_fs159_col_L3_loc768_c64</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>46/10</td><td>255.9</td><td>18.05</td><td>0.229</td><td></td></tr>
+<tr><td>P4_medium_fs159_col_L4_draft_locHD</td><td>full_draft_local_hd</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>46/10</td><td>276.52</td><td>18.04</td><td>0.138</td><td></td></tr>
+<tr><td>P4_dense_fs159_119_L0_full30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/</td><td>70.12</td><td>19.92</td><td>M0:9.55 / M2:0.252 / M4:1.659</td><td></td></tr>
+<tr><td>P4_dense_fs159_119_L1_loc512</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/20</td><td>414.58</td><td>18.35</td><td>0.56</td><td></td></tr>
+<tr><td>P4_dense_fs159_119_L2_loc768</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/12</td><td>318.65</td><td>18.35</td><td>0.475</td><td></td></tr>
+<tr><td>P4_dense_fs159_119_L3_loc768_c64</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/12</td><td>318.4</td><td>18.35</td><td>0.475</td><td></td></tr>
+<tr><td>P4_dense_fs159_119_L4_draft_locHD</td><td>full_draft_local_hd</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>119/12</td><td>337.17</td><td>18.35</td><td>0.275</td><td></td></tr>
+<tr><td>P4_sparse_S2_00_2_L0_full30</td><td>full_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>2/</td><td>85.77</td><td>21.45</td><td>M0:11.896 / M2:0.0 / M4:0.0</td><td>9.96 / 0.6524</td></tr>
+<tr><td>P4_sparse_S2_00_2_L1_loc512</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>2/2</td><td>39.84</td><td>17.82</td><td>0.0</td><td>9.22 / 0.6127</td></tr>
+<tr><td>P4_sparse_S2_00_2_L2_loc768</td><td>local_ar</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>2/2</td><td>51.07</td><td>18.05</td><td>0.0</td><td>8.48 / 0.5585</td></tr>
+<tr><td>P4_sparse_S2_00_2_L4_draft_locHD</td><td>full_draft_local_hd</td><td class='ok'>ok</td><td>2048/30</td><td>flash,cudnn,math / 0</td><td>2/2</td><td>72.51</td><td>18.15</td><td>0.0</td><td>8.55 / 0.5751</td></tr>
+</table>
+<h2>Agent Rollouts 汇总</h2><table><tr><th>Wave</th><th>Name</th><th>Strategy</th><th>Sub</th><th>Simp</th><th>Calls</th><th>Rounds</th><th>Wall(s)</th><th>Man Prec/Cov/Acc</th><th>HSR OK/Prec/Cov</th></tr>
+<tr><td>fs159_wave1</td><td>fs159_U1_sel_full</td><td>U1_selective</td><td>128</td><td>1</td><td>135</td><td>3</td><td>96.16</td><td>0.4694/1.0/0.9592</td><td>120/0.9375/0.9302</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U1_sel_noverify</td><td>U1_selective</td><td>128</td><td>1</td><td>135</td><td>3</td><td>78.56</td><td>0.4694/1.0/1.0</td><td>121/0.9453/0.938</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U1_all_override</td><td>U1_full_override</td><td>128</td><td>1</td><td>135</td><td>3</td><td>95.63</td><td>0.4694/1.0/0.9796</td><td>117/0.9141/0.907</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U2_dgl_full</td><td>U2_dgl_agent</td><td>119</td><td>0</td><td>165</td><td>3</td><td>115.72</td><td>0.451/1.0/1.0</td><td>96/0.8067/0.7442</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U2_dgl_fixed4</td><td>U2_dgl_agent</td><td>119</td><td>0</td><td>220</td><td>4</td><td>149.18</td><td>0.451/1.0/1.0</td><td>96/0.8067/0.7442</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U2_dgl_noverify</td><td>U2_dgl_agent</td><td>119</td><td>0</td><td>165</td><td>3</td><td>93.26</td><td>0.4118/0.913/0.9608</td><td>96/0.8067/0.7442</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U2_dgl_noret</td><td>U2_dgl_agent</td><td>0</td><td>0</td><td>110</td><td>2</td><td>59.27</td><td>None/0.0/None</td><td>0/None/0.0</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U2_dgl_tight08</td><td>U2_dgl_agent</td><td>119</td><td>0</td><td>165</td><td>3</td><td>112.72</td><td>0.451/1.0/1.0</td><td>96/0.8067/0.7442</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U2_dgl_ctx35</td><td>U2_dgl_agent</td><td>119</td><td>0</td><td>165</td><td>3</td><td>113.45</td><td>0.451/1.0/1.0</td><td>95/0.7983/0.7364</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U3_joint_full</td><td>U3_joint</td><td>119</td><td>0</td><td>165</td><td>3</td><td>115.65</td><td>0.451/1.0/1.0</td><td>96/0.8067/0.7442</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U3_joint_noverify</td><td>U3_joint</td><td>119</td><td>0</td><td>165</td><td>3</td><td>91.24</td><td>0.451/1.0/1.0</td><td>98/0.8235/0.7597</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U3_joint_unsharp</td><td>U3_joint</td><td>119</td><td>0</td><td>165</td><td>3</td><td>112.19</td><td>0.451/1.0/1.0</td><td>96/0.8067/0.7442</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U3_joint_r1</td><td>U3_joint</td><td>119</td><td>0</td><td>60</td><td>1</td><td>41.97</td><td>0.451/1.0/1.0</td><td>95/0.7983/0.7364</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U4_nodgl_col</td><td>U4_agent_only</td><td>40</td><td>0</td><td>135</td><td>3</td><td>100.51</td><td>0.6667/0.6957/0.9167</td><td>33/0.825/0.2558</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U4_nodgl_primary</td><td>U4_agent_only</td><td>33</td><td>0</td><td>135</td><td>3</td><td>91.09</td><td>0.7368/0.6087/0.8947</td><td>26/0.7879/0.2016</td></tr>
+<tr><td>fs159_wave1</td><td>fs159_U4_nodgl_noverify</td><td>U4_agent_only</td><td>40</td><td>0</td><td>135</td><td>3</td><td>78.36</td><td>0.75/0.7826/1.0</td><td>35/0.875/0.2713</td></tr>
+<tr><td>wave2_holdout</td><td>fs138_U2_dgl_full</td><td>U2_dgl_agent</td><td>87</td><td>0</td><td>165</td><td>3</td><td>112.25</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>fs138_U2_dgl_fixed4</td><td>U2_dgl_agent</td><td>87</td><td>0</td><td>184</td><td>4</td><td>126.66</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>fs138_U2_dgl_noverify</td><td>U2_dgl_agent</td><td>87</td><td>0</td><td>165</td><td>3</td><td>92.48</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>fs138_U2_dgl_r1</td><td>U2_dgl_agent</td><td>87</td><td>0</td><td>60</td><td>1</td><td>41.26</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>fs138_U4_nodgl_col</td><td>U4_agent_only</td><td>24</td><td>0</td><td>114</td><td>3</td><td>79.98</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>fs138_U4_nodgl_noverify</td><td>U4_agent_only</td><td>25</td><td>0</td><td>117</td><td>3</td><td>71.35</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S0_00_U2_dgl_full</td><td>U2_dgl_agent</td><td>0</td><td>0</td><td>1</td><td>1</td><td>5.29</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S0_00_U4_nodgl_col</td><td>U4_agent_only</td><td>0</td><td>0</td><td>1</td><td>1</td><td>4.55</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S1_00_U2_dgl_full</td><td>U2_dgl_agent</td><td>1</td><td>0</td><td>4</td><td>2</td><td>6.41</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S1_00_U4_nodgl_col</td><td>U4_agent_only</td><td>1</td><td>0</td><td>4</td><td>2</td><td>6.08</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S2_00_U2_dgl_full</td><td>U2_dgl_agent</td><td>0</td><td>0</td><td>6</td><td>1</td><td>12.41</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S2_00_U4_nodgl_col</td><td>U4_agent_only</td><td>0</td><td>0</td><td>6</td><td>1</td><td>12.67</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S3_00_U2_dgl_full</td><td>U2_dgl_agent</td><td>0</td><td>0</td><td>2</td><td>1</td><td>4.26</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S3_00_U4_nodgl_col</td><td>U4_agent_only</td><td>0</td><td>0</td><td>2</td><td>1</td><td>3.69</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S4_00_U2_dgl_full</td><td>U2_dgl_agent</td><td>0</td><td>0</td><td>4</td><td>1</td><td>2.98</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S4_00_U4_nodgl_col</td><td>U4_agent_only</td><td>0</td><td>0</td><td>4</td><td>1</td><td>2.94</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S5_00_U2_dgl_full</td><td>U2_dgl_agent</td><td>0</td><td>0</td><td>3</td><td>1</td><td>6.78</td><td>//</td><td>//</td></tr>
+<tr><td>wave2_holdout</td><td>S5_00_U4_nodgl_col</td><td>U4_agent_only</td><td>0</td><td>0</td><td>3</td><td>1</td><td>6.52</td><td>//</td><td>//</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs138_U1_sel_full</td><td>U1_selective</td><td>91</td><td>1</td><td>135</td><td>3</td><td>94.97</td><td>//</td><td>//</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs138_U1_sel_noverify</td><td>U1_selective</td><td>91</td><td>1</td><td>135</td><td>3</td><td>79.12</td><td>//</td><td>//</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs138_U1_all_override</td><td>U1_full_override</td><td>91</td><td>1</td><td>135</td><td>3</td><td>94.21</td><td>//</td><td>//</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs138_U3_joint_full</td><td>U3_joint</td><td>87</td><td>0</td><td>165</td><td>3</td><td>115.05</td><td>//</td><td>//</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs138_U3_joint_r1</td><td>U3_joint</td><td>87</td><td>0</td><td>60</td><td>1</td><td>50.26</td><td>//</td><td>//</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs138_U3_joint_noverify</td><td>U3_joint</td><td>87</td><td>0</td><td>165</td><td>3</td><td>92.42</td><td>//</td><td>//</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs159_U1_sel_tradfix</td><td>U1_selective</td><td>128</td><td>1</td><td>135</td><td>3</td><td>95.75</td><td>0.4694/1.0/0.9592</td><td>120/0.9375/0.9302</td></tr>
+<tr><td>wave3_fs138_u1u3</td><td>fs159_U1_sel_r1</td><td>U1_selective</td><td>128</td><td>1</td><td>60</td><td>1</td><td>41.17</td><td>0.4694/1.0/1.0</td><td>119/0.9297/0.9225</td></tr>
+</table>
+</body></html>

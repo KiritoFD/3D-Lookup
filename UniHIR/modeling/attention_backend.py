@@ -19,9 +19,11 @@ _BACKEND_NAMES = {
     "math": SDPBackend.MATH,
 }
 # Keep inference on PyTorch backends without requiring external flash-attn.
+# PyTorch 2.x+ supports Flash and cuDNN SDPA natively with GQA on Ampere/Ada/Hopper.
 _DEFAULT_BACKENDS = [
-    SDPBackend.EFFICIENT_ATTENTION,
+    SDPBackend.FLASH_ATTENTION,
     SDPBackend.CUDNN_ATTENTION,
+    SDPBackend.EFFICIENT_ATTENTION,
     SDPBackend.MATH,
 ]
 

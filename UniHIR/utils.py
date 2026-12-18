@@ -636,13 +636,20 @@ class UniHIRInferencer(InterleaveInferencer):
             return metadata + original_text if metadata else original_text
 
         box_pattern = r'<\|box_start\|>(\d+),(\d+),(\d+),(\d+),([^<]+)<\|box_end\|>'
+        def _valid_box(x1, y1, x2, y2, ch):
+            c = ch.strip()
+            return 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 1000 and len(c) == 1
+
         original_boxes = {}
         original_boxes_order = []
 
         for match in re.finditer(box_pattern, original_text):
             x1, y1, x2, y2, char = match.groups()
-            coord_key = (int(x1), int(y1), int(x2), int(y2))
-            original_boxes[coord_key] = char
+            ix1, iy1, ix2, iy2 = int(x1), int(y1), int(x2), int(y2)
+            if not _valid_box(ix1, iy1, ix2, iy2, char):
+                continue
+            coord_key = (ix1, iy1, ix2, iy2)
+            original_boxes[coord_key] = char.strip()
             original_boxes_order.append(coord_key)
 
         def coord_distance(coord1, coord2):
@@ -715,8 +722,9 @@ class UniHIRInferencer(InterleaveInferencer):
             if correction_section:
                 for match in re.finditer(box_pattern, correction_section.group(1)):
                     x1, y1, x2, y2, new_char = match.groups()
-                    coord_key = (int(x1), int(y1), int(x2), int(y2))
-                    corrections[coord_key] = new_char
+                    ix1, iy1, ix2, iy2 = int(x1), int(y1), int(x2), int(y2)
+                    if _valid_box(ix1, iy1, ix2, iy2, new_char):
+                        corrections[(ix1, iy1, ix2, iy2)] = new_char.strip()
 
 
         new_boxes = {}
@@ -725,8 +733,9 @@ class UniHIRInferencer(InterleaveInferencer):
             if new_section:
                 for match in re.finditer(box_pattern, new_section.group(1)):
                     x1, y1, x2, y2, char = match.groups()
-                    coord_key = (int(x1), int(y1), int(x2), int(y2))
-                    new_boxes[coord_key] = char
+                    ix1, iy1, ix2, iy2 = int(x1), int(y1), int(x2), int(y2)
+                    if _valid_box(ix1, iy1, ix2, iy2, char):
+                        new_boxes[(ix1, iy1, ix2, iy2)] = char.strip()
 
         delete_coords = set()
         if '我没有发现需要删除的框' not in correction_text and '以下的框需要删除' in correction_text:
@@ -756,7 +765,11 @@ class UniHIRInferencer(InterleaveInferencer):
 
                 for match in re.finditer(box_pattern, position_text):
                     new_x1, new_y1, new_x2, new_y2, char = match.groups()
-                    new_coord = (int(new_x1), int(new_y1), int(new_x2), int(new_y2))
+                    nx1, ny1, nx2, ny2 = int(new_x1), int(new_y1), int(new_x2), int(new_y2)
+                    if not _valid_box(nx1, ny1, nx2, ny2, char):
+                        continue
+                    new_coord = (nx1, ny1, nx2, ny2)
+                    char = char.strip()
 
                     best_match = None
                     min_distance = float('inf')
@@ -826,6 +839,7 @@ class UniHIRInferencer(InterleaveInferencer):
         reflection_count=1,
         debug_hsr_images=False,
         stop_before_ar=False,
+        early_stop_unchanged=0,
     ) -> List[Union[str, Image.Image]]:
 
         output_list = []
@@ -912,6 +926,7 @@ class UniHIRInferencer(InterleaveInferencer):
 
             input_term = self.vae_transform.resize_transform(annotated_img)
 
+            unchanged_streak = 0
             for i in range(reflection_count):
 
                 start_time = time.time()
@@ -962,8 +977,15 @@ class UniHIRInferencer(InterleaveInferencer):
 
                 result = self.merge_ocr_texts(reflec_text, gen_text)
                 result = result.replace(' 》', '》')
+                output_dict['text_step2'] = output_dict['text_step2']
                 output_dict['text_merge'] = result
                 output_list.append(result)
+                prev_box_sig = sorted(re.findall(pattern, reflec_text))
+                curr_box_sig = sorted(re.findall(pattern, result))
+                if curr_box_sig == prev_box_sig:
+                    unchanged_streak += 1
+                else:
+                    unchanged_streak = 0
 
 
                 if debug_hsr_images:
@@ -984,6 +1006,10 @@ class UniHIRInferencer(InterleaveInferencer):
                     output_dict['tmp_img_gen'].append(img_tmp_gen)
 
                 print(f'第{i+1}次修正用时：{time.time()-start_time}\n')
+
+                if early_stop_unchanged > 0 and unchanged_streak >= early_stop_unchanged:
+                    print(f'[hsr] early stop at round {i+1}: unchanged_streak={unchanged_streak}', flush=True)
+                    break
 
                 gen_text = result
                 annotations = self.fusion_render.parse_ref_annotations(result)

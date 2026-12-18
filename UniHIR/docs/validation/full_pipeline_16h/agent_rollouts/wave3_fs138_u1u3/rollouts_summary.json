@@ -1,0 +1,288 @@
+[
+  {
+    "name": "fs138_U1_sel_full",
+    "strategy": "U1_selective",
+    "config": {
+      "name": "fs138_U1_sel_full",
+      "target": "FS138",
+      "strategy": "U1_selective",
+      "rounds": 3,
+      "max_local": 45,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 135,
+    "wall_seconds": 94.97,
+    "alignment_score": 829.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 91,
+    "simplified_only_count": 1,
+    "overrides": 3
+  },
+  {
+    "name": "fs138_U1_sel_noverify",
+    "strategy": "U1_selective",
+    "config": {
+      "name": "fs138_U1_sel_noverify",
+      "target": "FS138",
+      "strategy": "U1_selective",
+      "rounds": 3,
+      "max_local": 45,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": false,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 135,
+    "wall_seconds": 79.12,
+    "alignment_score": 735.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 91,
+    "simplified_only_count": 1,
+    "overrides": 3
+  },
+  {
+    "name": "fs138_U1_all_override",
+    "strategy": "U1_full_override",
+    "config": {
+      "name": "fs138_U1_all_override",
+      "target": "FS138",
+      "strategy": "U1_full_override",
+      "rounds": 3,
+      "max_local": 45,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 135,
+    "wall_seconds": 94.21,
+    "alignment_score": 829.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 91,
+    "simplified_only_count": 1,
+    "overrides": 4
+  },
+  {
+    "name": "fs138_U3_joint_full",
+    "strategy": "U3_joint",
+    "config": {
+      "name": "fs138_U3_joint_full",
+      "target": "FS138",
+      "strategy": "U3_joint",
+      "rounds": 3,
+      "max_local": 55,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 165,
+    "wall_seconds": 115.05,
+    "alignment_score": 833.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 87,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs138_U3_joint_r1",
+    "strategy": "U3_joint",
+    "config": {
+      "name": "fs138_U3_joint_r1",
+      "target": "FS138",
+      "strategy": "U3_joint",
+      "rounds": 1,
+      "max_local": 60,
+      "tools": [
+        "adaptive"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": false,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 60,
+    "wall_seconds": 50.26,
+    "alignment_score": 797.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 87,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs138_U3_joint_noverify",
+    "strategy": "U3_joint",
+    "config": {
+      "name": "fs138_U3_joint_noverify",
+      "target": "FS138",
+      "strategy": "U3_joint",
+      "rounds": 3,
+      "max_local": 55,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": false,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 165,
+    "wall_seconds": 92.42,
+    "alignment_score": 747.4,
+    "alignment_doc": "guanfo287",
+    "submit_count": 87,
+    "simplified_only_count": 0,
+    "overrides": 0
+  },
+  {
+    "name": "fs159_U1_sel_tradfix",
+    "strategy": "U1_selective",
+    "config": {
+      "name": "fs159_U1_sel_tradfix",
+      "target": "FS159",
+      "strategy": "U1_selective",
+      "rounds": 3,
+      "max_local": 45,
+      "tools": [
+        "adaptive",
+        "edge",
+        "unsharp"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": true,
+      "recheck": true
+    },
+    "rounds_run": 3,
+    "vlm_calls": 135,
+    "wall_seconds": 95.75,
+    "alignment_score": 721.0,
+    "alignment_doc": "guanfo287",
+    "submit_count": 128,
+    "simplified_only_count": 1,
+    "overrides": 7,
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 49,
+      "manual_submit_correct": 23,
+      "manual_submit_harm": 26,
+      "manual_submit_precision": 0.4694,
+      "manual_char_correct_of_submitted": 47,
+      "manual_char_accuracy_of_submitted": 0.9592,
+      "manual_damage_coverage": 1.0,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 42,
+      "manual_full_column_submit_correct": 19,
+      "manual_full_column_submit_precision": 0.4524,
+      "manual_full_column_damage_coverage": 1.0
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.876,
+      "submitted": 128,
+      "submitted_correct": 120,
+      "submitted_harm": 8,
+      "submit_precision": 0.9375,
+      "correct_submit_coverage": 0.9302
+    }
+  },
+  {
+    "name": "fs159_U1_sel_r1",
+    "strategy": "U1_selective",
+    "config": {
+      "name": "fs159_U1_sel_r1",
+      "target": "FS159",
+      "strategy": "U1_selective",
+      "rounds": 1,
+      "max_local": 60,
+      "tools": [
+        "adaptive"
+      ],
+      "dgl_guided": true,
+      "retrieval_guided": true,
+      "residual_verify": true,
+      "adaptive_stop": false,
+      "recheck": true
+    },
+    "rounds_run": 1,
+    "vlm_calls": 60,
+    "wall_seconds": 41.17,
+    "alignment_score": 705.0,
+    "alignment_doc": "guanfo287",
+    "submit_count": 128,
+    "simplified_only_count": 1,
+    "overrides": 8,
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 49,
+      "manual_submit_correct": 23,
+      "manual_submit_harm": 26,
+      "manual_submit_precision": 0.4694,
+      "manual_char_correct_of_submitted": 49,
+      "manual_char_accuracy_of_submitted": 1.0,
+      "manual_damage_coverage": 1.0,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 42,
+      "manual_full_column_submit_correct": 19,
+      "manual_full_column_submit_precision": 0.4524,
+      "manual_full_column_damage_coverage": 1.0
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 128,
+      "submitted_correct": 119,
+      "submitted_harm": 9,
+      "submit_precision": 0.9297,
+      "correct_submit_coverage": 0.9225
+    }
+  }
+]
