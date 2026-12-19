@@ -45,7 +45,13 @@ if str(REPO_ROOT) not in sys.path:
 if str(REPO_ROOT / "UniHIR") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "UniHIR"))
 
-from benchmarks.stele_joint_eval.agent_grid_tools import audit_grid_columns  # noqa: E402
+from benchmarks.stele_joint_eval.agent_grid_tools import (  # noqa: E402
+    apply_column_shift,
+    audit_grid_columns,
+    render_column_shift_choices,
+    score_column_centering,
+    zoom_region_view,
+)
 from benchmarks.stele_joint_eval.agent_v5_core import (  # noqa: E402
     _sim,
     attach_dgl_draft,
@@ -62,12 +68,14 @@ from benchmarks.stele_joint_eval.chinese_variants import (  # noqa: E402
 )
 from benchmarks.stele_joint_eval.edge_agent_v8 import (  # noqa: E402
     align_chars_to_peaks_dp,
+    apply_discrete_shift_audit,
     audit_placed_edge_boxes_cv,
     build_adaptive_m4_stele_mask,
     classify_edge_role_v8,
     detect_edge_segments_v8,
     locate_grid_v8,
     render_dynamic_ruler_strip,
+    render_edge_audit_sheet,
 )
 from benchmarks.stele_joint_eval.edge_ooc_reasoner import infer_doc_juan_context  # noqa: E402
 from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics  # noqa: E402
@@ -321,11 +329,12 @@ def _safe_chat_json(
         headers["Authorization"] = f"Bearer {api_key}"
     last_err: Exception | None = None
     decoder = json.JSONDecoder()
-    for _ in range(retries + 1):
+    for attempt in range(retries + 1):
         try:
+            cur_payload = {**payload, "max_tokens": int(max_tokens * (2 if attempt > 0 else 1))}
             req = urllib.request.Request(
                 endpoint.rstrip("/") + "/chat/completions",
-                data=json.dumps(payload).encode("utf-8"),
+                data=json.dumps(cur_payload).encode("utf-8"),
                 headers=headers,
             )
             with urllib.request.urlopen(req, timeout=120) as resp:
@@ -947,6 +956,165 @@ def _render_ooc_role_gated(
     return {"role": role, "blind_text": blind_text, "result": res}
 
 
+def _agent_self_adjust_flagged_columns(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    cells: list[dict[str, Any]],
+    flagged: list[dict[str, Any]],
+    *,
+    pitch_x: float,
+    max_cols: int = 3,
+) -> list[dict[str, Any]]:
+    """Agent discrete column-box self-adjustment tool (L2/L1/0/R1/R2), verified by stroke centering."""
+    if not flagged:
+        return []
+    gray = np.asarray(img.convert("L"), dtype=np.float32)
+    step = max(8, int(round(pitch_x * 0.18)))
+    offsets = (-2 * step, -step, 0, step, 2 * step)
+    labels = {"A": offsets[0], "B": offsets[1], "C": offsets[2], "D": offsets[3], "E": offsets[4]}
+    by_col: dict[int, list[dict[str, Any]]] = {}
+    for c in cells:
+        by_col.setdefault(int(c["column"]), []).append(c)
+
+    applied: list[dict[str, Any]] = []
+    worst = sorted(flagged, key=lambda x: float(x.get("centering_ratio", 1.0)))[:max_cols]
+    for item in worst:
+        cid = int(item["column"])
+        c_list = by_col.get(cid) or []
+        if not c_list:
+            continue
+        before = score_column_centering(gray, c_list)["centering_ratio"]
+        choice_img = render_column_shift_choices(img, c_list, offsets=offsets)
+        try:
+            res = _safe_chat_json(
+                endpoint, model,
+                f"图中是同一列 C{cid:02d} 的 5 个盲选候选黄框（A、B、C、D、E，彼此水平平移）。\n"
+                "请只凭视觉判断：哪一个字母的黄框**最居中包住该列真实白字笔画、且左右两边最不切字/不蹭邻列**？\n"
+                '只输出单个JSON：{"choice":"A|B|C|D|E","reason":"简短理由"}',
+                choice_img, max_tokens=160, api_key=api_key,
+            )
+        except Exception:
+            continue
+        ch = str(res.get("choice") or "C").strip().upper()
+        dx = labels.get(ch, 0)
+        if dx == 0:
+            continue
+        trial = copy.deepcopy(c_list)
+        apply_column_shift(trial, dx, img.width, reason="agent_col_shift_choice")
+        after = score_column_centering(gray, trial)["centering_ratio"]
+        # Guard: only accept VLM shift if centering energy does NOT degrade noticeably
+        if after >= before * 0.98 and after > before:
+            apply_column_shift(c_list, dx, img.width, reason="agent_col_shift_choice")
+            applied.append({"column": cid, "choice": ch, "dx_px": dx, "before": before, "after": after})
+    return applied
+
+
+def _agent_zoom_check_colophon_tail(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    col_cells: list[dict[str, Any]],
+    placed: list[dict[str, Any]],
+    gray: np.ndarray,
+    mats: dict[str, np.ndarray],
+    stats: dict[str, float],
+) -> dict[str, Any] | None:
+    """Agent local magnification tool (3x zoom) checking for a weathered trailing colophon glyph
+    immediately below the last placed character (e.g. FS159 C29 '駕'), guarded by CV chalk rejection.
+    """
+    if not placed:
+        return None
+    last = placed[-1]
+    prev_ch = str(last.get("ch") or "")
+    lx0, ly0, lx1, ly1 = [int(v) for v in last["bbox_px"]]
+    bh = max(24, ly1 - ly0)
+    bw = max(24, lx1 - lx0)
+    col_y1 = max(int(c["bbox_px"][3]) for c in col_cells)
+    ty0 = ly1 - max(2, int(bh * 0.08))
+    ty1 = min(img.height, ly1 + int(round(bh * 1.08)))
+    if ty1 > col_y1 + int(stats["pitch_y"] * 0.35) or (ty1 - ty0) < max(20, int(bh * 0.72)):
+        return None
+    tail_bbox = [lx0, ty0, lx1, ty1]
+    # Fast CV pre-check: skip pure white paper or clearly empty dark blank stone
+    paper_f = float(mats["outer_paper"][ty0:ty1, lx0:lx1].mean())
+    dark_f = float((gray[ty0:ty1, lx0:lx1] <= stats["dark_thr"]).mean())
+    std_g = float(gray[ty0:ty1, lx0:lx1].std())
+    if paper_f > 0.40 or std_g < stats["dyn"] * 0.24:
+        return None
+    if dark_f > 0.78 and float(mats["carved_ink"][ty0:ty1, lx0:lx1].mean()) < 0.05:
+        return None
+
+    zoom_img, _ = zoom_region_view(img, tail_bbox, zoom=3.0, pad_ratio=0.75, show_box=True, label="colophon_tail")
+    try:
+        res = _safe_chat_json(
+            endpoint, model,
+            f"这是落款末字「{prev_ch}」紧下方的 3× 局部放大图（左未遮挡原图，右增强图带绿框）。\n"
+            "请严格只看绿框内**真实雕刻笔画**：是否确实还有一个风化/残损的繁体单字？\n"
+            "- 若只是空白石面或白斑石损噪点，必须返回 `has_char: false`。\n"
+            "- 若确有字（如官职「別」下常见「駕」、年号末常见「年」），返回单个繁体字。\n"
+            '只输出单个JSON：{"has_char":false,"ch":"","conf":0.0,"reason":"..."}',
+            zoom_img, max_tokens=220, api_key=api_key,
+        )
+    except Exception:
+        return None
+    if not res.get("has_char"):
+        return None
+    ch = str(res.get("ch") or "").strip()
+    if len(ch) != 1 or ch in ("□", "口", "?") or float(res.get("conf", 0) or 0) < 0.55:
+        return None
+    tch = prefer_traditional_glyph([ch], allow_unambiguous_s2t=True) or ch
+    cand = {
+        "cell": min(col_cells, key=lambda c: abs((c["bbox_px"][1] + c["bbox_px"][3]) * 0.5 - 0.5 * (ty0 + ty1))),
+        "cell_id": f"C{int(col_cells[0]['column']):02d}_OOC{len(placed) + 1:02d}",
+        "column": int(col_cells[0]["column"]),
+        "row": int(last["row"]) + 1,
+        "bbox_px": [lx0, max(0, ty0), min(img.width, lx0 + bw), min(img.height, max(0, ty0) + bh)],
+        "ch": tch,
+        "tier": "ooc_zoom_recovered",
+        "top_k": [],
+        "role": "colophon",
+        "evidence_type": "submit_ooc_colophon",
+    }
+    kept_t, _drop_t = audit_placed_edge_boxes_cv([cand], gray, mats, stats, "colophon")
+    return kept_t[0] if kept_t else None
+
+
+def _agent_self_audit_edge_boxes(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    placed: list[dict[str, Any]],
+    gray: np.ndarray,
+    mats: dict[str, np.ndarray],
+    stats: dict[str, float],
+    *,
+    role: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Agent closed-loop per-glyph box self-adjustment tool (discrete dx_q/dy_q + noise check)."""
+    if not placed:
+        return placed, []
+    sheet = render_edge_audit_sheet(img, placed, zoom=2.4)
+    try:
+        audit_res = _safe_chat_json(
+            endpoint, model,
+            "逐行检查边缘字符定位框（从左到右：编号 | 未遮挡原图 | 绿框位置 | 当前字）。\n"
+            "只根据**原图真实雕刻笔画**独立判断（不提供经文）：\n"
+            "- `status`: `ok`（框准确压住该字）| `shifted`（框偏了但字是对的）| `wrong_char`（字识错了）| `noise_or_blank`（框里只有空白/白斑石损无字）\n"
+            "- `dy_q`: 框需要移动的垂直档位（`-2`=大幅上移, `-1`=微上移, `0`=不移, `1`=微下移, `2`=大幅下移）\n"
+            "- `dx_q`: 水平档位（`-2`=大幅左移, `-1`=微左移, `0`=不移, `1`=微右移, `2`=大幅右移）\n"
+            "- 若 `wrong_char`，填写 `alt_char`（单个繁体字）。\n"
+            '只输出单个JSON：{"items":[{"id":1,"status":"ok|shifted|wrong_char|noise_or_blank","dx_q":0,"dy_q":0,"alt_char":""}]}',
+            sheet, max_tokens=900, api_key=api_key,
+        )
+    except Exception:
+        return placed, []
+    return apply_discrete_shift_audit(placed, audit_res.get("items") or [], gray, mats, stats, role=role)
+
+
 # ---------------------------------------------------------------------------
 # Condition Render + Full AR Helper
 # ---------------------------------------------------------------------------
@@ -1045,7 +1213,22 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         )
         _emit(job, "log", {"msg": f"网格定位完成：{meta['n_columns']}×{meta['n_rows']} = {len(cells)} 格 ({timings['grid_s']}s){shift_txt}"})
         if grid_flagged:
-            _emit(job, "log", {"msg": f"网格居中审计提示：{[x['column'] for x in grid_flagged]} 列偏心度偏低"})
+            _emit(job, "log", {"msg": f"网格居中审计提示：{[x['column'] for x in grid_flagged]} 列偏心度偏低，调用 Agent 离散调框工具..."})
+            col_adj = _agent_self_adjust_flagged_columns(
+                bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, cells, grid_flagged,
+                pitch_x=float(meta["pitch_x"]), max_cols=3,
+            )
+            if col_adj:
+                adj_txt = ", ".join(f"C{a['column']:02d} {a['choice']}({a['dx_px']:+d}px {a['before']:.2f}→{a['after']:.2f})" for a in col_adj)
+                _emit(job, "log", {"msg": f"Agent 列框自调整生效：{adj_txt}"})
+                _emit(job, "grid", {
+                    "image_size": list(img.size),
+                    "n_columns": meta["n_columns"],
+                    "n_rows": meta["n_rows"],
+                    "total_cells": len(cells),
+                    "cells": [_cell_payload(c) for c in cells],
+                    "wall_s": timings["grid_s"],
+                })
 
         # 2. PARALLEL: GPU3 DGL Draft  ||  VLM Column Reads (live overlay!)
         _emit(job, "stage", {
@@ -1347,6 +1530,23 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                             img, c_list, role, groups, juan_ctx,
                             v8_gray=gray, v8_stats=v8_stats, v8_mats=v8_mats, v8_segs=c_segs,
                         )
+                        # Agent local zoom tool: check weathered trailing colophon glyph (e.g. FS159 C29 '駕')
+                        if role == "colophon" and placed:
+                            tail_cand = _agent_zoom_check_colophon_tail(
+                                bcfg["endpoint"], bcfg["model"], bcfg["api_key"],
+                                img, c_list, placed, gray, v8_mats, v8_stats,
+                            )
+                            if tail_cand is not None:
+                                placed.append(tail_cand)
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 局部放大 3× 补回末字：「{tail_cand['ch']}」 {tail_cand['bbox_px']}"})
+                        # Agent per-glyph discrete box self-audit & shift tool (zero raw pixel regression)
+                        if placed:
+                            placed, aud_actions = _agent_self_audit_edge_boxes(
+                                bcfg["endpoint"], bcfg["model"], bcfg["api_key"],
+                                img, placed, gray, v8_mats, v8_stats, role=role,
+                            )
+                            if aud_actions:
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 框自检微调：{aud_actions}"})
                         for p in placed:
                             cid = p["cell_id"]
                             if cid in existing_slot_ids:

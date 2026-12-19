@@ -238,6 +238,23 @@
 
     .range-inline { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
     .range-inline input[type=range] { width: 70px; accent-color: var(--gold); }
+    /* Interactive 3x Local Magnifier Loupe */
+    #zoomLoupe {
+      position: fixed; width: 220px; height: 220px; border-radius: 12px;
+      border: 2px solid var(--gold); box-shadow: 0 12px 36px rgba(0,0,0,.78);
+      pointer-events: none; z-index: 90; display: none; overflow: hidden; background: #0c0e12;
+      background-repeat: no-repeat;
+    }
+    #zoomLoupe::before, #zoomLoupe::after {
+      content: ""; position: absolute; background: rgba(245,184,65,.45); pointer-events: none;
+    }
+    #zoomLoupe::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+    #zoomLoupe::after { top: 50%; left: 0; right: 0; height: 1px; }
+    #zoomMeta {
+      position: absolute; left: 6px; bottom: 6px; font-size: 10px; font-family: ui-monospace, monospace;
+      background: rgba(12,14,18,.84); color: #ffe7ad; padding: 2px 6px; border-radius: 4px;
+      border: 1px solid rgba(245,184,65,.4);
+    }
   </style>
 </head>
 <body>
@@ -304,6 +321,7 @@
           <span class="chip-toggle on" id="tgDgl">DGL热图</span>
           <span class="chip-toggle" id="tgCond">Condition</span>
           <span class="chip-toggle on" id="tgSplit">对比滑块</span>
+          <span class="chip-toggle" id="tgZoom" title="鼠标悬停画布 3× 局部放大（支持原图/修复图/Condition）">放大镜</span>
           <span class="range-inline">透明度 <input type="range" id="alphaRange" min="0" max="100" value="85" /></span>
         </div>
       </div>
@@ -416,6 +434,7 @@
       </div>
     </aside>
   </main>
+  <div id="zoomLoupe"><span id="zoomMeta">3×</span></div>
 
   <script>
     const $ = id => document.getElementById(id);
@@ -885,6 +904,48 @@
       fitCanvas();
       setStage('grid', `已加载样张 ${sid}，点击「开始修复」运行`);
     }
+
+    let zoomEnabled = false;
+    const zoomFactor = 3.0;
+    const loupe = $('zoomLoupe');
+    const zoomMeta = $('zoomMeta');
+    $('tgZoom').addEventListener('click', () => {
+      zoomEnabled = !zoomEnabled;
+      $('tgZoom').classList.toggle('on', zoomEnabled);
+      if (!zoomEnabled) loupe.style.display = 'none';
+    });
+    function _activeZoomSrc(relX) {
+      if (state.showCond && $('condOverlay').getAttribute('src')) return { src: $('condOverlay').src, lbl: 'Condition' };
+      if (state.hasFinal && state.showSplit && $('finalImg').getAttribute('src')) {
+        const splitPct = parseFloat($('splitHandle').style.left || '50') / 100.0;
+        if (relX >= splitPct) return { src: $('finalImg').src, lbl: state.activeMask };
+      } else if (state.hasFinal && $('finalImg').getAttribute('src')) {
+        return { src: $('finalImg').src, lbl: state.activeMask };
+      }
+      return { src: $('baseImg').src, lbl: '原图' };
+    }
+    $('canvasBox').addEventListener('mousemove', e => {
+      if (!zoomEnabled) return;
+      const rect = $('canvasBox').getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const rx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const ry = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      const { src, lbl } = _activeZoomSrc(rx);
+      if (!src) return;
+      const lw = 220, lh = 220;
+      const bgW = rect.width * zoomFactor, bgH = rect.height * zoomFactor;
+      const bgX = -(rx * bgW - lw / 2), bgY = -(ry * bgH - lh / 2);
+      loupe.style.backgroundImage = `url("${src}")`;
+      loupe.style.backgroundSize = `${bgW}px ${bgH}px`;
+      loupe.style.backgroundPosition = `${bgX}px ${bgY}px`;
+      loupe.style.left = `${Math.min(window.innerWidth - lw - 14, e.clientX + 20)}px`;
+      loupe.style.top = `${Math.max(14, Math.min(window.innerHeight - lh - 14, e.clientY - lh / 2))}px`;
+      loupe.style.display = 'block';
+      const natW = $('baseImg').naturalWidth || rect.width;
+      const natH = $('baseImg').naturalHeight || rect.height;
+      zoomMeta.textContent = `${lbl} ${zoomFactor}× (${Math.round(rx * natW)}, ${Math.round(ry * natH)})`;
+    });
+    $('canvasBox').addEventListener('mouseleave', () => { loupe.style.display = 'none'; });
 
     initSplitDrag();
     refreshStatus();

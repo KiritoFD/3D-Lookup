@@ -194,3 +194,24 @@ def test_skew_estimator_recovers_tilt():
     rot = im.rotate(1.8, resample=Image.Resampling.BICUBIC, fillcolor=(242, 242, 242))
     ang, gain = estimate_skew_angle(np.asarray(rot.convert("L"), dtype=np.float32))
     assert abs(ang - (-1.8)) < 0.6 and gain > 1.05
+
+
+def test_agent_zoom_and_discrete_box_adjust():
+    from benchmarks.stele_joint_eval.agent_grid_tools import apply_box_adjust_discrete, zoom_region_view
+
+    im, col_gt = _make_synthetic_rubbing(chalk_below=True)
+    # 1. Local magnification tool produces side-by-side raw + enhanced zoomed strip
+    z_img, crop_bb = zoom_region_view(im, col_gt[0], zoom=3.0, pad_ratio=0.75, show_box=True, label="tail")
+    assert z_img.width > 200 and z_img.height > 150
+    assert crop_bb[0] <= col_gt[0][0] and crop_bb[1] <= col_gt[0][1]
+
+    # 2. Discrete single-glyph box adjustment shifts/resizes safely within bounds
+    bb = [100, 100, 150, 150]
+    nb = apply_box_adjust_discrete(bb, im.size, dx_q=1, dy_q=-1, dw_q=1, dh_q=-1, pitch_x=58.0, pitch_y=54.0)
+    assert (nb[0] + nb[2]) > (bb[0] + bb[2])  # shifted right
+    assert (nb[1] + nb[3]) < (bb[1] + bb[3])  # shifted up
+    assert (nb[2] - nb[0]) > (bb[2] - bb[0])  # widened
+    assert (nb[3] - nb[1]) < (bb[3] - bb[1])  # narrowed vertically
+    # Extreme clamped input never leaves image bounds
+    edge_b = apply_box_adjust_discrete([0, 0, 20, 20], (200, 200), dx_q=-2, dy_q=-2, dw_q=-1, dh_q=-1)
+    assert edge_b[0] >= 0 and edge_b[1] >= 0 and edge_b[2] <= 200 and edge_b[3] <= 200
