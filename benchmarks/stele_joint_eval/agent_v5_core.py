@@ -79,12 +79,100 @@ def _fit_axis(
     return centers, pitch
 
 
+def _elastic_snap_x_centers(
+    arr: np.ndarray,
+    x_centers: list[float],
+    pitch_x: float,
+    *,
+    lam: float = 0.0005,
+    max_shift_ratio: float = 0.62,
+) -> list[float]:
+    """1D Viterbi DP snapping uniform x_centers onto real vertical stroke peaks and dark gutters.
+
+    Fixes progressive perspective/carving drift on real rubbings (e.g. FS159 C26-C29 where the
+    rigid uniform lattice sits 20-27 px too far right), while staying strictly monotone so
+    neighbor columns never collapse onto the same peak.
+    """
+    n = len(x_centers)
+    if n < 6 or pitch_x <= 10.0:
+        return list(x_centers)
+    h, w = arr.shape
+    med = float(np.median(arr))
+    bright = float(np.percentile(arr, 99.5))
+    fg = (arr >= med + 0.45 * max(1.0, bright - med)).astype(np.float32)
+    yp = fg.sum(axis=1)
+    ay = np.where(yp > 0.05 * w)[0]
+    y0 = int(ay[0]) if len(ay) else int(h * 0.06)
+    y1 = int(ay[-1]) if len(ay) else int(h * 0.94)
+    if y1 - y0 < 40:
+        return list(x_centers)
+    col_luma = arr[y0:y1, :].mean(axis=0)
+    gx = np.abs(np.diff(arr[y0:y1, :], axis=1, prepend=arr[y0:y1, :1]))
+    xp = (fg[y0:y1, :] * (gx > 18.0)).sum(axis=0)
+    xp = np.where(col_luma < 185.0, xp, 0.0)
+    kw = max(9, int(round(pitch_x * 0.28)) | 1)
+    win = np.hanning(kw + 2)[1:-1]
+    win /= max(1e-6, win.sum())
+    xsm = np.convolve(xp, win, mode="same")
+    bw = max(21, int(round(pitch_x * 1.1)) | 1)
+    bwin = np.ones(bw, dtype=np.float32) / bw
+    base = np.convolve(xsm, bwin, mode="same")
+    rel = xsm - 0.75 * base
+    valid = col_luma < 185.0
+    if not np.any(valid):
+        return list(x_centers)
+    scale = float(np.percentile(np.abs(rel[valid]), 95))
+    if scale <= 1e-6:
+        return list(x_centers)
+    score = np.clip(rel / scale, -1.0, 1.5)
+
+    max_shift = int(round(max_shift_ratio * pitch_x))
+    min_gap = max(12, int(round(0.75 * pitch_x)))
+    max_gap = int(round(1.32 * pitch_x))
+    step = 2
+    cands = [
+        list(range(max(4, int(round(c - max_shift))), min(w - 5, int(round(c + max_shift))) + 1, step))
+        for c in x_centers
+    ]
+    dp = [np.full(len(cands[i]), -1e18, dtype=np.float64) for i in range(n)]
+    ptr = [np.full(len(cands[i]), -1, dtype=np.int32) for i in range(n)]
+    anchor = 0.00025
+    for j, x in enumerate(cands[0]):
+        dp[0][j] = float(score[x]) - anchor * ((x - x_centers[0]) ** 2)
+    for i in range(1, n):
+        ci, cp = cands[i], cands[i - 1]
+        for j, x in enumerate(ci):
+            u = float(score[x]) - anchor * ((x - x_centers[i]) ** 2)
+            best_v, best_k = -1e18, -1
+            for k, xp_ in enumerate(cp):
+                gap = x - xp_
+                if gap < min_gap or gap > max_gap:
+                    continue
+                mid = (x + xp_) // 2
+                dg = gap - pitch_x
+                v = dp[i - 1][k] - lam * (dg * dg) - 0.65 * float(score[mid])
+                if v > best_v:
+                    best_v, best_k = v, k
+            if best_k >= 0:
+                dp[i][j] = best_v + u
+                ptr[i][j] = best_k
+    if float(np.max(dp[-1])) < -1e17:
+        return list(x_centers)
+    cur = int(np.argmax(dp[-1]))
+    out = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        out[i] = round(float(cands[i][cur]), 2)
+        cur = int(ptr[i][cur])
+    return out
+
+
 def locate_grid(
     image_path: str | Path,
     *,
     auto_fallback: bool = True,
+    elastic_snap: bool = False,
 ) -> dict:
-    """CV physical grid: 29 columns x 17 rows on FS159, with auto-pitch fallback for other steles."""
+    """CV physical grid: 29 columns x 17 rows on FS159, with auto-pitch fallback and optional elastic snapping."""
     img = Image.open(image_path).convert("L")
     arr = np.asarray(img, dtype=np.float32)
     h, w = arr.shape
@@ -114,13 +202,32 @@ def locate_grid(
             y_prof, trim=min(40, h // 25), min_pitch=y_min, max_pitch=y_max,
             min_distance=max(16, int(y_min * 0.7)), pitch_step=0.25,
         )
+    uniform_x_centers = list(x_centers)
+    col_shifts_px: dict[int, float] = {}
+    if elastic_snap:
+        x_centers = _elastic_snap_x_centers(arr, x_centers, pitch_x)
+        n_cols_tmp = len(x_centers)
+        for ltr_idx, (old_x, new_x) in enumerate(zip(uniform_x_centers, x_centers)):
+            col_rtl = n_cols_tmp - ltr_idx
+            dx = round(new_x - old_x, 1)
+            if abs(dx) >= 4.0:
+                col_shifts_px[col_rtl] = dx
+
     cols = len(x_centers)
     rows = len(y_centers)
+    # Build non-overlapping column x-bounds from snapped neighbor midpoints.
+    x_bounds: list[tuple[int, int]] = []
+    for i, cx in enumerate(x_centers):
+        if elastic_snap and cols >= 2:
+            left = int(round((x_centers[i - 1] + cx) / 2)) if i > 0 else int(round(cx - min(pitch_x, x_centers[1] - cx) / 2))
+            right = int(round((cx + x_centers[i + 1]) / 2)) if i < cols - 1 else int(round(cx + min(pitch_x, cx - x_centers[-2]) / 2))
+            x_bounds.append((max(0, left), min(w, right)))
+        else:
+            x_bounds.append((int(round(max(0, cx - pitch_x / 2))), int(round(min(w, cx + pitch_x / 2)))))
+
     cells = []
     # Reading order: RTL columns, top-to-bottom rows; stable physical IDs.
-    for col_rtl, cx in enumerate(reversed(x_centers), start=1):
-        x0 = int(round(max(0, cx - pitch_x / 2)))
-        x1 = int(round(min(w, cx + pitch_x / 2)))
+    for col_rtl, (x0, x1) in enumerate(reversed(x_bounds), start=1):
         for row, cy in enumerate(y_centers, start=1):
             y0 = int(round(max(0, cy - pitch_y / 2)))
             y1 = int(round(min(h, cy + pitch_y / 2)))
@@ -129,7 +236,7 @@ def locate_grid(
                 "column": col_rtl,
                 "row": row,
                 "bbox_px": [x0, y0, x1, y1],
-                "geometry_version": 1,
+                "geometry_version": 2 if col_rtl in col_shifts_px else 1,
                 "occupancy": "expected_glyph",
                 "observations": [],
                 "text_hypotheses": [],
@@ -139,11 +246,14 @@ def locate_grid(
     meta = {
         "image_size": [w, h],
         "x_centers": x_centers,
+        "uniform_x_centers": uniform_x_centers,
         "y_centers": y_centers,
         "pitch_x": round(pitch_x, 2),
         "pitch_y": round(pitch_y, 2),
         "n_columns": cols,
         "n_rows": rows,
+        "elastic_snap": elastic_snap,
+        "col_shifts_px": col_shifts_px,
         "reading_order": "columns RTL, rows top-to-bottom",
         "grid_hash": hashlib.sha256(json.dumps([c["bbox_px"] for c in cells]).encode()).hexdigest(),
     }
@@ -342,7 +452,116 @@ def reconstruct_documents(retriever, top_hits: list[dict], max_docs: int = 4) ->
     return [v for v in by_doc.values() if v]
 
 
-def retrieve_and_align(cells: list[dict], retriever, top_k: int = 12) -> dict:
+def matched_body_span(cells: list[dict]) -> tuple[int, int] | None:
+    """Return inclusive (start_idx, end_idx) of corpus-aligned body cells, or None."""
+    idxs = [
+        i for i, c in enumerate(cells)
+        if (c.get("alignment") or {}).get("character")
+    ]
+    if not idxs:
+        return None
+    return idxs[0], idxs[-1]
+
+
+def extrapolate_alignment_boundaries(
+    cells: list[dict],
+    best: AlignResult,
+    text: str,
+    *,
+    source_text: str | None = None,
+    max_steps: int = 2,
+) -> list[int]:
+    """Extend a local SW alignment into immediately adjacent damaged head/tail cells.
+
+    Safety rules:
+    - Never crosses into a different column (prevents bleeding into title/colophon columns).
+    - Only extrapolates onto cells that are damaged (DGL or visual partial/erased/obscured)
+      or whose visual char matches the continuation char.
+    - Marks extrapolated cells with source='boundary_extrapolation'.
+    """
+    if not best.pairs or not text:
+        return []
+    text_norm = to_simplified(compact(text))
+    src_chars = source_text if (source_text is not None and len(source_text) == len(text_norm)) else None
+    n = len(cells)
+    extrapolated: list[int] = []
+
+    def _can_extend(cell: dict, cont_char: str) -> bool:
+        vis = cell.get("visual_char")
+        if vis and _sim(vis) == cont_char:
+            return True
+        if bool((cell.get("dgl_draft") or {}).get("damaged")):
+            return True
+        st = cell.get("visual_status")
+        if st in ("partial", "erased", "obscured"):
+            return True
+        obs = cell.get("observations") or []
+        return any(o.get("status") in ("partial", "erased", "obscured") for o in obs)
+
+    def _assign(ci: int, tj: int) -> None:
+        ch = text_norm[tj]
+        sch = src_chars[tj] if src_chars is not None else ch
+        align_id = f"align_best_{best.doc_id}_{best.text_offset}"
+        cells[ci]["alignment"] = {
+            "character": ch,
+            "source_character": sch,
+            "document_id": best.doc_id,
+            "alignment_id": align_id,
+            "alignment_score": round(best.score, 3),
+            "source": "boundary_extrapolation",
+        }
+        cells[ci].setdefault("text_hypotheses", []).append({
+            "character": ch,
+            "source_character": sch,
+            "document_id": best.doc_id,
+            "document_offset": best.text_offset + tj,
+            "alignment_id": align_id,
+            "score": round(best.score, 3),
+            "rank": 0,
+            "source": "boundary_extrapolation",
+        })
+        extrapolated.append(ci)
+
+    # Head extrapolation (backwards in same column)
+    first_ci, first_tj = best.pairs[0]
+    first_col = cells[first_ci].get("column")
+    for k in range(1, max_steps + 1):
+        ci, tj = first_ci - k, first_tj - k
+        if ci < 0 or tj < 0:
+            break
+        if cells[ci].get("column") != first_col:
+            break
+        if (cells[ci].get("alignment") or {}).get("character"):
+            break
+        if not _can_extend(cells[ci], text_norm[tj]):
+            break
+        _assign(ci, tj)
+
+    # Tail extrapolation (forwards in same column)
+    last_ci, last_tj = best.pairs[-1]
+    last_col = cells[last_ci].get("column")
+    for k in range(1, max_steps + 1):
+        ci, tj = last_ci + k, last_tj + k
+        if ci >= n or tj >= len(text_norm):
+            break
+        if cells[ci].get("column") != last_col:
+            break
+        if (cells[ci].get("alignment") or {}).get("character"):
+            break
+        if not _can_extend(cells[ci], text_norm[tj]):
+            break
+        _assign(ci, tj)
+
+    return extrapolated
+
+
+def retrieve_and_align(
+    cells: list[dict],
+    retriever,
+    top_k: int = 12,
+    *,
+    extrapolate_boundaries: bool = False,
+) -> dict:
     """BM25 search on visual sequence, DP-align to candidate passages, store hypotheses."""
     # Search with confirmed visible characters only (no □ wildcard). Mixing
     # placeholders into a long query triggers wildcard parsing on the first
@@ -424,7 +643,28 @@ def retrieve_and_align(cells: list[dict], retriever, top_k: int = 12) -> dict:
             "alignment_id": f"align_best_{best.doc_id}_{best.text_offset}",
             "alignment_score": round(best.score, 3),
         }
-    return {"hits": hits, "docs": docs, "best": best, "alignments": results[:6]}
+    extrapolated: list[int] = []
+    if extrapolate_boundaries and best.pairs:
+        doc_map = {d["doc_id"]: d for d in docs}
+        best_doc = doc_map.get(best.doc_id)
+        if best_doc:
+            extrapolated = extrapolate_alignment_boundaries(
+                cells,
+                best,
+                best_doc["norm_text"][best.text_offset:],
+                source_text=(
+                    best_doc["source_text"][best.text_offset:]
+                    if len(best_doc.get("source_text") or "") == len(best_doc["norm_text"])
+                    else None
+                ),
+            )
+    return {
+        "hits": hits,
+        "docs": docs,
+        "best": best,
+        "alignments": results[:6],
+        "extrapolated": extrapolated,
+    }
 
 
 def update_visual_consensus(cells: list[dict]) -> None:
@@ -673,10 +913,73 @@ def _slot(cell: dict, *, damage_type: str) -> dict:
     }
 
 
+def _select_ooc_visual_candidate(
+    cell: dict,
+    *,
+    min_conf: float = 0.72,
+    min_ink: float = 0.03,
+) -> tuple[str | None, float, str]:
+    """Return (traditional_char, conf, reason) for an outside-span visual-only cell.
+
+    Uses strictly dedicated outside-corpus observations ('ooc_cell_read' preferred over
+    'ooc_column_read'), refusing blank stone, empty cells, or low-confidence guesses.
+    """
+    obs = cell.get("observations") or []
+    ooc_cell = [o for o in obs if o.get("source") == "ooc_cell_read"]
+    ooc_col = [o for o in obs if o.get("source") == "ooc_column_read"]
+    # Check column-vs-cell consistency before returning early on missing cell char.
+    if ooc_col and ooc_cell:
+        col_ch = ooc_col[-1].get("observed_character")
+        cell_ch = ooc_cell[-1].get("observed_character")
+        col_conf = float(ooc_col[-1].get("conf", 0) or 0)
+        cell_conf = float(ooc_cell[-1].get("conf", 0) or 0)
+        col_blank = ooc_col[-1].get("is_blank") is True or ooc_col[-1].get("status") == "blank"
+        cell_blank = ooc_cell[-1].get("is_blank") is True or ooc_cell[-1].get("status") == "blank"
+        if _valid_char(col_ch) and _valid_char(cell_ch):
+            if is_same_char_cs(col_ch, cell_ch):
+                best_ch = prefer_traditional_glyph([col_ch, cell_ch], allow_unambiguous_s2t=True)
+                best_conf = max(cell_conf, col_conf)
+                if best_conf >= max(0.55, min_conf - 0.10):
+                    return best_ch, best_conf, "ooc_col_cell_agree"
+                return None, best_conf, "ooc_low_conf"
+            # Disagreement between column and close-up cell: only override if column is strictly stronger.
+            if (not col_blank) and col_conf >= max(min_conf, 0.90) and col_conf > cell_conf:
+                best_ch = prefer_traditional_glyph([col_ch], allow_unambiguous_s2t=True)
+                return best_ch, col_conf, "ooc_col_context_override"
+            return None, max(cell_conf, col_conf), "ooc_col_cell_conflict"
+        if _valid_char(col_ch) and not _valid_char(cell_ch):
+            if cell_blank or col_blank:
+                return None, col_conf, "ooc_cell_blank"
+            # Require high confidence when the close-up crop saw no clear char (erased/faded).
+            if col_conf >= max(min_conf, 0.90):
+                best_ch = prefer_traditional_glyph([col_ch], allow_unambiguous_s2t=True)
+                return best_ch, col_conf, "ooc_col_context_only"
+            return None, col_conf, "ooc_col_low_conf"
+    picked = ooc_cell[-1] if ooc_cell else (ooc_col[-1] if ooc_col else None)
+    if picked is None:
+        return None, 0.0, "no_ooc_obs"
+    if picked.get("is_blank") is True or picked.get("status") == "blank":
+        return None, float(picked.get("conf", 0) or 0), "ooc_blank"
+    ch = picked.get("observed_character")
+    if not _valid_char(ch):
+        return None, float(picked.get("conf", 0) or 0), "ooc_no_char"
+    ink = float(cell.get("ink_fraction", 1.0))
+    if ink < min_ink and picked.get("status") in ("erased", "blank"):
+        return None, float(picked.get("conf", 0) or 0), "ooc_low_ink"
+    conf = float(picked.get("conf", 0) or 0)
+    if conf < min_conf:
+        return None, conf, "ooc_low_conf"
+    best_ch = prefer_traditional_glyph([ch], allow_unambiguous_s2t=True)
+    return best_ch, conf, f"ooc_{picked.get('source')}"
+
+
 def finalize_ledger(
     cells: list[dict],
     gate_mode: str = "balanced",
     image_size: tuple[int, int] | None = None,
+    *,
+    allow_ooc_visual: bool = False,
+    ooc_min_conf: float = 0.72,
 ) -> dict:
     """Deterministic three-state gate. Only submit cells are drawable downstream.
 
@@ -686,12 +989,22 @@ def finalize_ledger(
                     the aligned character is unique.
       col_or_local_erased - column says damaged, or a local crop says erased.
       col_and_local / all_views_damaged / local_only - diagnostic variants.
+    allow_ooc_visual:
+      When True, cells strictly outside the matched corpus body span (before first
+      or after last aligned body cell, e.g. title/colophon columns) may be submitted
+      from dedicated visual-only OOC observations ('ooc_column_read' / 'ooc_cell_read')
+      with provenance 'submit_ooc_visual_only'. Body cells inside the matched span
+      still strictly require unique corpus alignment.
     """
     if gate_mode not in GATE_MODES:
         raise ValueError(f"unknown gate_mode {gate_mode!r}; expected one of {GATE_MODES}")
     policy_mode = gate_mode in POLICY_GATE_MODES
+    body_span = matched_body_span(cells) if allow_ooc_visual else None
     slots = []
-    for c in cells:
+    for idx, c in enumerate(cells):
+        outside_body_span = (
+            body_span is not None and (idx < body_span[0] or idx > body_span[1])
+        )
         vis = c.get("visual_char")
         status = c.get("visual_status", "unknown")
         conf = float(c.get("visual_conf", 0))
@@ -741,6 +1054,30 @@ def finalize_ledger(
             not policy_mode and status == "conflict" and gate_mode != "broad"
         )
         if not hyp or blocked_conflict or not bbox_ok or not glyph_ok:
+            if (
+                allow_ooc_visual
+                and outside_body_span
+                and not hyp
+                and bbox_ok
+                and glyph_ok
+            ):
+                ooc_ch, ooc_conf, ooc_reason = _select_ooc_visual_candidate(
+                    c, min_conf=ooc_min_conf
+                )
+                if ooc_ch:
+                    c["disposition"] = "submit"
+                    c["recovered_character"] = ooc_ch
+                    c["evidence_type"] = "submit_ooc_visual_only"
+                    c["ooc_decision_reason"] = ooc_reason
+                    c["visual_conf"] = max(conf, ooc_conf)
+                    slots.append(
+                        _slot(
+                            c,
+                            damage_type="erased" if status in ("erased", "obscured") else "partial",
+                        )
+                    )
+                    continue
+                c["ooc_decision_reason"] = ooc_reason
             c["disposition"] = "hold"
             c["recovered_character"] = None
             if not bbox_ok or not glyph_ok:

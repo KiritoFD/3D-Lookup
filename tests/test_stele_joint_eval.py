@@ -358,3 +358,87 @@ def test_agent_v5_dgl_draft_and_verify_recheck():
     # Regression: Traditional-only wrong observation ('無') must never override target alignment ('身').
     from benchmarks.stele_joint_eval.agent_v5_core import _render_glyph
     assert _render_glyph("無", "身", "身", visual_agree=False) == "身"
+
+
+def test_boundary_extrapolation_and_ooc_visual_fallback():
+    from benchmarks.stele_joint_eval.agent_v5_core import (
+        AlignResult,
+        extrapolate_alignment_boundaries,
+        finalize_ledger,
+    )
+
+    # Layout: C01_R01 (outside title), C02_R01 (aligned '修'), C02_R02 (damaged tail '三'),
+    #         C03_R01 (outside colophon blank), C03_R02 (outside colophon high-conf damaged '別').
+    cells = [
+        {
+            "cell_id": "C01_R01", "column": 1, "row": 1, "bbox_px": [10, 10, 50, 50],
+            "ink_fraction": 0.25, "visual_char": "經", "visual_status": "partial", "visual_conf": 0.6,
+            "dgl_draft": {"damaged": True},
+            "observations": [
+                {"source": "column_read", "observed_character": "無", "status": "partial", "conf": 0.5},
+                {"source": "ooc_column_read", "observed_character": "經", "is_blank": False, "status": "partial", "conf": 0.90},
+                {"source": "ooc_cell_read", "observed_character": "经", "is_blank": False, "status": "partial", "conf": 0.85},
+            ],
+            "text_hypotheses": [], "alignment": None,
+        },
+        {
+            "cell_id": "C02_R01", "column": 2, "row": 1, "bbox_px": [60, 10, 100, 50],
+            "ink_fraction": 0.30, "visual_char": "修", "visual_status": "intact", "visual_conf": 0.95,
+            "dgl_draft": {"damaged": False},
+            "observations": [{"source": "column_read", "observed_character": "修", "status": "intact", "conf": 0.95}],
+            "text_hypotheses": [{"character": "修", "source_character": "修", "document_id": "d1", "rank": 0}],
+            "alignment": {"character": "修", "source_character": "修", "document_id": "d1", "alignment_id": "a1", "alignment_score": 100.0},
+        },
+        {
+            "cell_id": "C02_R02", "column": 2, "row": 2, "bbox_px": [60, 55, 100, 95],
+            "ink_fraction": 0.15, "visual_char": "寺", "visual_status": "erased", "visual_conf": 0.4,
+            "dgl_draft": {"damaged": True},
+            "observations": [{"source": "column_read", "observed_character": "寺", "status": "erased", "conf": 0.4}],
+            "text_hypotheses": [], "alignment": None,
+        },
+        {
+            "cell_id": "C03_R01", "column": 3, "row": 1, "bbox_px": [110, 10, 150, 50],
+            "ink_fraction": 0.01, "visual_char": None, "visual_status": "obscured", "visual_conf": 0.0,
+            "dgl_draft": {"damaged": True},
+            "observations": [
+                {"source": "ooc_column_read", "observed_character": None, "is_blank": True, "status": "blank", "conf": 0.0},
+            ],
+            "text_hypotheses": [], "alignment": None,
+        },
+        {
+            "cell_id": "C03_R02", "column": 3, "row": 2, "bbox_px": [110, 55, 150, 95],
+            "ink_fraction": 0.20, "visual_char": "別", "visual_status": "partial", "visual_conf": 0.85,
+            "dgl_draft": {"damaged": True},
+            "observations": [
+                {"source": "ooc_column_read", "observed_character": "別", "is_blank": False, "status": "partial", "conf": 0.86},
+                {"source": "ooc_cell_read", "observed_character": "別", "is_blank": False, "status": "partial", "conf": 0.84},
+            ],
+            "text_hypotheses": [], "alignment": None,
+        },
+    ]
+    # Extrapolate tail: must recover C02_R02 -> '三' and MUST NOT bleed into C03_R01!
+    best = AlignResult(score=100.0, pairs=[(1, 1)], text_offset=0, doc_id="d1")
+    ext = extrapolate_alignment_boundaries(cells, best, "廣修三十七", source_text="廣修三十七", max_steps=2)
+    assert ext == [2]
+    assert cells[2]["alignment"]["character"] == "三"
+    assert cells[2]["alignment"]["source"] == "boundary_extrapolation"
+    assert cells[3]["alignment"] is None
+
+    # Default (allow_ooc_visual=False): only C02_R02 submits; C01_R01 & C03_R02 stay hold.
+    led_strict = finalize_ledger([dict(c) for c in cells], gate_mode="dgl_assisted", image_size=(200, 120))
+    assert [(s["cell_id"], s["disposition"], s["recovered_character"]) for s in led_strict["slots"] if s["disposition"] == "submit"] == [
+        ("C02_R02", "submit", "三")
+    ]
+
+    # Enabled (allow_ooc_visual=True): C01_R01 ('經', trad), C02_R02 ('三', body ext), C03_R02 ('別', ooc) submit;
+    # C03_R01 (blank stone) stays hold!
+    led_ooc = finalize_ledger([dict(c) for c in cells], gate_mode="dgl_assisted", image_size=(200, 120), allow_ooc_visual=True)
+    subs = [(s["cell_id"], s["recovered_character"], s["evidence_type"]) for s in led_ooc["slots"] if s["disposition"] == "submit"]
+    assert subs == [
+        ("C01_R01", "經", "submit_ooc_visual_only"),
+        ("C02_R02", "三", "submit_dgl_assisted"),
+        ("C03_R02", "別", "submit_ooc_visual_only"),
+    ]
+    c03_r01 = next(s for s in led_ooc["slots"] if s["cell_id"] == "C03_R01")
+    assert c03_r01["disposition"] == "hold"
+

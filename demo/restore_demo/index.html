@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>碑刻智能修复演示台 · UniHIR GPU3 + 3090 Qwen4-35B</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --panel: #14171d;
+      --panel-2: #1b2029;
+      --line: #272d3a;
+      --text: #eef1f6;
+      --muted: #8b95a7;
+      --gold: #f5b841;
+      --emerald: #34d399;
+      --blue: #60a5fa;
+      --cyan: #22d3ee;
+      --violet: #c084fc;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Header */
+    header {
+      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+      background: linear-gradient(180deg, #171b23, #12151b);
+      border-bottom: 1px solid var(--line); flex-shrink: 0; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-right: 8px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: 0.2px; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+
+    .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, button, label.btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      border-radius: 7px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+      transition: border-color .15s, background .15s, transform .08s;
+    }
+    select:hover, button:hover, label.btn:hover { border-color: #465066; background: #222834; }
+    button.primary {
+      background: linear-gradient(135deg, #f5b841, #e0911f); color: #16120a; border: none;
+      font-weight: 700; padding: 7px 16px;
+    }
+    button.primary:hover { filter: brightness(1.06); }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px;
+      padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: #101319; color: var(--muted);
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #6b7280; }
+    .pill.ok .dot { background: var(--emerald); box-shadow: 0 0 6px var(--emerald); }
+    .pill.ok { color: #c7f9e5; border-color: rgba(52,211,153,.35); }
+    .pill.err .dot { background: var(--red); }
+
+    /* Main Workspace */
+    main { display: grid; grid-template-columns: 1fr 340px; flex: 1; min-height: 0; }
+    .stage-wrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #0a0c10; }
+
+    /* Stage timeline bar */
+    .timeline {
+      display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border-bottom: 1px solid var(--line); background: #101319; flex-shrink: 0; flex-wrap: wrap;
+    }
+    .step-chip {
+      font-size: 11px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line);
+      color: var(--muted); background: #151922; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .step-chip.active { color: #ffe7ad; border-color: var(--gold); background: rgba(245,184,65,.12); }
+    .step-chip.done { color: #b8f6dc; border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.09); }
+    .step-chip .t { opacity: 0.7; font-variant-numeric: tabular-nums; }
+    .spacer { flex: 1; }
+    .layer-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-toggle {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line);
+      color: var(--muted); background: var(--panel); cursor: pointer; user-select: none;
+    }
+    .chip-toggle.on { color: var(--text); border-color: var(--gold); background: rgba(245,184,65,.14); }
+
+    /* Canvas Viewport */
+    .viewport {
+      flex: 1; min-height: 0; position: relative; overflow: auto;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(245,184,65,.04), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(52,211,153,.04), transparent 40%),
+        #090b0f;
+    }
+    .canvas-box {
+      position: relative; display: block; flex-shrink: 0;
+      box-shadow: 0 20px 60px rgba(0,0,0,.65); border-radius: 6px; overflow: hidden;
+      border: 1px solid #2a3140; background: #111;
+    }
+    .canvas-box img.base { display: block; width: 100%; height: 100%; object-fit: fill; }
+    .overlay-layer {
+      position: absolute; inset: 0; pointer-events: none;
+    }
+    .overlay-layer.interactive { pointer-events: auto; }
+    #dglOverlay { mix-blend-mode: screen; opacity: 0.45; filter: sepia(1) saturate(4) hue-rotate(-15deg); }
+    #condOverlay { opacity: 0.92; }
+
+    /* Before / After Slider */
+    .split-wrap { position: absolute; inset: 0; overflow: hidden; }
+    .split-after { position: absolute; inset: 0; }
+    .split-after img { width: 100%; height: 100%; object-fit: fill; display: block; }
+    .split-handle {
+      position: absolute; top: 0; bottom: 0; width: 2px; background: var(--gold);
+      box-shadow: 0 0 12px rgba(245,184,65,.9); cursor: ew-resize; z-index: 20;
+    }
+    .split-knob {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #16120a;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.6);
+    }
+    .split-label {
+      position: absolute; top: 10px; z-index: 19; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 5px; background: rgba(12,14,18,.78); border: 1px solid rgba(255,255,255,.16);
+      pointer-events: none;
+    }
+    .split-label.left { left: 10px; }
+    .split-label.right { right: 10px; color: var(--emerald); }
+
+    /* SVG Live Glyph Cells */
+    svg#glyphSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .cell-g { cursor: pointer; }
+    .cell-g rect { transition: fill .22s ease, stroke .22s ease, stroke-width .15s; }
+    .cell-g text {
+      font-family: "KaiTi", "STKaiti", "Songti SC", "Noto Serif TC", "Microsoft YaHei", serif;
+      font-weight: 700; text-anchor: middle; dominant-baseline: central;
+      paint-order: stroke; stroke: rgba(0,0,0,0.85); stroke-width: 3px;
+      transition: opacity .22s ease;
+    }
+    .cell-g.pop rect, .cell-g.pop text { animation: popIn .28s ease-out; }
+    .cell-g:hover rect { stroke: #ffffff !important; stroke-width: 3px !important; }
+    .cell-g.selected rect { stroke: #ffffff !important; stroke-width: 3.5px !important; filter: drop-shadow(0 0 6px #fff); }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.86); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Bottom Progress Strip */
+    .progress-strip {
+      display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+      border-top: 1px solid var(--line); background: #101319; flex-shrink: 0;
+    }
+    .pbar { flex: 1; height: 7px; border-radius: 999px; background: #1c212c; overflow: hidden; }
+    .pbar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--emerald)); transition: width .35s ease; }
+    .pmeta { font-size: 12px; color: var(--text); white-space: nowrap; }
+    .pmeta small { color: var(--muted); }
+
+    /* Empty placeholder */
+    .empty {
+      text-align: center; padding: 36px 28px; border: 1px dashed #333c4f; border-radius: 14px;
+      color: var(--muted); max-width: 780px; width: 100%;
+    }
+    .empty h2 { color: var(--text); font-size: 18px; margin: 0 0 8px; }
+    .empty p { margin: 0; font-size: 13px; line-height: 1.6; }
+    .sample-gallery {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      margin-top: 18px; text-align: left;
+    }
+    .sample-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      overflow: hidden; cursor: pointer; transition: border-color .15s, transform .12s;
+    }
+    .sample-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .sample-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .sample-card img { width: 100%; height: 120px; object-fit: cover; display: block; background: #0c0e12; }
+    .sample-card .sc-meta { padding: 8px 10px; }
+    .sample-card .sc-meta strong { display: block; font-size: 12px; color: var(--text); margin-bottom: 2px; }
+    .sample-card .sc-meta span { display: block; font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .quick-bar {
+      display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+      background: #0d1016; border-bottom: 1px solid var(--line); flex-shrink: 0; flex-wrap: wrap;
+    }
+    .quick-bar .qb-lbl { font-size: 11px; color: var(--muted); margin-right: 4px; }
+    .qthumb {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px;
+      border-radius: 7px; border: 1px solid var(--line); background: var(--panel);
+      cursor: pointer; font-size: 11px; color: var(--text); transition: border-color .15s;
+    }
+    .qthumb img { width: 34px; height: 22px; object-fit: cover; border-radius: 4px; display: block; }
+    .qthumb:hover { border-color: #4d5870; }
+    .qthumb.active { border-color: var(--gold); background: rgba(245,184,65,.12); color: #ffe7ad; }
+
+    /* Right Sidebar */
+    aside {
+      border-left: 1px solid var(--line); background: var(--panel);
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    }
+    .sec { padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .sec-title { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
+    .stat .k { font-size: 10px; color: var(--muted); }
+    .stat .v { font-size: 17px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat.gold .v { color: var(--gold); }
+    .stat.em .v { color: var(--emerald); }
+    .stat.cy .v { color: var(--cyan); }
+
+    .doc-banner {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      background: rgba(52,211,153,.09); border: 1px solid rgba(52,211,153,.35);
+      font-size: 12px; line-height: 1.45; display: none;
+    }
+    .doc-banner.show { display: block; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .lg { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+    .lg i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+    /* Inspector */
+    .inspector { font-size: 12px; line-height: 1.5; max-height: 210px; overflow: auto; }
+    .kv { display: grid; grid-template-columns: 78px 1fr; gap: 4px 8px; }
+    .kv .k { color: var(--muted); }
+    .obs-item { margin-top: 5px; padding: 4px 7px; border-radius: 5px; background: var(--panel-2); border: 1px solid var(--line); font-size: 11px; }
+
+    /* Log */
+    .log-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px; }
+    .log {
+      flex: 1; overflow: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px; line-height: 1.5; color: #c9d2e3;
+      background: #0d1016; border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+    }
+    .log div { padding: 1px 0; border-bottom: 1px dashed rgba(255,255,255,.04); }
+    .log .ts { color: #64748b; margin-right: 6px; }
+
+    .downloads { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    a.dl {
+      font-size: 11px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
+      color: var(--text); text-decoration: none; background: var(--panel-2);
+    }
+    a.dl:hover { border-color: var(--emerald); color: var(--emerald); }
+    a.dl.disabled { opacity: 0.35; pointer-events: none; }
+
+    .range-inline { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+    .range-inline input[type=range] { width: 70px; accent-color: var(--gold); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>碑刻智能修复演示台</h1>
+        <small>GPU3 UniHIR + 3090 Qwen4-35B-A3B · 实时叠字流式推理</small>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <select id="sampleSel" title="选择示例拓片">
+        <option value="FS159" selected>FS159 · 觀佛三昧海經卷九</option>
+        <option value="FS138">FS138 · 觀佛三昧海經卷六</option>
+      </select>
+      <label class="btn" title="上传本地拓片图片">
+        上传图片
+        <input id="fileInput" type="file" accept="image/*" hidden />
+      </label>
+      <select id="backendSel" title="选择 VLM 后端"></select>
+      <select id="stepsSel" title="Full AR 推理步数">
+        <option value="30">2048×30 步（快档）</option>
+        <option value="50" selected>2048×50 步（质量档）</option>
+      </select>
+      <select id="maskSel" title="掩膜保护模式">
+        <option value="M4_stele" selected>M4_stele（保纸边·推荐）</option>
+        <option value="M4">M4（严护完好区）</option>
+        <option value="M2">M2（仅修字框）</option>
+        <option value="M0">M0（原生直出）</option>
+      </select>
+      <select id="gateSel" title="提交修复门控">
+        <option value="dgl_assisted" selected>门控: 原版全修（推荐·对齐四联图）</option>
+        <option value="dgl_smart">门控: 智能均衡（少改完好字）</option>
+        <option value="col_or_local_erased">门控: 极严精确</option>
+        <option value="dgl_and_col">门控: DGL+列审</option>
+      </select>
+      <label class="chip-toggle on" id="oocToggle"><input type="checkbox" id="oocChk" checked hidden />边缘题记补全</label>
+      <button class="primary" id="runBtn">开始修复</button>
+    </div>
+
+    <div class="spacer"></div>
+    <div id="statusPills" class="ctrl-group">
+      <span class="pill" id="pillUni"><span class="dot"></span>GPU3 HIR</span>
+      <span class="pill" id="pillRet"><span class="dot"></span>文献库</span>
+      <span class="pill" id="pillVlm"><span class="dot"></span>VLM</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-wrap">
+      <div class="timeline">
+        <span class="step-chip" data-s="grid">网格</span>
+        <span class="step-chip" data-s="col_dgl">DGL ‖ 逐列</span>
+        <span class="step-chip" data-s="align">对齐+外推</span>
+        <span class="step-chip" data-s="local_verify">局部复核</span>
+        <span class="step-chip" data-s="ooc_edge">边缘推断</span>
+        <span class="step-chip" data-s="full_ar">GPU3 AR</span>
+        <span class="step-chip" data-s="done">完成</span>
+        <div class="spacer"></div>
+        <div class="layer-bar">
+          <span class="chip-toggle on" id="tgGlyph">实时叠字</span>
+          <span class="chip-toggle on" id="tgDgl">DGL热图</span>
+          <span class="chip-toggle" id="tgCond">Condition</span>
+          <span class="chip-toggle on" id="tgSplit">对比滑块</span>
+          <span class="range-inline">透明度 <input type="range" id="alphaRange" min="0" max="100" value="85" /></span>
+        </div>
+      </div>
+
+      <div class="quick-bar" id="quickBar">
+        <span class="qb-lbl">默认样张：</span>
+        <div class="qthumb active" data-sample="FS159" id="qt-FS159">
+          <img src="/api/samples/FS159/image" alt="FS159" /><span>FS159 · 卷九</span>
+        </div>
+        <div class="qthumb" data-sample="FS138" id="qt-FS138">
+          <img src="/api/samples/FS138/image" alt="FS138" /><span>FS138 · 卷六</span>
+        </div>
+        <div class="qthumb" data-sample="S5_00" id="qt-S5_00" style="display:none">
+          <img id="qt-S5_00-img" alt="S5_00" /><span>S5_00 · 合成3D</span>
+        </div>
+        <span class="spacer"></span>
+        <span style="font-size:11px; color:var(--muted)">点击样张预览 → 点右上「开始修复」即可实时叠字运行</span>
+      </div>
+
+      <div class="viewport" id="viewport">
+        <div class="empty" id="emptyState">
+          <h2>选择一张默认碑刻拓片，或上传本地图片</h2>
+          <p>
+            VLM（<strong>3090 Qwen4-35B-A3B</strong>）与 <strong>GPU3 DGL 草稿</strong>并行启动，每列识别完<strong>立即叠字在原图上</strong>。
+          </p>
+          <div class="sample-gallery" id="sampleGallery">
+            <div class="sample-card active" data-sample="FS159">
+              <img src="/api/samples/FS159/image" alt="FS159" />
+              <div class="sc-meta">
+                <strong>FS159 · 觀佛三昧海經卷九</strong>
+                <span>1836×1033 · 重石纹 + 器字页码</span>
+              </div>
+            </div>
+            <div class="sample-card" data-sample="FS138">
+              <img src="/api/samples/FS138/image" alt="FS138" />
+              <div class="sc-meta">
+                <strong>FS138 · 觀佛三昧海經卷六</strong>
+                <span>1836×1040 · 左右重损 + 天慶元年落款</span>
+              </div>
+            </div>
+            <div class="sample-card" data-sample="S5_00" id="sc-S5_00" style="display:none">
+              <img id="sc-S5_00-img" alt="S5_00" />
+              <div class="sc-meta">
+                <strong>S5_00 · 合成三维碑刻</strong>
+                <span>576×768 · 跨域正射渲染样张</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-box" id="canvasBox" style="display:none">
+          <img id="baseImg" class="base" alt="input rubbing" />
+          <img id="dglOverlay" class="overlay-layer" style="display:none; width:100%; height:100%; object-fit:fill;" alt="dgl mask" />
+          <img id="condOverlay" class="overlay-layer" style="display:none; width:100%; height:100%; object-fit:fill;" alt="condition" />
+          <div id="splitWrap" class="split-wrap" style="display:none">
+            <div class="split-after" id="splitAfter">
+              <img id="finalImg" alt="restored" />
+            </div>
+            <div class="split-handle" id="splitHandle" style="left:50%"><div class="split-knob">⇄</div></div>
+            <span class="split-label left">原图</span>
+            <span class="split-label right" id="splitRightLbl">M4_stele</span>
+          </div>
+          <svg id="glyphSvg" class="overlay-layer interactive" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <div class="progress-strip">
+        <div class="pmeta"><strong id="stageLabel">就绪</strong> <small id="stageTimer"></small></div>
+        <div class="pbar"><div id="pbarFill"></div></div>
+        <div class="pmeta"><small id="arHint"></small></div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="sec">
+        <div class="sec-title"><span>实时统计</span><span id="elapsedTotal" style="font-variant-numeric:tabular-nums">0.0s</span></div>
+        <div class="stats-grid">
+          <div class="stat"><div class="k">已读字格</div><div class="v" id="stRead">0</div></div>
+          <div class="stat gold"><div class="k">DGL 损伤</div><div class="v" id="stDgl">0</div></div>
+          <div class="stat em"><div class="k">文献对齐</div><div class="v" id="stAlign">0</div></div>
+          <div class="stat gold"><div class="k">提交修复</div><div class="v" id="stSub">0</div></div>
+          <div class="stat cy"><div class="k">边缘推断</div><div class="v" id="stOoc">0</div></div>
+          <div class="stat"><div class="k">简体泄漏</div><div class="v" id="stSimp">0</div></div>
+        </div>
+        <div class="doc-banner" id="docBanner"></div>
+        <div class="legend">
+          <span class="lg"><i style="background:#60a5fa"></i>完好初读</span>
+          <span class="lg"><i style="background:#f5b841"></i>DGL/待修</span>
+          <span class="lg"><i style="background:#34d399"></i>文献对齐</span>
+          <span class="lg"><i style="background:#c084fc"></i>边界外推</span>
+          <span class="lg"><i style="background:#22d3ee"></i>库外题记</span>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title"><span>字格证据检查器</span><span id="selId" style="color:var(--gold)">点击图中字格</span></div>
+        <div class="inspector" id="inspector">
+          <div style="color:var(--muted)">在左侧拓片上点击任意字格，查看 VLM 原始识读、DGL 状态、文献对齐与提交依据。</div>
+        </div>
+      </div>
+
+      <div class="log-wrap">
+        <div class="sec-title"><span>实时事件流</span><span id="jobBadge"></span></div>
+        <div class="log" id="logBox"></div>
+        <div class="downloads">
+          <a class="dl disabled" id="dlFinal" download>下载修复图</a>
+          <a class="dl disabled" id="dlCond" download>Condition</a>
+          <a class="dl disabled" id="dlLedger" download>ledger.json</a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const state = {
+      status: null,
+      uploadedDataUrl: null,
+      jobId: null,
+      es: null,
+      imgW: 1836,
+      imgH: 1040,
+      cells: new Map(),
+      selectedId: null,
+      urls: {},
+      activeMask: 'M4_stele',
+      showGlyph: true,
+      showDgl: true,
+      showCond: false,
+      showSplit: true,
+      splitPct: 50,
+      startedAt: 0,
+      tickTimer: null,
+      hasFinal: false,
+    };
+
+    const STAGE_ORDER = ['grid', 'col_dgl', 'align', 'local_verify', 'ooc_edge', 'full_ar', 'done'];
+
+    function setStage(stage, label) {
+      $('stageLabel').textContent = label || stage;
+      const idx = STAGE_ORDER.indexOf(stage);
+      document.querySelectorAll('.step-chip').forEach(el => {
+        const s = el.dataset.s;
+        const si = STAGE_ORDER.indexOf(s);
+        el.classList.remove('active', 'done');
+        if (si >= 0 && idx >= 0) {
+          if (si < idx || stage === 'done') el.classList.add('done');
+          else if (si === idx) el.classList.add('active');
+        }
+      });
+    }
+
+    function log(msg, ts) {
+      const box = $('logBox');
+      const div = document.createElement('div');
+      const t = ts != null ? `${Number(ts).toFixed(1)}s` : `${((Date.now() - state.startedAt)/1000).toFixed(1)}s`;
+      div.innerHTML = `<span class="ts">[${t}]</span>${escapeHtml(msg)}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function refreshStatus() {
+      try {
+        const r = await fetch('/api/status');
+        const st = await r.json();
+        state.status = st;
+        $('pillUni').className = 'pill ' + (st.unihir_ready ? 'ok' : (st.no_gpu ? '' : ''));
+        $('pillUni').innerHTML = `<span class="dot"></span>GPU3 HIR ${st.unihir_ready ? '就绪' : (st.no_gpu ? '模拟' : '加载中')}`;
+        $('pillRet').className = 'pill ' + (st.retriever_ready ? 'ok' : '');
+        $('pillRet').innerHTML = `<span class="dot"></span>文献库 ${st.retriever_ready ? (st.retriever_docs/10000).toFixed(1)+'万' : '加载中'}`;
+
+        const sel = $('backendSel');
+        const prev = sel.value;
+        sel.innerHTML = '';
+        let anyOnline = false;
+        for (const [k, b] of Object.entries(st.backends || {})) {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = `${b.online ? '🟢' : '⚪'} ${b.label}`;
+          sel.appendChild(opt);
+          if (b.online) anyOnline = true;
+        }
+        if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+        else {
+          const q4 = st.backends?.qwen4_35b_3090;
+          sel.value = (q4 && q4.online) ? 'qwen4_35b_3090' : 'qwen38_27b_4094';
+        }
+        const curB = st.backends?.[sel.value];
+        $('pillVlm').className = 'pill ' + (curB?.online ? 'ok' : 'err');
+        $('pillVlm').innerHTML = `<span class="dot"></span>VLM ${curB?.online ? '在线' : '离线'}`;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function cellColor(c) {
+      if (c.ooc_char) return { stroke: '#22d3ee', fill: 'rgba(34,211,238,0.18)', text: '#a5f3fc' };
+      if (c.align_source === 'boundary_extrapolation') return { stroke: '#c084fc', fill: 'rgba(192,132,252,0.22)', text: '#f3e8ff' };
+      if (c.disposition === 'submit') return { stroke: '#fbbf24', fill: 'rgba(245,184,65,0.22)', text: '#fef3c7' };
+      if (c.dgl_damaged) return { stroke: '#f5b841', fill: 'rgba(245,184,65,0.14)', text: '#fde68a' };
+      if (c.align_char) return { stroke: '#34d399', fill: 'rgba(52,211,153,0.12)', text: '#d1fae5' };
+      if (c.visual_char) return { stroke: '#60a5fa', fill: 'rgba(96,165,250,0.10)', text: '#dbeafe' };
+      if (c.visual_status === 'erased' || c.visual_status === 'partial') return { stroke: '#f87171', fill: 'rgba(248,113,113,0.10)', text: '#fecaca' };
+      return { stroke: 'rgba(255,255,255,0.16)', fill: 'rgba(0,0,0,0)', text: '#fff' };
+    }
+
+    function upsertCellSvg(c, pop = false) {
+      const svg = $('glyphSvg');
+      let g = svg.querySelector(`[data-cid="${c.cell_id}"]`);
+      const [x0, y0, x1, y1] = c.bbox_px;
+      const w = x1 - x0, h = y1 - y0;
+      const col = cellColor(c);
+      const displayCh = c.ooc_char || c.recovered_char || c.align_char || c.visual_char || '';
+      const alpha = Number($('alphaRange').value) / 100;
+
+      if (!g) {
+        g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('data-cid', c.cell_id);
+        g.classList.add('cell-g');
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', x0 + 1);
+        rect.setAttribute('y', y0 + 1);
+        rect.setAttribute('width', Math.max(2, w - 2));
+        rect.setAttribute('height', Math.max(2, h - 2));
+        rect.setAttribute('rx', 4);
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', (x0 + x1) / 2);
+        text.setAttribute('y', (y0 + y1) / 2);
+        text.setAttribute('font-size', Math.round(Math.min(w, h) * 0.62));
+        g.appendChild(rect);
+        g.appendChild(text);
+        g.addEventListener('click', () => selectCell(c.cell_id));
+        svg.appendChild(g);
+      }
+      const rect = g.querySelector('rect');
+      const text = g.querySelector('text');
+      rect.setAttribute('stroke', col.stroke);
+      rect.setAttribute('stroke-width', c.disposition === 'submit' || c.ooc_char ? 2.2 : 1.1);
+      rect.setAttribute('fill', col.fill);
+      rect.setAttribute('opacity', Math.max(0.15, alpha));
+      text.setAttribute('fill', col.text);
+      text.setAttribute('opacity', alpha);
+      text.textContent = displayCh;
+      if (pop) {
+        g.classList.remove('pop');
+        void g.getBBox();
+        g.classList.add('pop');
+      }
+      if (state.selectedId === c.cell_id) g.classList.add('selected');
+      else g.classList.remove('selected');
+    }
+
+    function updateStats() {
+      let read = 0, dgl = 0, align = 0, sub = 0, ooc = 0;
+      for (const c of state.cells.values()) {
+        if (c.visual_char) read++;
+        if (c.dgl_damaged) dgl++;
+        if (c.align_char) align++;
+        if (c.disposition === 'submit') sub++;
+        if (c.ooc_char) ooc++;
+      }
+      $('stRead').textContent = read;
+      $('stDgl').textContent = dgl;
+      $('stAlign').textContent = align;
+      $('stSub').textContent = sub;
+      $('stOoc').textContent = ooc;
+    }
+
+    function selectCell(cid) {
+      state.selectedId = cid;
+      document.querySelectorAll('.cell-g').forEach(el => el.classList.toggle('selected', el.dataset.cid === cid));
+      const c = state.cells.get(cid);
+      if (!c) return;
+      $('selId').textContent = cid;
+      const obsHtml = (c.observations || []).map(o =>
+        `<div class="obs-item"><strong>${escapeHtml(o.source || '')}</strong>: ${escapeHtml(o.observed_character ?? 'null')} · ${escapeHtml(o.status || '')} (${Number(o.conf||0).toFixed(2)})</div>`
+      ).join('') || '<div style="color:var(--muted)">暂无观测</div>';
+      $('inspector').innerHTML = `
+        <div class="kv">
+          <div class="k">视觉识读</div><div><strong>${escapeHtml(c.visual_char ?? '—')}</strong> (${escapeHtml(c.visual_status || '')})</div>
+          <div class="k">DGL 损伤</div><div>${c.dgl_damaged ? '<span style="color:var(--gold)">是</span>' : '否'}</div>
+          <div class="k">文献对齐</div><div><strong>${escapeHtml(c.align_char ?? '—')}</strong> ${c.align_source === 'boundary_extrapolation' ? '<span style="color:var(--violet)">[边界外推]</span>' : ''}</div>
+          <div class="k">库外推断</div><div>${c.ooc_char ? `<strong style="color:var(--cyan)">${escapeHtml(c.ooc_char)}</strong> (${escapeHtml(c.ooc_tier || '')})` : '—'} ${c.ooc_top_k?.length ? `TopK: ${escapeHtml(c.ooc_top_k.join('/'))}` : ''}</div>
+          <div class="k">最终决策</div><div><strong>${escapeHtml(c.disposition || 'pending')}</strong> → ${escapeHtml(c.recovered_char ?? '—')}</div>
+          <div class="k">依据标签</div><div><code>${escapeHtml(c.evidence_type || '—')}</code></div>
+        </div>
+        <div style="margin-top:8px; color:var(--muted); font-size:11px;">观测历史</div>
+        ${obsHtml}
+      `;
+    }
+
+    function fitCanvas() {
+      const vp = $('viewport');
+      const box = $('canvasBox');
+      const img = $('baseImg');
+      if (!vp || !box || box.style.display === 'none') return;
+      const natW = img.naturalWidth || state.imgW || 1836;
+      const natH = img.naturalHeight || state.imgH || 1033;
+      if (natW <= 0 || natH <= 0) return;
+      const pad = 28; // matches viewport padding (14px * 2)
+      const availW = Math.max(120, vp.clientWidth - pad - 2);
+      const availH = Math.max(120, vp.clientHeight - pad - 2);
+      const scale = Math.min(availW / natW, availH / natH);
+      box.style.width = `${Math.floor(natW * scale)}px`;
+      box.style.height = `${Math.floor(natH * scale)}px`;
+    }
+    $('baseImg').addEventListener('load', fitCanvas);
+    window.addEventListener('resize', fitCanvas);
+
+    function syncLayers() {
+      fitCanvas();
+      $('glyphSvg').style.display = state.showGlyph ? 'block' : 'none';
+      $('dglOverlay').style.display = (state.showDgl && $('dglOverlay').src) ? 'block' : 'none';
+      $('condOverlay').style.display = (state.showCond && $('condOverlay').src) ? 'block' : 'none';
+      $('splitWrap').style.display = (state.hasFinal && state.showSplit) ? 'block' : 'none';
+      $('tgGlyph').classList.toggle('on', state.showGlyph);
+      $('tgDgl').classList.toggle('on', state.showDgl);
+      $('tgCond').classList.toggle('on', state.showCond);
+      $('tgSplit').classList.toggle('on', state.showSplit);
+      applySplit();
+    }
+
+    function applySplit() {
+      const p = state.splitPct;
+      $('splitHandle').style.left = `${p}%`;
+      $('splitAfter').style.clipPath = `inset(0 0 0 ${p}%)`;
+    }
+
+    function initSplitDrag() {
+      let dragging = false;
+      const box = $('canvasBox');
+      const move = (clientX) => {
+        const rect = box.getBoundingClientRect();
+        state.splitPct = Math.max(0, Math.min(100, ((clientX - rect.left) / Math.max(1, rect.width)) * 100));
+        applySplit();
+      };
+      $('splitHandle').addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+      window.addEventListener('mousemove', e => { if (dragging) move(e.clientX); });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      $('splitHandle').addEventListener('touchstart', () => { dragging = true; }, { passive: true });
+      window.addEventListener('touchmove', e => { if (dragging && e.touches[0]) move(e.touches[0].clientX); }, { passive: true });
+      window.addEventListener('touchend', () => { dragging = false; });
+    }
+
+    async function startJob() {
+      if (state.es) { state.es.close(); state.es = null; }
+      $('runBtn').disabled = true;
+      $('logBox').innerHTML = '';
+      $('glyphSvg').innerHTML = '';
+      $('dglOverlay').removeAttribute('src');
+      $('condOverlay').removeAttribute('src');
+      $('docBanner').classList.remove('show');
+      $('arHint').textContent = '';
+      $('pbarFill').style.width = '3%';
+      ['dlFinal', 'dlCond', 'dlLedger'].forEach(id => { $(id).classList.add('disabled'); $(id).removeAttribute('href'); });
+      state.cells.clear();
+      state.selectedId = null;
+      state.hasFinal = false;
+      state.urls = {};
+      state.activeMask = $('maskSel').value;
+      updateStats();
+
+      const payload = {
+        vlm_backend: $('backendSel').value,
+        steps: Number($('stepsSel').value),
+        dgl_steps: 30,
+        mask_mode: state.activeMask,
+        gate_mode: $('gateSel')?.value || 'dgl_assisted',
+        enable_ooc: $('oocChk').checked,
+        local_budget: 24,
+      };
+      if (state.uploadedDataUrl) payload.image_data_url = state.uploadedDataUrl;
+      else payload.sample_id = $('sampleSel').value;
+
+      state.startedAt = Date.now();
+      clearInterval(state.tickTimer);
+      state.tickTimer = setInterval(() => {
+        $('elapsedTotal').textContent = `${((Date.now() - state.startedAt)/1000).toFixed(1)}s`;
+      }, 200);
+
+      setStage('grid', '启动任务...');
+      const resp = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        log(`启动失败: ${data.error || resp.status}`);
+        $('runBtn').disabled = false;
+        return;
+      }
+      state.jobId = data.job_id;
+      $('jobBadge').textContent = `#${data.job_id}`;
+      $('emptyState').style.display = 'none';
+      $('canvasBox').style.display = 'block';
+      $('baseImg').src = data.input_url;
+      syncLayers();
+
+      const es = new EventSource(data.events_url);
+      state.es = es;
+      es.onmessage = (evt) => {
+        const ev = JSON.parse(evt.data);
+        handleEvent(ev);
+      };
+      es.onerror = () => {
+        if (state.es) { state.es.close(); state.es = null; }
+        $('runBtn').disabled = false;
+      };
+    }
+
+    function handleEvent(ev) {
+      switch (ev.type) {
+        case 'stage':
+          setStage(ev.stage, ev.label);
+          break;
+        case 'log':
+          log(ev.msg, ev.ts);
+          break;
+        case 'grid':
+          state.imgW = ev.image_size[0];
+          state.imgH = ev.image_size[1];
+          $('glyphSvg').setAttribute('viewBox', `0 0 ${state.imgW} ${state.imgH}`);
+          fitCanvas();
+          ev.cells.forEach(c => { state.cells.set(c.cell_id, c); upsertCellSvg(c, false); });
+          $('pbarFill').style.width = '8%';
+          updateStats();
+          break;
+        case 'dgl_ready':
+          $('dglOverlay').src = ev.mask_url;
+          ev.damaged_ids.forEach(cid => {
+            const c = state.cells.get(cid);
+            if (c) { c.dgl_damaged = true; upsertCellSvg(c, true); }
+          });
+          syncLayers();
+          updateStats();
+          break;
+        case 'cell_batch':
+          ev.cells.forEach(c => { state.cells.set(c.cell_id, c); upsertCellSvg(c, true); });
+          if (ev.phase === 'column_read') {
+            $('pbarFill').style.width = `${8 + Math.round(ev.progress * 38)}%`;
+            $('arHint').textContent = `列进度 ${ev.done_cols}/${ev.total_cols}`;
+          } else if (ev.phase === 'local_verify') {
+            $('pbarFill').style.width = `${52 + Math.round(ev.progress * 12)}%`;
+          }
+          updateStats();
+          break;
+        case 'align_done':
+          ev.cells.forEach(c => { state.cells.set(c.cell_id, c); upsertCellSvg(c, true); });
+          $('docBanner').classList.add('show');
+          $('docBanner').innerHTML = `<strong>匹配文献：</strong>《${escapeHtml(ev.doc_title || ev.doc_id || '')}》 ${escapeHtml(ev.juan_full || '')}<br/><span style="color:var(--muted)">对齐分 ${ev.score} · ${ev.aligned_count} 格${ev.extrapolated_ids?.length ? ` · 边界外推: ${escapeHtml(ev.extrapolated_ids.join(', '))}` : ''}</span>`;
+          $('pbarFill').style.width = '50%';
+          updateStats();
+          break;
+        case 'ooc_done':
+          ev.cells.forEach(c => {
+            const prev = state.cells.get(c.cell_id) || {};
+            const merged = { ...prev, ...c };
+            state.cells.set(c.cell_id, merged);
+            upsertCellSvg(merged, true);
+          });
+          $('pbarFill').style.width = '68%';
+          updateStats();
+          break;
+        case 'ledger_ready':
+          ev.cells.forEach(c => { state.cells.set(c.cell_id, c); upsertCellSvg(c, false); });
+          $('stSimp').textContent = ev.simplified_only ?? 0;
+          $('dlLedger').href = ev.ledger_url;
+          $('dlLedger').classList.remove('disabled');
+          $('pbarFill').style.width = '72%';
+          updateStats();
+          break;
+        case 'condition_ready':
+          $('condOverlay').src = ev.condition_url;
+          $('dlCond').href = ev.condition_url;
+          $('dlCond').classList.remove('disabled');
+          break;
+        case 'ar_progress':
+          $('pbarFill').style.width = `${72 + Math.round(ev.progress * 26)}%`;
+          $('arHint').textContent = `Full AR ${ev.elapsed_s}s / ~${ev.est_s}s`;
+          break;
+        case 'final_ready': {
+          state.urls = ev.urls;
+          state.hasFinal = true;
+          const m = ev.active_mode || $('maskSel').value;
+          state.activeMask = m;
+          $('finalImg').src = ev.urls[m] || ev.urls.final;
+          $('splitRightLbl').textContent = m;
+          $('dlFinal').href = ev.urls[m] || ev.urls.final;
+          $('dlFinal').classList.remove('disabled');
+          state.showGlyph = false; // show crisp final compare slider!
+          state.showDgl = false;
+          state.showCond = false;
+          state.showSplit = true;
+          state.splitPct = 42;
+          syncLayers();
+          $('arHint').textContent = `AR 完成 (${ev.wall_s}s)`;
+          break;
+        }
+        case 'done':
+          setStage('done', `完成 · 总耗时 ${ev.timings.total_s}s`);
+          $('pbarFill').style.width = '100%';
+          $('runBtn').disabled = false;
+          clearInterval(state.tickTimer);
+          $('elapsedTotal').textContent = `${ev.timings.total_s}s`;
+          if (state.es) { state.es.close(); state.es = null; }
+          break;
+        case 'error':
+          setStage('done', `出错: ${ev.error}`);
+          log(`ERROR: ${ev.error}`, ev.ts);
+          $('runBtn').disabled = false;
+          clearInterval(state.tickTimer);
+          if (state.es) { state.es.close(); state.es = null; }
+          break;
+      }
+    }
+
+    // Bind UI
+    $('runBtn').addEventListener('click', startJob);
+    $('backendSel').addEventListener('change', refreshStatus);
+    $('oocChk').addEventListener('change', e => $('oocToggle').classList.toggle('on', e.target.checked));
+    $('maskSel').addEventListener('change', () => {
+      if (state.hasFinal && state.urls[$('maskSel').value]) {
+        state.activeMask = $('maskSel').value;
+        $('finalImg').src = state.urls[state.activeMask];
+        $('splitRightLbl').textContent = state.activeMask;
+        $('dlFinal').href = state.urls[state.activeMask];
+      }
+    });
+    $('tgGlyph').addEventListener('click', () => { state.showGlyph = !state.showGlyph; syncLayers(); });
+    $('tgDgl').addEventListener('click', () => { state.showDgl = !state.showDgl; syncLayers(); });
+    $('tgCond').addEventListener('click', () => { state.showCond = !state.showCond; syncLayers(); });
+    $('tgSplit').addEventListener('click', () => { state.showSplit = !state.showSplit; syncLayers(); });
+    $('alphaRange').addEventListener('input', () => {
+      for (const c of state.cells.values()) upsertCellSvg(c, false);
+    });
+    $('fileInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        state.uploadedDataUrl = r.result;
+        $('emptyState').style.display = 'none';
+        $('canvasBox').style.display = 'block';
+        $('baseImg').src = r.result;
+        fitCanvas();
+        log(`已加载本地图片: ${f.name}`);
+      };
+      r.readAsDataURL(f);
+    });
+    $('sampleSel').addEventListener('change', () => { selectSample($('sampleSel').value, null); });
+
+    function selectSample(sid, dataUrlOverride = null) {
+      state.uploadedDataUrl = dataUrlOverride;
+      if ($('sampleSel')) {
+        const hasOpt = [...$('sampleSel').options].some(o => o.value === sid);
+        if (hasOpt) $('sampleSel').value = sid;
+      }
+      document.querySelectorAll('[data-sample]').forEach(el => {
+        el.classList.toggle('active', el.dataset.sample === sid);
+      });
+      const src = dataUrlOverride || `/api/samples/${sid}/image`;
+      // Reset previous overlays for crisp preview
+      if (state.es) { state.es.close(); state.es = null; }
+      $('glyphSvg').innerHTML = '';
+      $('dglOverlay').removeAttribute('src');
+      $('condOverlay').removeAttribute('src');
+      $('splitWrap').style.display = 'none';
+      state.hasFinal = false;
+      state.cells.clear();
+      updateStats();
+      $('emptyState').style.display = 'none';
+      $('canvasBox').style.display = 'block';
+      $('baseImg').src = src;
+      fitCanvas();
+      setStage('grid', `已加载样张 ${sid}，点击「开始修复」运行`);
+    }
+
+    initSplitDrag();
+    refreshStatus();
+    setInterval(refreshStatus, 8000);
+
+    // Wire sample cards & quick thumbnails
+    document.querySelectorAll('[data-sample]').forEach(el => {
+      el.addEventListener('click', () => {
+        const sid = el.dataset.sample;
+        if (sid === 'S5_00' && window.__S5_DATA_URL) selectSample(sid, window.__S5_DATA_URL);
+        else selectSample(sid, null);
+      });
+    });
+
+    // Auto-preview FS159 (卷九) on initial open so the canvas is never blank!
+    selectSample('FS159', null);
+    // Load S5_00 thumbnail if available on server (/api/samples/S5_00/image or bundled script)
+    fetch('/api/samples/S5_00/image', { method: 'HEAD' }).then(r => {
+      if (r.ok) {
+        $('qt-S5_00-img').src = '/api/samples/S5_00/image';
+        $('sc-S5_00-img').src = '/api/samples/S5_00/image';
+        $('qt-S5_00').style.display = 'inline-flex';
+        $('sc-S5_00').style.display = 'block';
+        const opt = document.createElement('option');
+        opt.value = 'S5_00'; opt.textContent = 'S5_00 · 合成三维碑刻';
+        $('sampleSel').appendChild(opt);
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>

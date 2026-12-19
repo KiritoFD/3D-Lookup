@@ -1,0 +1,1580 @@
+"""Live streaming demo server for Stele Restoration (UniHIR GPU3 + switchable 3090 Qwen4-35B-A3B / 4094 Qwen3.8-27B).
+
+Features:
+  - Zero external web dependencies (Python stdlib ThreadingHTTPServer + SSE).
+  - Keeps JointRetriever (158k docs) and UniHIR (GPU3 only, --residency expert) warm in memory.
+  - Runs GPU3 DGL Draft IN PARALLEL with VLM column reads (3090 Qwen4-35B-A3B or 4094 Qwen3.8-27B).
+  - Streams every recognized column/cell immediately via SSE so the frontend overlays characters
+    directly onto the original rubbing in real time while downstream stages continue.
+  - Supports boundary extrapolation + role-gated OOC title/colophon reasoning (zero poisoning).
+  - Outputs M0 / M2 / M4 / M4_stele (preserves real white paper border while restoring stele face).
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import copy
+import io
+import json
+import mimetypes
+import os
+import queue
+import re
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.request
+import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+import numpy as np
+from PIL import Image, ImageFilter, ImageOps
+
+DEMO_DIR = Path(__file__).resolve().parent
+REPO_ROOT = DEMO_DIR.parents[1] if (DEMO_DIR.parents[1] / "benchmarks").exists() else DEMO_DIR.parents[1].parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+if str(REPO_ROOT / "UniHIR") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "UniHIR"))
+
+from benchmarks.stele_joint_eval.agent_grid_tools import audit_grid_columns  # noqa: E402
+from benchmarks.stele_joint_eval.agent_v5_core import (  # noqa: E402
+    _sim,
+    attach_dgl_draft,
+    finalize_ledger,
+    locate_grid,
+    matched_body_span,
+    retrieve_and_align,
+    select_disputed,
+    update_visual_consensus,
+)
+from benchmarks.stele_joint_eval.chinese_variants import (  # noqa: E402
+    is_simplified_only,
+    prefer_traditional_glyph,
+)
+from benchmarks.stele_joint_eval.edge_ooc_reasoner import infer_doc_juan_context  # noqa: E402
+from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics  # noqa: E402
+from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever  # noqa: E402
+from benchmarks.stele_joint_eval.run_real_vlm_agent5 import (  # noqa: E402
+    _add_observation,
+    _read_cell,
+    _read_column_half,
+    _verify_cell_with_candidates,
+    chat_json,
+)
+
+
+# ---------------------------------------------------------------------------
+# Global Runtime State (loaded once, reused across jobs)
+# ---------------------------------------------------------------------------
+
+class Runtime:
+    def __init__(self, args: argparse.Namespace) -> None:
+        self.args = args
+        self.jobs_root = Path(args.jobs_dir)
+        self.jobs_root.mkdir(parents=True, exist_ok=True)
+        self.chunks_path = Path(args.chunks)
+        self.doc_cache: dict[str, dict[str, Any]] = {}
+
+        # VLM backend registry
+        qwen4_key = ""
+        if args.qwen4_key_file and Path(args.qwen4_key_file).exists():
+            qwen4_key = Path(args.qwen4_key_file).read_text(encoding="utf-8").strip()
+        self.backends = {
+            "qwen4_35b_3090": {
+                "label": "3090 · Qwen4-35B-A3B (DFlash2, 4并发)",
+                "endpoint": args.qwen4_endpoint,
+                "model": "qwen4-35b-a3b",
+                "api_key": qwen4_key,
+                "mode": "plain_column",  # ~1.9s/col, 17/17 clean body!
+                "workers": 4,            # FreeToken MAX_RUNNING_REQUESTS=4 + CUDA graph bs=4
+            },
+            "qwen38_27b_4094": {
+                "label": "4094 · Qwen3.8-27B (GPU2, 稳)",
+                "endpoint": args.qwen27_endpoint,
+                "model": args.qwen27_model,
+                "api_key": "",
+                "mode": "half_column",
+                "workers": 4,
+            },
+        }
+
+        self.samples = {
+            "FS159": {
+                "id": "FS159",
+                "name": "FS159 · 觀佛三昧海經卷九叶二",
+                "path": "/root/Test/UniHIR/examples/FS_12_159_2.jpg",
+                "desc": "1836×1033，石纹较重，含 C01 标题（器）与同施主 C29 落款",
+            },
+            "FS138": {
+                "id": "FS138",
+                "name": "FS138 · 觀佛三昧海經卷六叶二",
+                "path": "/root/Test/UniHIR/examples/FS_12_138_2.jpg",
+                "desc": "1836×1040，左右重损漫漶，含 C01 标题与 C29 天慶元年落款",
+            },
+            "S5_00": {
+                "id": "S5_00",
+                "name": "S5_00 · 合成三维碑刻样张",
+                "path": "/root/eval_work/data/stele_joint_eval/steles_test_60/public/S5_00/ortho_2d.png",
+                "desc": "576×768，三维渲染正射拓片（跨域验证）",
+            },
+        }
+
+        self.jobs: dict[str, dict[str, Any]] = {}
+        self.jobs_lock = threading.Lock()
+        self.gpu_lock = threading.Lock()
+        self.retriever_lock = threading.Lock()
+        self.retriever: JointRetriever | None = None
+        self.inf = None
+        self.invert_image = None
+        self.ready_retriever = False
+        self.ready_unihir = False
+        self.load_error: str | None = None
+        self.load_timings: dict[str, float] = {}
+
+    def start_background_load(self) -> None:
+        threading.Thread(target=self._load_retriever, daemon=True).start()
+        if not self.args.no_gpu:
+            threading.Thread(target=self._load_unihir, daemon=True).start()
+
+    def _load_retriever(self) -> None:
+        try:
+            t0 = time.perf_counter()
+            print(f"[demo] loading JointRetriever from {self.chunks_path}...", flush=True)
+            ret = JointRetriever(self.chunks_path)
+            with self.retriever_lock:
+                self.retriever = ret
+                self.ready_retriever = True
+            self.load_timings["retriever_s"] = round(time.perf_counter() - t0, 1)
+            print(f"[demo] JointRetriever ready: {ret.num_docs} docs in {self.load_timings['retriever_s']}s", flush=True)
+        except Exception as exc:
+            self.load_error = f"retriever: {exc}"
+            print(f"[demo] retriever load FAILED: {exc}", flush=True)
+
+    def _load_unihir(self) -> None:
+        try:
+            t0 = time.perf_counter()
+            os.environ["UNIHIR_SDPA_BACKENDS"] = "flash,cudnn,math"
+            os.environ["UNIHIR_SDPA_QUERY_CHUNK"] = "0"
+            os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+            print(f"[demo] loading UniHIR on GPU (residency={self.args.residency})...", flush=True)
+            from utils import UniHIRInferencer, invert_image, load_model
+            model, tok, vae, vt, vtg, vitt, ntid = load_model(self.args.model_path, residency=self.args.residency)
+            inf = UniHIRInferencer(model, vae, tok, vt, vtg, vitt, ntid)
+            with self.gpu_lock:
+                self.inf = inf
+                self.invert_image = invert_image
+                self.ready_unihir = True
+            self.load_timings["unihir_s"] = round(time.perf_counter() - t0, 1)
+            print(f"[demo] UniHIR ready on GPU3 in {self.load_timings['unihir_s']}s", flush=True)
+        except Exception as exc:
+            self.load_error = f"unihir: {exc}"
+            traceback.print_exc()
+
+    def probe_backend(self, key: str) -> bool:
+        b = self.backends.get(key)
+        if not b:
+            return False
+        url = b["endpoint"].rstrip("/") + "/models"
+        headers = {}
+        if b["api_key"]:
+            headers["Authorization"] = "Bearer " + b["api_key"]
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=2.5) as r:
+                return r.status == 200
+        except Exception:
+            return False
+
+
+# ---------------------------------------------------------------------------
+# SSE Event Job Helper
+# ---------------------------------------------------------------------------
+
+def _emit(job: dict[str, Any], event_type: str, data: dict[str, Any]) -> None:
+    payload = {"type": event_type, "ts": round(time.time() - job["started_at"], 2), **data}
+    with job["cond"]:
+        job["events"].append(payload)
+        job["cond"].notify_all()
+
+
+def _cell_payload(cell: dict[str, Any], idx: int = -1, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    al = cell.get("alignment") or {}
+    dd = cell.get("dgl_draft") or {}
+    out = {
+        "cell_id": cell["cell_id"],
+        "column": int(cell["column"]),
+        "row": int(cell["row"]),
+        "bbox_px": cell["bbox_px"],
+        "visual_char": cell.get("visual_char"),
+        "visual_status": cell.get("visual_status", "unknown"),
+        "visual_conf": round(float(cell.get("visual_conf", 0) or 0), 3),
+        "dgl_damaged": bool(dd.get("damaged")),
+        "align_char": al.get("source_character") or al.get("character"),
+        "align_source": al.get("source"),
+        "align_doc": al.get("document_id"),
+        "recovered_char": cell.get("recovered_character"),
+        "disposition": cell.get("disposition"),
+        "evidence_type": cell.get("evidence_type"),
+        "ooc_tier": cell.get("ooc_tier"),
+        "ooc_top_k": cell.get("ooc_top_k"),
+        "observations": cell.get("observations") or [],
+    }
+    if extra:
+        out.update(extra)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Plain Full-Column Read (ideal for 3090 Qwen4-35B-A3B: ~1.9s/col, crisp!)
+# ---------------------------------------------------------------------------
+
+def _gutter_tick_strip(img: Image.Image, col_cells: list[dict[str, Any]], pad_x: int = 14) -> Image.Image:
+    """Render column strip (raw left, autocontrast right) with row ticks STRICTLY in the left gutter (zero lines crossing glyphs)."""
+    from PIL import ImageDraw
+    col_cells = sorted(col_cells, key=lambda c: int(c["row"]))
+    w, h = img.size
+    x0 = max(0, min(c["bbox_px"][0] for c in col_cells) - pad_x)
+    x1 = min(w, max(c["bbox_px"][2] for c in col_cells) + pad_x)
+    y0 = max(0, min(c["bbox_px"][1] for c in col_cells) - 8)
+    y1 = min(h, max(c["bbox_px"][3] for c in col_cells) + 8)
+    raw = img.crop((x0, y0, x1, y1)).convert("RGB")
+    enh = ImageOps.autocontrast(raw.convert("L"), cutoff=1).convert("RGB")
+    gutter = 42
+    sw, sh = raw.size
+    canvas = Image.new("RGB", (gutter + sw * 2 + 12, sh), (22, 24, 30))
+    canvas.paste(raw, (gutter, 0))
+    canvas.paste(enh, (gutter + sw + 12, 0))
+    d = ImageDraw.Draw(canvas)
+    for c in col_cells:
+        r = int(c["row"])
+        by0 = c["bbox_px"][1] - y0
+        by1 = c["bbox_px"][3] - y0
+        cy = (by0 + by1) // 2
+        d.line([(0, by0), (gutter - 2, by0)], fill=(120, 190, 255), width=1)
+        d.text((4, max(0, cy - 6)), f"R{r:02d}", fill=(255, 220, 90))
+    d.line([(0, by1), (gutter - 2, by1)], fill=(120, 190, 255), width=1)
+    return canvas.resize((canvas.width * 2, canvas.height * 2), Image.Resampling.LANCZOS)
+
+
+def _plain_column_strip(img: Image.Image, col_cells: list[dict[str, Any]], pad_x: int = 12) -> Image.Image:
+    w, h = img.size
+    x0 = max(0, min(c["bbox_px"][0] for c in col_cells) - pad_x)
+    x1 = min(w, max(c["bbox_px"][2] for c in col_cells) + pad_x)
+    y0 = max(0, min(c["bbox_px"][1] for c in col_cells) - 8)
+    y1 = min(h, max(c["bbox_px"][3] for c in col_cells) + 8)
+    raw = img.crop((x0, y0, x1, y1)).convert("RGB")
+    enh = ImageOps.autocontrast(raw.convert("L"), cutoff=1).convert("RGB")
+    sw, sh = raw.size
+    canvas = Image.new("RGB", (sw * 2 + 8, sh), (24, 24, 24))
+    canvas.paste(raw, (0, 0))
+    canvas.paste(enh, (sw + 8, 0))
+    return canvas.resize((canvas.width * 2, canvas.height * 2), Image.Resampling.LANCZOS)
+
+
+def _safe_chat_json(
+    endpoint: str,
+    model: str,
+    prompt: str,
+    image: Image.Image,
+    *,
+    max_tokens: int = 300,
+    api_key: str = "",
+    retries: int = 1,
+) -> dict[str, Any]:
+    """Robust JSON call handling trailing commentary or repeated JSON objects from MoE/reasoning VLMs."""
+    b64_buf = io.BytesIO()
+    image.convert("RGB").save(b64_buf, format="PNG")
+    data_url = "data:image/png;base64," + base64.b64encode(b64_buf.getvalue()).decode("ascii")
+    payload = {
+        "model": model,
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "image_url", "image_url": {"url": data_url}},
+                {"type": "text", "text": prompt},
+            ],
+        }],
+        "max_tokens": max_tokens,
+        "temperature": 0.0,
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    last_err: Exception | None = None
+    decoder = json.JSONDecoder()
+    for _ in range(retries + 1):
+        try:
+            req = urllib.request.Request(
+                endpoint.rstrip("/") + "/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers=headers,
+            )
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            msg = data["choices"][0]["message"]
+            content = msg.get("content") or msg.get("reasoning_content") or ""
+            # Strip fenced code blocks and decode the first valid JSON object.
+            s = content.strip()
+            idx = s.find("{")
+            if idx < 0:
+                raise ValueError(f"no JSON object in reply: {s[:200]!r}")
+            obj, _ = decoder.raw_decode(s, idx)
+            if not isinstance(obj, dict):
+                raise ValueError(f"expected JSON object, got {type(obj).__name__}")
+            return obj
+        except Exception as exc:
+            last_err = exc
+    if last_err:
+        raise last_err
+    return {}
+
+
+def _read_plain_column(
+    endpoint: str, model: str, api_key: str, img: Image.Image, col_cells: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], str]:
+    col_cells = sorted(col_cells, key=lambda c: int(c["row"]))
+    strip = _plain_column_strip(img, col_cells)
+    n = len(col_cells)
+    prompt = (
+        "这是古籍碑刻拓片单列竖排图（左原图，右增强图）。"
+        f"请严格只依据图中可见笔画从上到下转写繁体单字（共约 {n} 个字格，看不清或空白填 □），严禁背诵或编造。"
+        '严格只输出单个JSON对象：{"text":"..."}'
+    )
+    res = _safe_chat_json(endpoint, model, prompt, strip, max_tokens=220, api_key=api_key)
+    raw_txt = str(res.get("text") or "").strip() if isinstance(res, dict) else ""
+    chars = [ch for ch in raw_txt if ch not in " \t\r\n"]
+    # Map sequentially onto the n physical rows (trim overflow / pad missing).
+    obs_list = []
+    for i, c in enumerate(col_cells):
+        ch = chars[i] if i < len(chars) else None
+        if ch in ("□", "口", "〇", "?", "？", "·", "."):
+            is_blank = ch == "□"
+            obs_list.append({
+                "view_id": f"pcol{c['column']:02d}_r{c['row']:02d}",
+                "source": "column_read",
+                "observed_character": None,
+                "status": "erased" if not is_blank else "partial",
+                "conf": 0.2,
+            })
+        elif ch:
+            obs_list.append({
+                "view_id": f"pcol{c['column']:02d}_r{c['row']:02d}",
+                "source": "column_read",
+                "observed_character": ch,
+                "status": "intact",
+                "conf": 0.88,
+            })
+        else:
+            obs_list.append({
+                "view_id": f"pcol{c['column']:02d}_r{c['row']:02d}",
+                "source": "column_read",
+                "observed_character": None,
+                "status": "erased",
+                "conf": 0.0,
+            })
+    return obs_list, raw_txt
+
+
+def _detect_col_ink_groups(
+    img: Image.Image,
+    col_cells: list[dict[str, Any]],
+    *,
+    max_groups: int = 4,
+) -> list[tuple[int, int, int, int]]:
+    """Find contiguous vertical carved-ink bands (x0, y0, x1, y1) inside an edge column."""
+    w, h = img.size
+    col_cells = sorted(col_cells, key=lambda c: int(c["row"]))
+    x0 = max(0, min(c["bbox_px"][0] for c in col_cells) - 4)
+    x1 = min(w, max(c["bbox_px"][2] for c in col_cells) + 4)
+    y0 = max(0, min(c["bbox_px"][1] for c in col_cells))
+    y1 = min(h, max(c["bbox_px"][3] for c in col_cells))
+    gray = np.asarray(img.convert("L"), dtype=np.float32)[y0:y1, x0:x1]
+    sh, sw = gray.shape
+    if sh < 24 or sw < 16:
+        return []
+    # Measure positive ink brightness relative to column stone background.
+    bg = float(np.percentile(gray, 38))
+    pos = np.clip(gray - bg, 0.0, 200.0)
+    # Focus on interior column x band (skip outer paper border if present).
+    col_b = np.mean(pos, axis=0)
+    c_thr = float(np.percentile(col_b, 25)) + 0.15 * max(1.0, float(np.percentile(col_b, 85) - np.percentile(col_b, 25)))
+    xs = np.where(col_b >= c_thr)[0]
+    if len(xs) >= 16:
+        # Exclude extreme high-brightness pure white paper strips (>215 across whole col).
+        col_mean = np.mean(gray, axis=0)
+        xs = np.array([i for i in xs if col_mean[i] < 195]) if np.any(col_mean[xs] < 195) else xs
+    if len(xs) >= 16:
+        cx_mid = int((xs[0] + xs[-1]) // 2)
+        half_w = min(sw // 2, 26)
+        lx0, lx1 = max(0, cx_mid - half_w), min(sw, cx_mid + half_w)
+    else:
+        lx0, lx1 = 0, sw
+    # Require carved ink strokes (fraction of bright pixels in [bg+35, 255]).
+    row_frac = (gray[:, lx0:lx1] > max(125.0, bg + 42.0)).mean(axis=1)
+    # Smooth 1D profile
+    k = 13
+    win = np.hanning(k + 2)[1:-1]
+    win /= max(1e-6, win.sum())
+    prof = np.convolve(row_frac, win, mode="same")
+    # Adaptive threshold: skip empty dark stone (<0.08) and chalky blank margins.
+    thr = max(0.085, float(np.percentile(prof, 30)) + 0.22 * max(0.05, float(np.percentile(prof, 90) - np.percentile(prof, 30))))
+    active = prof >= thr
+    segs: list[tuple[int, int]] = []
+    in_s, st = False, 0
+    for r in range(sh):
+        if active[r] and not in_s:
+            in_s, st = True, r
+        elif not active[r] and in_s:
+            in_s = False
+            if (r - st) >= 24:
+                segs.append((st, r))
+    if in_s and (sh - st) >= 24:
+        segs.append((st, sh))
+    # Merge small intra-glyph/intra-phrase breaks (e.g. a slightly faded glyph like '主' between '施' and '陳').
+    merged: list[tuple[int, int]] = []
+    merge_gap = 68
+    for a, b in segs:
+        if merged and (a - merged[-1][1]) < merge_gap:
+            merged[-1] = (merged[-1][0], b)
+        else:
+            merged.append((a, b))
+    if len(merged) >= 2:
+        max_len = max(b - a for a, b in merged)
+        filtered = []
+        for a, b in merged:
+            band_patch = gray[a:b, lx0:lx1]
+            if band_patch.size == 0:
+                continue
+            is_chalk = float((band_patch < 90).mean()) < 0.18 and float(band_patch.mean()) > 142.0
+            is_top_speck = (y0 + a) < 100 and (b - a) < 60
+            is_bot_speck = len(merged) >= 3 and a > int(sh * 0.85) and (b - a) < 70
+            # Drop isolated short noise band above a much taller main colophon paragraph (e.g. FS159 C29 R05 blotch).
+            is_stray_short = (b - a) < 75 and max_len >= 150
+            if is_chalk or is_top_speck or is_bot_speck or is_stray_short:
+                continue
+            filtered.append((a, b))
+        if filtered:
+            merged = filtered
+    # Keep strongest segments up to max_groups (sorted top-to-bottom).
+    if len(merged) > max_groups:
+        merged.sort(key=lambda ab: -(ab[1] - ab[0]))
+        merged = sorted(merged[:max_groups], key=lambda ab: ab[0])
+    return [(x0 + lx0, y0 + a, x0 + lx1, y0 + b) for a, b in merged]
+
+
+def _detect_title_glyph_runs(gray_full: np.ndarray, col_cells: list[dict[str, Any]]) -> list[list[int]]:
+    """Detect contiguous runs of physical row indices holding real carved glyphs in a title column.
+
+    Distinguishes real carved bright strokes on dark stone from both faint rubbing blotches
+    (e.g. FS159 C01_R01) and chalky white spalled stone (e.g. FS138 C01_R13..R14).
+    """
+    active: list[int] = []
+    for idx, c in enumerate(col_cells):
+        x0, y0, x1, y1 = c["bbox_px"]
+        p = gray_full[max(0, y0 + 3):max(y0 + 4, y1 - 3), max(0, x0 + 3):max(x0 + 4, x1 - 3)]
+        if p.size < 25:
+            continue
+        fg = float(np.percentile(p, 95))
+        dk = float((p < 90).mean())
+        hi = float((p > 175).mean())
+        ch, cw = p.shape
+        mid = p[int(ch * 0.15):max(int(ch * 0.15) + 1, int(ch * 0.85)), int(cw * 0.15):max(int(cw * 0.15) + 1, int(cw * 0.85))]
+        mhi = float(((mid - np.percentile(mid, 30)) > 65.0).mean()) if mid.size else 0.0
+        # Real carved glyph: bright stroke peak (fg>=185), real dark ink bg (dk>=0.22),
+        # and substantial stroke density (mhi>=0.25 or hi>=0.08).
+        # Also allow heavily spalled interior rows sandwiched right between two strong rows
+        # (handled below by single-row bridge!).
+        if fg >= 185.0 and dk >= 0.22 and (mhi >= 0.25 or hi >= 0.08):
+            active.append(idx)
+    if not active:
+        return []
+    # Bridge a single missing damaged row inside a contiguous phrase (e.g. FS138 C01_R09 '經'
+    # whose left side is bright spalled damage), without bridging true blank gaps like R11 or R09-R10.
+    runs: list[list[int]] = []
+    for idx in active:
+        if runs and (idx - runs[-1][-1]) == 1:
+            runs[-1].append(idx)
+        elif runs and (idx - runs[-1][-1]) == 2 and len(runs[-1]) >= 2:
+            # Check if the bridged cell is heavily damaged bright stone (mean>135, fg>=200)
+            # rather than clean dark blank stone (mean<90).
+            mid_idx = runs[-1][-1] + 1
+            mx0, my0, mx1, my1 = col_cells[mid_idx]["bbox_px"]
+            mp = gray_full[my0 + 3:my1 - 3, mx0 + 3:mx1 - 3]
+            if mp.size and float(mp.mean()) > 130.0 and float(np.percentile(mp, 95)) >= 200.0:
+                runs[-1].extend([mid_idx, idx])
+            else:
+                runs.append([idx])
+        else:
+            runs.append([idx])
+    return runs
+
+
+def _place_ooc_groups_on_real_ink(
+    img: Image.Image,
+    col_cells: list[dict[str, Any]],
+    role: str,
+    groups: list[dict[str, Any]],
+    juan_ctx: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Map OOC group characters cleanly onto real carved ink locations (never R01 blank margin!)."""
+    col_cells = sorted(col_cells, key=lambda c: int(c["row"]))
+    # Extract clean character lists per non-empty group.
+    clean_groups: list[list[dict[str, Any]]] = []
+    group_spans: list[tuple[int | None, int | None]] = []
+    for g in groups:
+        if not isinstance(g, dict):
+            continue
+        ch_objs = []
+        raw_chars = g.get("chars") or []
+        if raw_chars:
+            for co in raw_chars:
+                if not isinstance(co, dict):
+                    continue
+                ch = str(co.get("ch") or "").strip()
+                if ch and ch != "□" and ch.lower() != "null" and len(ch) == 1:
+                    tch = prefer_traditional_glyph([ch], allow_unambiguous_s2t=True) or ch
+                    ch_objs.append({
+                        "ch": tch,
+                        "tier": str(co.get("tier") or "ooc_ocr_confirmed"),
+                        "top_k": co.get("top_k") or [],
+                    })
+        else:
+            txt = str(g.get("text") or "").strip()
+            for ch in txt:
+                if ch and ch not in " □\t\r\n":
+                    tch = prefer_traditional_glyph([ch], allow_unambiguous_s2t=True) or ch
+                    ch_objs.append({"ch": tch, "tier": "ooc_ocr_confirmed", "top_k": []})
+        if ch_objs:
+            clean_groups.append(ch_objs)
+            sr, er = g.get("start_row"), g.get("end_row")
+            try:
+                sr_i = int(sr) if sr is not None else None
+                er_i = int(er) if er is not None else None
+            except (TypeError, ValueError):
+                sr_i, er_i = None, None
+            group_spans.append((sr_i, er_i))
+    if not clean_groups:
+        return []
+
+    placed: list[dict[str, Any]] = []
+    body_h = float(np.median([c["bbox_px"][3] - c["bbox_px"][1] for c in col_cells]))
+    col_id = int(col_cells[0]["column"])
+    ink_bands = _detect_col_ink_groups(img, col_cells, max_groups=max(3, len(clean_groups) + 1))
+
+    if role == "title":
+        # Anchor title directly onto physical rows holding REAL CARVED GLYPHS
+        # (never trust plain_column's shifted R01 or faint rubbing blotches like FS159 C01_R01!).
+        gray_full = np.asarray(img.convert("L"), dtype=np.float32)
+        glyph_runs = _detect_title_glyph_runs(gray_full, col_cells)
+        j_lbl = str(juan_ctx.get("juan_label") or "").strip()
+
+        def _drop_char_at(groups_in: list[list[dict[str, Any]]], drop_pos: int) -> list[list[dict[str, Any]]]:
+            rem = drop_pos
+            out_g: list[list[dict[str, Any]]] = []
+            for grp in groups_in:
+                if rem >= 0 and rem < len(grp):
+                    g2 = grp[:rem] + grp[rem + 1:]
+                    if g2:
+                        out_g.append(g2)
+                    rem = -1
+                else:
+                    if rem >= len(grp):
+                        rem -= len(grp)
+                    out_g.append(grp)
+            return out_g
+
+        if len(j_lbl) == 1:
+            flat_t = [co for grp in clean_groups for co in grp]
+            flat_s = "".join(co["ch"] for co in flat_t)
+            first_run_len = len(glyph_runs[0]) if glyph_runs else 0
+            # 1) Strip spurious '第'/'卷' right before single-char juan_label (e.g. 經第六 -> 經六).
+            for spurious in ("第", "卷"):
+                pat = f"經{spurious}{j_lbl}"
+                if pat in flat_s:
+                    pos = flat_s.index(pat) + 1
+                    clean_groups = _drop_char_at(clean_groups, pos)
+                    flat_t = [co for grp in clean_groups for co in grp]
+                    flat_s = "".join(co["ch"] for co in flat_t)
+                    break
+            # 2) If real carved first run is strictly 1 row shorter than the title+juan phrase
+            #    and has '經' right before juan_label (e.g. FS159 C01 literally carved as 觀佛三昧海九, 6 rows!),
+            #    drop the uncarved '經' so glyphs never spill past the real carved block!
+            pat_jing = f"經{j_lbl}"
+            if first_run_len >= 5 and pat_jing in flat_s:
+                j_pos = flat_s.index(pat_jing)
+                # Length of group[0] vs first_run_len
+                if len(clean_groups[0]) == first_run_len + 1 and j_pos < len(clean_groups[0]):
+                    clean_groups = _drop_char_at(clean_groups, j_pos)
+
+        # Build exact (char, col_cell_idx) pairs by aligning groups to detected glyph_runs.
+        def _emit_title_cell(cell_idx: int, co: dict[str, Any]) -> None:
+            c = col_cells[cell_idx]
+            bb = c["bbox_px"]
+            cx = (bb[0] + bb[2]) // 2
+            cy = (bb[1] + bb[3]) // 2
+            hs = int(min(bb[2] - bb[0], bb[3] - bb[1]) * 0.46)
+            gbb = [max(0, cx - hs), max(0, cy - hs), min(img.width, cx + hs), min(img.height, cy + hs)]
+            placed.append({
+                "cell": c,
+                "cell_id": c["cell_id"],
+                "column": col_id,
+                "row": int(c["row"]),
+                "bbox_px": gbb,
+                "ch": co["ch"],
+                "tier": co["tier"],
+                "top_k": co["top_k"],
+                "role": role,
+                "evidence_type": "submit_ooc_title",
+            })
+
+        if glyph_runs and len(clean_groups) == len(glyph_runs):
+            cur_i = -1
+            for gi, (grp, run) in enumerate(zip(clean_groups, glyph_runs)):
+                # If a previous run absorbed a faint gap row (e.g. FS138 C01_R11 edge spall)
+                # and the next run jumped far away (e.g. R17 bottom speck), anchor onto the
+                # tail of the first run when it sits within 1-2 rows of cur_i!
+                if (
+                    gi > 0
+                    and len(grp) == 1
+                    and (run[0] - cur_i) >= 4
+                    and glyph_runs[0][-1] > cur_i
+                    and (glyph_runs[0][-1] - cur_i) <= 2
+                ):
+                    r_start = glyph_runs[0][-1]
+                else:
+                    r_start = max(run[0], cur_i + 1)
+                for j, co in enumerate(grp):
+                    ci = r_start + j
+                    if ci >= len(col_cells):
+                        break
+                    _emit_title_cell(ci, co)
+                    cur_i = ci
+        elif glyph_runs:
+            # Flatten chars and walk through detected glyph_runs in reading order.
+            # If total chars matches total run slots, map 1-to-1; else start at glyph_runs[0][0].
+            flat_t = [co for grp in clean_groups for co in grp]
+            all_slots = [idx for run in glyph_runs for idx in run]
+            if len(flat_t) == len(all_slots):
+                for co, ci in zip(flat_t, all_slots):
+                    _emit_title_cell(ci, co)
+            else:
+                cur_i = glyph_runs[0][0]
+                for gi, grp in enumerate(clean_groups):
+                    if gi > 0 and gi < len(glyph_runs):
+                        cur_i = max(cur_i, glyph_runs[gi][0])
+                    elif gi > 0 and cur_i < len(col_cells) and all_slots:
+                        # Advance to next real detected slot after cur_i.
+                        nxt = [s for s in all_slots if s >= cur_i]
+                        if nxt:
+                            cur_i = nxt[0]
+                    for co in grp:
+                        if cur_i >= len(col_cells):
+                            break
+                        _emit_title_cell(cur_i, co)
+                        cur_i += 1
+        else:
+            anchor_row_idx = int(ink_bands[0][1] // max(1.0, body_h)) if ink_bands else 0
+            cur_i = min(max(0, anchor_row_idx), len(col_cells) - 1)
+            for grp in clean_groups:
+                for co in grp:
+                    if cur_i >= len(col_cells):
+                        break
+                    _emit_title_cell(cur_i, co)
+                    cur_i += 1
+    else:
+        # Colophon: OCR-first placement! Prefer explicit VLM-reported physical (start_row..end_row)
+        # from the clean gutter-tick strip so spalled chalk patches NEVER hijack readable glyphs!
+        row_map = {int(c["row"]): c for c in col_cells}
+        has_row_spans = all(
+            sr is not None and er is not None and sr in row_map and er in row_map and er >= sr
+            for sr, er in group_spans
+        )
+        col_x0 = int(min(c["bbox_px"][0] for c in col_cells))
+        col_x1 = int(max(c["bbox_px"][2] for c in col_cells))
+        if has_row_spans:
+            gray_col = np.asarray(img.convert("L"), dtype=np.float32)
+            assignments = []
+            for grp, (sr, er) in zip(clean_groups, group_spans):
+                by0 = int(row_map[sr]["bbox_px"][1])
+                by1 = int(row_map[er]["bbox_px"][3])
+                # Center horizontally on the real carved glyph ink inside this row band (allow slight outer margin).
+                sx0 = max(0, col_x0 - 8)
+                sx1 = min(img.width, col_x1 + 4)
+                patch = gray_col[by0:by1, sx0:sx1]
+                gx = np.abs(np.diff(patch, axis=1, prepend=patch[:, :1]))
+                bg_p = float(np.percentile(patch, 35))
+                w_prof = ((patch > bg_p + 35.0) * (gx > 12.0)).sum(axis=0)
+                if w_prof.sum() > 10:
+                    xs = np.arange(sx0, sx1, dtype=np.float32)
+                    cx_ink = int(round(float((xs * w_prof).sum() / w_prof.sum())))
+                    cx_ink = max(col_x0 + 16, min(col_x1 - 16, cx_ink))
+                else:
+                    cx_ink = (col_x0 + col_x1) // 2
+                bx0 = max(0, cx_ink - 24)
+                bx1 = min(img.width, cx_ink + 24)
+                assignments.append((grp, (bx0, by0, bx1, by1)))
+        else:
+            if not ink_bands:
+                return []
+            ink_bands = sorted(ink_bands, key=lambda b: b[1])
+            flat_chars = [co for grp in clean_groups for co in grp]
+            n_total = len(flat_chars)
+            if n_total == 0:
+                return []
+            if len(clean_groups) == len(ink_bands):
+                assignments = list(zip(clean_groups, ink_bands))
+            elif len(ink_bands) == 1:
+                assignments = [(flat_chars, ink_bands[0])]
+            else:
+                heights = [max(1.0, float(b[3] - b[1])) for b in ink_bands]
+                h_sum = sum(heights)
+                n_bands = len(ink_bands)
+                if n_total <= n_bands:
+                    assignments = [([flat_chars[i]], ink_bands[i]) for i in range(n_total)]
+                else:
+                    raw_counts = [n_total * (h / h_sum) for h in heights]
+                    counts = [max(1, int(round(rc))) for rc in raw_counts]
+                    while sum(counts) > n_total:
+                        idx = max(
+                            (i for i in range(n_bands) if counts[i] > 1),
+                            key=lambda i: counts[i] - raw_counts[i],
+                        )
+                        counts[idx] -= 1
+                    while sum(counts) < n_total:
+                        idx = max(
+                            range(n_bands),
+                            key=lambda i: raw_counts[i] - counts[i],
+                        )
+                        counts[idx] += 1
+                    assignments = []
+                    pos = 0
+                    for b, cnt in zip(ink_bands, counts):
+                        assignments.append((flat_chars[pos:pos + cnt], b))
+                        pos += cnt
+
+        seq_idx = 0
+        prev_bottom = -1
+        for grp, (bx0, by0, bx1, by1) in assignments:
+            k = len(grp)
+            if k == 0:
+                continue
+            seg_top = max(by0, prev_bottom + 2) if prev_bottom >= 0 else by0
+            seg_h = max(36 * k, by1 - seg_top)
+            cx = (bx0 + bx1) // 2
+            step_h = seg_h / max(1, k)
+            box_sz = int(max(32, min(bx1 - bx0, body_h * 0.86, step_h * 0.96)))
+            half = box_sz // 2
+            for j, co in enumerate(grp):
+                cy = int(round(seg_top + (j + 0.5) * step_h))
+                if prev_bottom >= 0 and (cy - half) < (prev_bottom + 1):
+                    cy = prev_bottom + 1 + half
+                gbb = [max(0, cx - half), max(0, cy - half), min(img.width, cx + half), min(img.height, cy + half)]
+                prev_bottom = gbb[3]
+                # Map to nearest physical cell for provenance display.
+                nearest = min(col_cells, key=lambda c: abs((c["bbox_px"][1] + c["bbox_px"][3]) * 0.5 - cy))
+                seq_idx += 1
+                placed.append({
+                    "cell": nearest,
+                    "cell_id": f"C{col_id:02d}_OOC{seq_idx:02d}",
+                    "column": col_id,
+                    "row": int(nearest["row"]),
+                    "bbox_px": gbb,
+                    "ch": co["ch"],
+                    "tier": co["tier"],
+                    "top_k": co["top_k"],
+                    "role": role,
+                    "evidence_type": "submit_ooc_colophon",
+                })
+    return placed
+
+
+def _render_ooc_role_gated(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    col_cells: list[dict[str, Any]],
+    juan_ctx: dict[str, Any],
+) -> dict[str, Any]:
+    """Wave-3 role-gated OOC reasoning on a single outside-span edge column."""
+    strip = _plain_column_strip(img, col_cells, pad_x=16)
+    blind = _safe_chat_json(
+        endpoint, model,
+        "这是古籍碑刻拓片最边缘的一整列竖排图（左原图，右增强图）。\n"
+        "1. 判断角色 role：`title`（经题/卷号/叶号）| `colophon`（施主落款/纪年）| `margin`（空白）。\n"
+        "2. 从上到下识别可见繁体字（模糊处用 □，跳过大块空白噪点）。\n"
+        '只输出单个JSON对象：{"role":"title|colophon|margin","text":"...","groups":[{"text":"...","count":0}]}',
+        strip, max_tokens=500, api_key=api_key,
+    )
+    role = str(blind.get("role", "margin")) if isinstance(blind, dict) else "margin"
+    blind_text = str(blind.get("text") or "") if isinstance(blind, dict) else ""
+    title_str = str(juan_ctx.get("title") or "")
+    if sum(1 for ch in set(blind_text) if ch != "□" and ch.strip() and ch in title_str) >= 3:
+        role = "title"
+
+    if role == "title":
+        j_lbl = juan_ctx.get("juan_label") or ""
+        res = _safe_chat_json(
+            endpoint, model,
+            f"这是经题/卷号/叶号列（左原图，右增强图）。盲识初读：「{blind_text}」。\n"
+            f"正文匹配锚点：经名《{title_str}》，真实卷号「{j_lbl}」（不含译者信息）。\n"
+            "请结合图中真实笔画/字数与经名+真实卷号恢复繁体字符，保留末尾真实叶号/编号。"
+            "严禁补入图中并不存在且无对应字格的「經」「卷」「第」字（如有的叶题只刻「觀佛三昧海九」而无「經」字，或刻「經六」而非「經第六」；必须忠实于实际刻字数）。\n"
+            '只输出单个JSON：{"groups":[{"text":"...","chars":[{"ch":"字","tier":"ooc_ocr_confirmed|ooc_history_constrained|ooc_speculative_guess","top_k":[]}]}]}',
+            strip, max_tokens=800, api_key=api_key,
+        )
+    elif role == "colophon":
+        tick_strip = _gutter_tick_strip(img, col_cells, pad_x=14)
+        res = _safe_chat_json(
+            endpoint, model,
+            f"这是施主落款/纪年列（左原图，右增强图；最左侧栏标有行号刻度 R01-R17；不提供经文）。盲识初读：「{blind_text}」。\n"
+            "原则：**OCR 优先，推断仅用于严重残损无法直接识读的字位**。\n"
+            "请严格按图中**真正有刻字且连成段落**的墨迹块分组，并标出每段真实的起始行号 `start_row` 和结束行号 `end_row`（1..17）以及精确繁体字：\n"
+            "- 跳过顶部/底部空白石面与杂乱白斑石损噪点，绝不能把噪点算进起止行号；\n"
+            "- 若只有一段落款，只输出 1 个 group；若有两段（施主官职 + 纪年），分别输出 2 个 group 及各自起止行号；\n"
+            "- 严禁在空白石面编造姓名、亲属或不存在的年号；\n"
+            "- 官职常见「施主某地別駕」（注意是「主」不是「車」、「駕」不是「乘」）；四字年号通常以「年」结尾；\n"
+            "- 模糊但历史候选不唯一处标 `ooc_speculative_guess` 并给 `top_k`。\n"
+            '只输出单个JSON：{"groups":[{"text":"第一段","start_row":7,"end_row":12,"chars":[{"ch":"字","tier":"ooc_ocr_confirmed|ooc_history_constrained|ooc_speculative_guess","top_k":[]}]}]}',
+            tick_strip, max_tokens=900, api_key=api_key,
+        )
+    else:
+        res = {"groups": []}
+    return {"role": role, "blind_text": blind_text, "result": res}
+
+
+# ---------------------------------------------------------------------------
+# Condition Render + Full AR Helper
+# ---------------------------------------------------------------------------
+
+def _make_vae_transform(max_size: int):
+    from data.transforms import ImageTransform
+    if max_size >= 2048:
+        return ImageTransform(2048, 512, 16, True)
+    if max_size >= 1536:
+        return ImageTransform(1536, 512, 16, True)
+    return ImageTransform(max_size, min(512, max_size), 16, True)
+
+
+def _render_condition(inf, internal_img: Image.Image, slots: list[dict]):
+    from external_understanding import build_text_merge, ledger_to_external_records
+    records = ledger_to_external_records(slots, internal_img.size)
+    text_merge = build_text_merge(records)
+    accepted = [
+        r for r in records
+        if r.repair_status == "accepted" and r.recovered_character and len(r.recovered_character.strip()) == 1
+    ]
+    if not accepted:
+        return internal_img.copy(), [], text_merge
+    # With attach_dgl_draft(..., use_tight_glyph_bbox=False), glyph_bbox_px is the full uniform cell box
+    # (never DGL's clipped corner tight_bbox_px such as 21x54!).
+    ann_items = [
+        (r.glyph_bbox_px[0], r.glyph_bbox_px[1], r.glyph_bbox_px[2], r.glyph_bbox_px[3], r.recovered_character.strip())
+        for r in accepted
+    ]
+    annotations = inf.anno_render.parse_pixel_annotations(
+        ann_items,
+        internal_img.size, pad=0, adjust_overlap=True,
+    )
+    return inf.anno_render.create_comparison_image(internal_img, annotations), annotations, text_merge
+
+
+def _apply_m4_stele(src: Image.Image, raw: Image.Image, char_boxes: list[list[int]], dgl_mask: Image.Image | None, edge_cols_bbox: list[list[int]]):
+    m4_img, m4_mask = apply_mask_protection(src, raw, char_boxes, "M4", dgl_mask=dgl_mask, border=2, feather=6)
+    if m4_mask is None:
+        return m4_img, None
+    w, h = src.size
+    em = np.asarray(m4_mask, dtype=np.uint8).copy()
+    stele_edges = np.zeros((h, w), dtype=np.uint8)
+    for x0, y0, x1, y1 in edge_cols_bbox:
+        stele_edges[max(46, y0):min(h - 44, y1), max(30, x0):min(w - 30, x1)] = 255
+    stele_img = Image.fromarray(stele_edges).filter(ImageFilter.GaussianBlur(radius=6))
+    comb = np.maximum(em, np.asarray(stele_img, dtype=np.uint8))
+    comb_img = Image.fromarray(comb, mode="L")
+    alpha = (comb.astype(np.float32) / 255.0)[:, :, None]
+    comp = np.clip(np.asarray(raw, dtype=np.float32) * alpha + np.asarray(src, dtype=np.float32) * (1.0 - alpha), 0, 255).astype(np.uint8)
+    return Image.fromarray(comp, mode="RGB"), comb_img
+
+
+# ---------------------------------------------------------------------------
+# End-to-End Streaming Pipeline Worker
+# ---------------------------------------------------------------------------
+
+def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
+    job_dir = Path(job["dir"])
+    cfg = job["config"]
+    backend_key = cfg.get("vlm_backend", "qwen4_35b_3090")
+    bcfg = rt.backends.get(backend_key) or rt.backends["qwen38_27b_4094"]
+    steps = int(cfg.get("steps", 30))
+    dgl_steps = int(cfg.get("dgl_steps", 30))
+    enable_ooc = bool(cfg.get("enable_ooc", True))
+    local_budget = int(cfg.get("local_budget", 24))
+    mask_mode = str(cfg.get("mask_mode", "M4_stele"))
+    gate_mode = str(cfg.get("gate_mode", "dgl_assisted"))
+    if gate_mode not in ("dgl_assisted", "dgl_smart", "col_or_local_erased", "dgl_and_col"):
+        gate_mode = "dgl_assisted"
+
+    timings: dict[str, float] = {}
+    try:
+        # 1. Input + Grid
+        _emit(job, "stage", {"stage": "grid", "label": "网格定位中..."})
+        t0 = time.perf_counter()
+        img_path = job_dir / "input.png"
+        img = Image.open(img_path).convert("RGB")
+        grid = locate_grid(str(img_path), elastic_snap=True)
+        cells = grid["cells"]
+        meta = grid["meta"]
+        col_shifts = meta.get("col_shifts_px") or {}
+        grid_flagged = audit_grid_columns(img, cells)
+        gray = np.asarray(img.convert("L"), dtype=np.float32)
+        med, bright = float(np.median(gray)), float(np.percentile(gray, 99.5))
+        ink_th = med + 0.45 * max(1.0, bright - med)
+        for c in cells:
+            x0, y0, x1, y1 = c["bbox_px"]
+            c["ink_fraction"] = round(float((gray[y0:y1, x0:x1] >= ink_th).mean()), 4)
+        timings["grid_s"] = round(time.perf_counter() - t0, 2)
+
+        _emit(job, "grid", {
+            "image_size": list(img.size),
+            "n_columns": meta["n_columns"],
+            "n_rows": meta["n_rows"],
+            "total_cells": len(cells),
+            "cells": [_cell_payload(c) for c in cells],
+            "wall_s": timings["grid_s"],
+        })
+        shift_txt = (
+            ", 弹性纠偏: " + ", ".join(f"C{cid:02d}{dx:+.0f}px" for cid, dx in sorted(col_shifts.items()))
+            if col_shifts else ""
+        )
+        _emit(job, "log", {"msg": f"网格定位完成：{meta['n_columns']}×{meta['n_rows']} = {len(cells)} 格 ({timings['grid_s']}s){shift_txt}"})
+        if grid_flagged:
+            _emit(job, "log", {"msg": f"网格居中审计提示：{[x['column'] for x in grid_flagged]} 列偏心度偏低"})
+
+        # 2. PARALLEL: GPU3 DGL Draft  ||  VLM Column Reads (live overlay!)
+        _emit(job, "stage", {
+            "stage": "col_dgl",
+            "label": f"并行执行：GPU3 DGL 草稿 ‖ {bcfg['label']} 逐列实时识读",
+        })
+
+        dgl_result: dict[str, Any] = {}
+        dgl_mask_img: Image.Image | None = None
+
+        def _task_dgl():
+            nonlocal dgl_mask_img
+            if rt.args.no_gpu:
+                return
+            t_d = time.perf_counter()
+            while not rt.ready_unihir:
+                time.sleep(0.5)
+            with rt.gpu_lock:
+                from external_understanding import generate_dgl_draft_artifacts
+                internal = rt.invert_image(img)
+                dgl = generate_dgl_draft_artifacts(rt.inf, internal, num_timesteps=dgl_steps, seed=42, blue_threshold=18.0)
+                dgl["draft_mask"].save(job_dir / "dgl_mask.png")
+                rt.invert_image(dgl["draft_image"].resize(img.size, Image.Resampling.LANCZOS)).save(job_dir / "dgl_draft.png")
+                dgl_mask_img = dgl["draft_mask"]
+                dgl_result["boxes"] = len(dgl["boxes"])
+                dgl_result["pixels"] = int((np.asarray(dgl_mask_img) > 127).sum())
+            dgl_result["wall_s"] = round(time.perf_counter() - t_d, 2)
+            # Emit DGL mask immediately to overlay on canvas!
+            dgl_meta = attach_dgl_draft(
+                cells,
+                dgl_mask_img,
+                source_internal_img=Image.fromarray(255 - np.asarray(img)),
+                image_size=img.size,
+                use_tight_glyph_bbox=False,
+            )
+            dmg_ids = [c["cell_id"] for c in cells if (c.get("dgl_draft") or {}).get("damaged")]
+            _emit(job, "dgl_ready", {
+                "mask_url": f"/api/jobs/{job['id']}/file/dgl_mask.png",
+                "draft_url": f"/api/jobs/{job['id']}/file/dgl_draft.png",
+                "damaged_count": len(dmg_ids),
+                "damaged_ids": dmg_ids,
+                "mask_pixels": dgl_result["pixels"],
+                "wall_s": dgl_result["wall_s"],
+            })
+            _emit(job, "log", {"msg": f"GPU3 DGL 草稿完成：检出 {len(dmg_ids)} 个损伤格 ({dgl_result['pixels']:,} px, {dgl_result['wall_s']}s)"})
+
+        def _task_columns():
+            t_c = time.perf_counter()
+            by_col: dict[int, list[dict[str, Any]]] = {}
+            for c in cells:
+                by_col.setdefault(int(c["column"]), []).append(c)
+            col_keys = sorted(by_col.keys())
+            done_cols = 0
+
+            def _do_col(col_id: int):
+                c_list = sorted(by_col[col_id], key=lambda x: int(x["row"]))
+                tc0 = time.perf_counter()
+                is_edge_col = col_id in (min(col_keys), max(col_keys))
+                if bcfg["mode"] == "plain_column" and not is_edge_col:
+                    obs_list, raw_txt = _read_plain_column(bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, c_list)
+                    chars_len = len([ch for ch in raw_txt if ch not in " \t\r\n"])
+                    # Guard against row-shift: if plain read dropped/added characters vs physical rows,
+                    # fall back to red-numbered half-column reads for this single column.
+                    if chars_len != len(c_list):
+                        n = len(c_list)
+                        mid = (n + 1) // 2
+                        try:
+                            for rs, re_ in [(1, mid), (mid + 1, n)]:
+                                rows = _read_column_half(bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge", api_key=bcfg["api_key"])
+                                by_r = {int(r["row"]): r for r in rows if isinstance(r, dict)}
+                                for c in c_list:
+                                    if rs <= c["row"] <= re_ and c["row"] in by_r:
+                                        _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_r[c["row"]])
+                            txt = "".join((c.get("observations") or [{}])[-1].get("observed_character") or "□" for c in c_list)
+                            return col_id, c_list, round(time.perf_counter() - tc0, 2), txt + " [row-aligned]"
+                        except Exception:
+                            pass
+                    for c, obs in zip(c_list, obs_list):
+                        _add_observation(c, obs["view_id"], "column_read", {
+                            "char": obs["observed_character"],
+                            "status": obs["status"],
+                            "conf": obs["conf"],
+                        })
+                    return col_id, c_list, round(time.perf_counter() - tc0, 2), raw_txt
+                elif is_edge_col and bcfg["mode"] == "plain_column":
+                    # Edge columns rarely start at R01! Always use red-numbered half-column grid reads
+                    # so live streaming overlays sit on the EXACT physical rows instead of shifting to R01.
+                    n = len(c_list)
+                    mid = (n + 1) // 2
+                    for rs, re_ in [(1, mid), (mid + 1, n)]:
+                        try:
+                            rows = _read_column_half(bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge", api_key=bcfg["api_key"])
+                            by_r = {int(r["row"]): r for r in rows if isinstance(r, dict)}
+                            for c in c_list:
+                                if rs <= c["row"] <= re_ and c["row"] in by_r:
+                                    _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_r[c["row"]])
+                        except Exception:
+                            pass
+                    txt = "".join((c.get("observations") or [{}])[-1].get("observed_character") or "□" for c in c_list)
+                    return col_id, c_list, round(time.perf_counter() - tc0, 2), txt + " [edge-grid]"
+                else:
+                    n = len(c_list)
+                    mid = (n + 1) // 2
+                    for rs, re_ in [(1, mid), (mid + 1, n)]:
+                        rows = _read_column_half(bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge", api_key=bcfg["api_key"])
+                        by_r = {int(r["row"]): r for r in rows if isinstance(r, dict)}
+                        for c in c_list:
+                            if rs <= c["row"] <= re_ and c["row"] in by_r:
+                                _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_r[c["row"]])
+                    txt = "".join((c.get("observations") or [{}])[-1].get("observed_character") or "□" for c in c_list)
+                    return col_id, c_list, round(time.perf_counter() - tc0, 2), txt
+
+            with ThreadPoolExecutor(max_workers=int(bcfg["workers"])) as ex:
+                futs = [ex.submit(_do_col, cid) for cid in col_keys]
+                for fut in as_completed(futs):
+                    col_id, c_list, dt, txt = fut.result()
+                    update_visual_consensus(c_list)
+                    done_cols += 1
+                    _emit(job, "cell_batch", {
+                        "phase": "column_read",
+                        "column": col_id,
+                        "progress": round(done_cols / len(col_keys), 3),
+                        "done_cols": done_cols,
+                        "total_cols": len(col_keys),
+                        "cells": [_cell_payload(c) for c in c_list],
+                    })
+                    _emit(job, "log", {"msg": f"列 C{col_id:02d} ({dt:.2f}s): {txt}"})
+            timings["col_read_s"] = round(time.perf_counter() - t_c, 2)
+
+        t_par = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=2) as par:
+            fd = par.submit(_task_dgl)
+            fc = par.submit(_task_columns)
+            fc.result()
+            fd.result()
+        if "wall_s" in dgl_result:
+            timings["dgl_s"] = dgl_result["wall_s"]
+        timings["parallel_col_dgl_s"] = round(time.perf_counter() - t_par, 2)
+
+        # 3. Literature Retrieval + Alignment + Same-Column Boundary Extrapolation
+        _emit(job, "stage", {"stage": "align", "label": "文献检索对齐 + 同列边界外推..."})
+        t_a = time.perf_counter()
+        while not rt.ready_retriever:
+            time.sleep(0.3)
+        update_visual_consensus(cells)
+        with rt.retriever_lock:
+            align_res = retrieve_and_align(cells, rt.retriever, extrapolate_boundaries=True)
+        best = align_res.get("best")
+        ext_idxs = align_res.get("extrapolated") or []
+        juan_ctx = {"title": "未知", "juan_full": None, "juan_label": None, "chars_into_juan": None}
+        if best:
+            anc_off = best.text_offset + (best.pairs[0][1] if best.pairs else 0)
+            juan_ctx = infer_doc_juan_context(rt.chunks_path, best.doc_id, anc_off, doc_cache=rt.doc_cache)
+            # Guard: prevent rightmost title column (C01) from being hijacked by body SW alignment
+            # (e.g. FS138 C01_R08..R17 getting matched to '見衆生癩病癰瘡'!), which must go to ooc_edge [title].
+            title_str = str(juan_ctx.get("title") or "")
+            c01_cells = [c for c in cells if int(c["column"]) == 1]
+            c01_vis = "".join(str(c.get("visual_char") or "") for c in sorted(c01_cells, key=lambda x: int(x["row"])))
+            c01_title_hits = sum(1 for ch in set(c01_vis) if ch.strip() and ch in title_str)
+            c01_aligned = [c for c in c01_cells if (c.get("alignment") or {}).get("character")]
+            if c01_title_hits >= 3 and c01_aligned:
+                for c in c01_cells:
+                    c["alignment"] = None
+                ext_idxs = [i for i in ext_idxs if int(cells[i]["column"]) != 1]
+                _emit(job, "log", {"msg": f"保护边缘标题列 C01（命中经名 {c01_title_hits} 字），清除误对齐的正文 {len(c01_aligned)} 格并交由 ooc_edge[title]"})
+        timings["align_s"] = round(time.perf_counter() - t_a, 2)
+
+        aligned_cells = [c for c in cells if (c.get("alignment") or {}).get("character")]
+        ext_ids = [cells[i]["cell_id"] for i in ext_idxs]
+        _emit(job, "align_done", {
+            "doc_id": best.doc_id if best else None,
+            "doc_title": juan_ctx.get("title"),
+            "juan_full": juan_ctx.get("juan_full"),
+            "juan_label": juan_ctx.get("juan_label"),
+            "score": round(best.score, 1) if best else 0.0,
+            "aligned_count": len(aligned_cells),
+            "extrapolated_ids": ext_ids,
+            "cells": [_cell_payload(c) for c in aligned_cells],
+            "wall_s": timings["align_s"],
+        })
+        score_str = f"{best.score:.1f}" if best else "0.0"
+        _emit(job, "log", {
+            "msg": f"文献对齐完成：《{juan_ctx.get('title')}》{juan_ctx.get('juan_full') or ''} (分 {score_str}, 对齐 {len(aligned_cells)} 格, 边界外推 {ext_ids})"
+        })
+
+        # 4. Quick Local Verification on disputed damaged cells (streams live!)
+        if local_budget > 0:
+            _emit(job, "stage", {"stage": "local_verify", "label": f"局部复核高风险损字（最多 {local_budget} 格）..."})
+            t_l = time.perf_counter()
+            disputed = select_disputed(cells, set(), local_budget, allow_recheck=False)
+            done_l = 0
+            def _do_loc(cell):
+                vis = cell.get("visual_char")
+                hyp = (cell.get("alignment") or {}).get("character")
+                dgl_flag = bool((cell.get("dgl_draft") or {}).get("damaged"))
+                if (vis and hyp and _sim(vis) != _sim(hyp)) or (dgl_flag and hyp):
+                    raw = _verify_cell_with_candidates(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12)
+                    src = "verify_recheck"
+                else:
+                    raw = _read_cell(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12)
+                    src = "local_crop"
+                return cell, src, raw
+
+            if disputed:
+                with ThreadPoolExecutor(max_workers=int(bcfg["workers"])) as ex:
+                    futs = {ex.submit(_do_loc, c): c for c in disputed}
+                    for fut in as_completed(futs):
+                        try:
+                            c, src, raw = fut.result()
+                            _add_observation(c, f"{src}_{c['cell_id']}", src, raw)
+                            update_visual_consensus([c])
+                            done_l += 1
+                            _emit(job, "cell_batch", {
+                                "phase": "local_verify",
+                                "progress": round(done_l / len(disputed), 3),
+                                "cells": [_cell_payload(c)],
+                            })
+                        except Exception as exc:
+                            done_l += 1
+                            _emit(job, "log", {"msg": f"局部复核 {futs[fut]['cell_id']} 跳过: {exc}"})
+            timings["local_verify_s"] = round(time.perf_counter() - t_l, 2)
+            _emit(job, "log", {"msg": f"局部复核完成：{len(disputed)} 格 ({timings['local_verify_s']}s)"})
+
+        # 5. Finalize body ledger (strict literature anchor, clean gate avoids repainting intact chars!)
+        update_visual_consensus(cells)
+        raw_gate = "dgl_assisted" if gate_mode == "dgl_smart" else gate_mode
+        ledger = finalize_ledger(cells, gate_mode=raw_gate, image_size=img.size)
+        if gate_mode == "dgl_smart":
+            # Keep ALL disputed/mismatched/reconstructed repairs (submit_dgl_assisted, submit_text_reconstructed, etc.)
+            # and heavily erased cells, while holding intact already-matching letters so original crisp strokes stay intact!
+            by_cid = {c["cell_id"]: c for c in cells}
+            kept_slots = []
+            for s in ledger["slots"]:
+                if s.get("disposition") == "submit" and s.get("evidence_type") == "submit_visual_text":
+                    c = by_cid.get(s["cell_id"]) or {}
+                    dd = c.get("dgl_draft") or {}
+                    if c.get("visual_status") == "intact" and float(dd.get("blue_fraction", 0.0) or 0.0) < 0.85:
+                        s["disposition"] = "hold"
+                        s["evidence_type"] = "hold_intact_match"
+                        c["disposition"] = "hold"
+                        c["evidence_type"] = "hold_intact_match"
+                kept_slots.append(s)
+            ledger["slots"] = kept_slots
+        edge_cols_bbox: list[list[int]] = []
+
+        # 6. Role-Gated OOC Reasoning on outside-span columns (ACTUALLY SUBMITS INTO LEDGER SLOTS!)
+        ooc_submitted_count = 0
+        if enable_ooc and best:
+            _emit(job, "stage", {"stage": "ooc_edge", "label": "库外边缘标题/落款分流推断并写入修复台账..."})
+            t_o = time.perf_counter()
+            span = matched_body_span(cells)
+            if span is not None:
+                ooc_by_col: dict[int, list[dict[str, Any]]] = {}
+                for idx, c in enumerate(cells):
+                    if idx < span[0] or idx > span[1]:
+                        ooc_by_col.setdefault(int(c["column"]), []).append(c)
+                # Ensure C01 is also included if its alignment was cleared by the title guard.
+                if all(not (c.get("alignment") or {}).get("character") for c in cells if int(c["column"]) == 1):
+                    c01_all = [c for c in cells if int(c["column"]) == 1]
+                    if c01_all:
+                        ooc_by_col[1] = c01_all
+                ooc_updates = []
+                existing_slot_ids = {s["cell_id"] for s in ledger["slots"] if s.get("disposition") == "submit"}
+                outer_cols = (1, max(int(c["column"]) for c in cells))
+                for col_id, c_list in sorted(ooc_by_col.items()):
+                    c_list.sort(key=lambda x: int(x["row"]))
+                    bx0 = min(c["bbox_px"][0] for c in c_list)
+                    by0 = min(c["bbox_px"][1] for c in c_list)
+                    bx1 = max(c["bbox_px"][2] for c in c_list)
+                    by1 = max(c["bbox_px"][3] for c in c_list)
+                    edge_cols_bbox.append([bx0, by0, bx1, by1])
+                    try:
+                        ooc_res = _render_ooc_role_gated(bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, c_list, juan_ctx)
+                        role = ooc_res["role"]
+                        groups = (ooc_res["result"] or {}).get("groups") or []
+                        flat = " ".join(str(g.get("text") or "") for g in groups if isinstance(g, dict))
+                        # Guard: never shrink an interior body column (e.g. C28 '願世尊加我威神' dropped
+                        # out of body span) into 34x34 colophon miniature boxes!
+                        if role == "colophon" and col_id not in outer_cols:
+                            _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 跳过 [colophon] 保护：非最外缘列 ({flat or ooc_res['blind_text']})"})
+                            continue
+                        _emit(job, "log", {"msg": f"边缘 C{col_id:02d} [{role}]: {flat or ooc_res['blind_text']}"})
+                        placed = _place_ooc_groups_on_real_ink(img, c_list, role, groups, juan_ctx)
+                        for p in placed:
+                            cid = p["cell_id"]
+                            if cid in existing_slot_ids:
+                                continue
+                            existing_slot_ids.add(cid)
+                            # Submit directly into ledger['slots'] so condition.png AND Full AR restore it!
+                            ledger["slots"].append({
+                                "cell_id": cid,
+                                "bbox": p["bbox_px"],
+                                "cell_bbox": p["bbox_px"],
+                                "glyph_bbox": p["bbox_px"],
+                                "damage_type": "partial",
+                                "observed_character": p["ch"],
+                                "recovered_character": p["ch"],
+                                "disposition": "submit",
+                                "evidence_type": p["evidence_type"],
+                                "confidence": 0.90 if p["tier"] != "ooc_speculative_guess" else 0.70,
+                                "document_id": None,
+                                "alignment_id": None,
+                                "observations": [],
+                            })
+                            ooc_submitted_count += 1
+                            nc = p["cell"]
+                            nc["ooc_tier"] = p["tier"]
+                            nc["ooc_top_k"] = p["top_k"]
+                            ooc_updates.append(_cell_payload(nc, extra={
+                                "cell_id": cid,
+                                "bbox_px": p["bbox_px"],
+                                "ooc_char": p["ch"],
+                                "ooc_role": role,
+                                "recovered_char": p["ch"],
+                                "disposition": "submit",
+                                "evidence_type": p["evidence_type"],
+                            }))
+                    except Exception as exc:
+                        _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 跳过: {exc}"})
+                if ooc_updates:
+                    _emit(job, "ooc_done", {"cells": ooc_updates})
+            timings["ooc_s"] = round(time.perf_counter() - t_o, 2)
+
+        subs = [s for s in ledger["slots"] if s["disposition"] == "submit"]
+        simp_cnt = sum(1 for s in subs if is_simplified_only(s["recovered_character"]))
+        (job_dir / "ledger.json").write_text(
+            json.dumps({"cells": ledger["cells"], "slots": ledger["slots"], "juan_ctx": juan_ctx, "timings": timings}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        _emit(job, "ledger_ready", {
+            "submit_count": len(subs),
+            "ooc_submitted_count": ooc_submitted_count,
+            "simplified_only": simp_cnt,
+            "cells": [_cell_payload(c) for c in cells if c.get("disposition") == "submit"],
+            "ledger_url": f"/api/jobs/{job['id']}/file/ledger.json",
+        })
+        _emit(job, "log", {"msg": f"修复台账定稿：共提交 {len(subs)} 框（含库外边缘 {ooc_submitted_count} 框，简体泄漏 {simp_cnt}）"})
+
+        # 7. GPU3 Full AR + M0/M2/M4/M4_stele
+        if not rt.args.no_gpu and subs:
+            _emit(job, "stage", {"stage": "full_ar", "label": f"GPU3 UniHIR Full AR 生成中（2048 × {steps} 步）..."})
+            t_ar = time.perf_counter()
+            stop_hb = threading.Event()
+            def _hb():
+                while not stop_hb.wait(2.0):
+                    el = time.perf_counter() - t_ar
+                    est = 70.0 if steps <= 30 else 95.0
+                    _emit(job, "ar_progress", {"elapsed_s": round(el, 1), "est_s": est, "progress": min(0.96, round(el / est, 3))})
+            hb_t = threading.Thread(target=_hb, daemon=True)
+            hb_t.start()
+            try:
+                with rt.gpu_lock:
+                    internal = rt.invert_image(img)
+                    cond_int, annotations, text_merge = _render_condition(rt.inf, internal, ledger["slots"])
+                    rt.invert_image(cond_int).save(job_dir / "condition.png")
+                    _emit(job, "condition_ready", {"condition_url": f"/api/jobs/{job['id']}/file/condition.png"})
+                    vt = _make_vae_transform(2048)
+                    gen_int = rt.inf.run_ar_conditioned_image(cond_int, vae_transform=vt, num_timesteps=steps, seed=42)
+                    raw_out = rt.invert_image(gen_int).convert("RGB")
+                    if raw_out.size != img.size:
+                        raw_out = raw_out.resize(img.size, Image.Resampling.LANCZOS)
+                    raw_out.save(job_dir / "M0.png")
+                    char_boxes = [list(a[:4]) for a in annotations]
+                    m2_img, _ = apply_mask_protection(img, raw_out, char_boxes, "M2", dgl_mask=dgl_mask_img, border=2, feather=6)
+                    m2_img.save(job_dir / "M2.png")
+                    m4_img, m4_mask = apply_mask_protection(img, raw_out, char_boxes, "M4", dgl_mask=dgl_mask_img, border=2, feather=6)
+                    m4_img.save(job_dir / "M4.png")
+                    if m4_mask is not None:
+                        m4_mask.save(job_dir / "mask_M4.png")
+                    m4s_img, m4s_mask = _apply_m4_stele(img, raw_out, char_boxes, dgl_mask_img, edge_cols_bbox)
+                    m4s_img.save(job_dir / "M4_stele.png")
+                    if m4s_mask is not None:
+                        m4s_mask.save(job_dir / "mask_M4_stele.png")
+            finally:
+                stop_hb.set()
+            timings["full_ar_s"] = round(time.perf_counter() - t_ar, 2)
+            final_url = f"/api/jobs/{job['id']}/file/{mask_mode}.png"
+            _emit(job, "final_ready", {
+                "active_mode": mask_mode,
+                "urls": {
+                    "input": f"/api/jobs/{job['id']}/file/input.png",
+                    "dgl_mask": f"/api/jobs/{job['id']}/file/dgl_mask.png" if (job_dir / "dgl_mask.png").exists() else None,
+                    "dgl_draft": f"/api/jobs/{job['id']}/file/dgl_draft.png" if (job_dir / "dgl_draft.png").exists() else None,
+                    "condition": f"/api/jobs/{job['id']}/file/condition.png",
+                    "M0": f"/api/jobs/{job['id']}/file/M0.png",
+                    "M2": f"/api/jobs/{job['id']}/file/M2.png",
+                    "M4": f"/api/jobs/{job['id']}/file/M4.png",
+                    "M4_stele": f"/api/jobs/{job['id']}/file/M4_stele.png",
+                    "final": final_url,
+                    "ledger": f"/api/jobs/{job['id']}/file/ledger.json",
+                },
+                "metrics": {
+                    "M4_stele": compute_image_metrics(m4s_img, img, edit_mask_l=m4s_mask, char_boxes_px=char_boxes),
+                    "M4": compute_image_metrics(m4_img, img, edit_mask_l=m4_mask, char_boxes_px=char_boxes),
+                },
+                "wall_s": timings["full_ar_s"],
+            })
+
+        timings["total_s"] = round(time.time() - job["started_at"], 2)
+        job["status"] = "done"
+        job["timings"] = timings
+        _emit(job, "done", {"timings": timings, "submit_count": len(subs), "backend": bcfg["label"]})
+        _emit(job, "log", {"msg": f"全部完成！总耗时 {timings['total_s']}s"})
+
+    except Exception as exc:
+        job["status"] = "error"
+        tb = traceback.format_exc()
+        print(f"[demo] job {job['id']} ERROR:\n{tb}", flush=True)
+        _emit(job, "error", {"error": f"{type(exc).__name__}: {exc}", "traceback": tb[-1500:]})
+
+
+# ---------------------------------------------------------------------------
+# HTTP Server + SSE Handler
+# ---------------------------------------------------------------------------
+
+def make_handler(rt: Runtime):
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+        def _send_json(self, obj: Any, status: int = 200) -> None:
+            raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            parsed = urlparse(self.path)
+            path = parsed.path
+
+            if path in ("/", "/index.html"):
+                html = (DEMO_DIR / "index.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.end_headers()
+                self.wfile.write(html)
+                return
+
+            if path == "/api/status":
+                backends_status = {}
+                for k, b in rt.backends.items():
+                    backends_status[k] = {
+                        "label": b["label"],
+                        "endpoint": b["endpoint"],
+                        "model": b["model"],
+                        "online": rt.probe_backend(k),
+                    }
+                self._send_json({
+                    "retriever_ready": rt.ready_retriever,
+                    "retriever_docs": rt.retriever.num_docs if rt.retriever else 0,
+                    "unihir_ready": rt.ready_unihir,
+                    "no_gpu": rt.args.no_gpu,
+                    "load_timings": rt.load_timings,
+                    "load_error": rt.load_error,
+                    "backends": backends_status,
+                    "samples": list(rt.samples.values()),
+                })
+                return
+
+            m_sample = re.match(r"^/api/samples/([^/]+)/image$", path)
+            if m_sample:
+                sid = m_sample.group(1)
+                s = rt.samples.get(sid)
+                if not s or not Path(s["path"]).exists():
+                    self._send_json({"error": "sample not found"}, 404)
+                    return
+                raw = Path(s["path"]).read_bytes()
+                mime = mimetypes.guess_type(s["path"])[0] or "image/jpeg"
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+
+            m_ev = re.match(r"^/api/jobs/([^/]+)/events$", path)
+            if m_ev:
+                jid = m_ev.group(1)
+                with rt.jobs_lock:
+                    job = rt.jobs.get(jid)
+                if not job:
+                    self._send_json({"error": "job not found"}, 404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.close_connection = True
+                cursor = 0
+                done_stream = False
+                try:
+                    while not done_stream:
+                        with job["cond"]:
+                            if cursor >= len(job["events"]):
+                                if job["status"] in ("done", "error"):
+                                    break
+                                job["cond"].wait(timeout=10.0)
+                            batch = job["events"][cursor:]
+                            cursor = len(job["events"])
+                        if not batch:
+                            self.wfile.write(b": keepalive\n\n")
+                            self.wfile.flush()
+                            continue
+                        for ev in batch:
+                            line = f"data: {json.dumps(ev, ensure_ascii=False)}\n\n".encode("utf-8")
+                            self.wfile.write(line)
+                            if ev.get("type") in ("done", "error"):
+                                done_stream = True
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
+
+            m_file = re.match(r"^/api/jobs/([^/]+)/file/([A-Za-z0-9_.\-]+)$", path)
+            if m_file:
+                jid, fname = m_file.group(1), m_file.group(2)
+                with rt.jobs_lock:
+                    job = rt.jobs.get(jid)
+                if not job:
+                    self._send_json({"error": "job not found"}, 404)
+                    return
+                fp = Path(job["dir"]) / fname
+                if not fp.exists():
+                    self._send_json({"error": "file not found"}, 404)
+                    return
+                raw = fp.read_bytes()
+                mime = mimetypes.guess_type(str(fp))[0] or "application/octet-stream"
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+
+            self._send_json({"error": "not found"}, 404)
+
+        def do_POST(self) -> None:
+            parsed = urlparse(self.path)
+            if parsed.path != "/api/jobs":
+                self._send_json({"error": "not found"}, 404)
+                return
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+            jid = uuid.uuid4().hex[:10]
+            job_dir = rt.jobs_root / jid
+            job_dir.mkdir(parents=True, exist_ok=True)
+
+            sample_id = body.get("sample_id")
+            if sample_id and sample_id in rt.samples:
+                Image.open(rt.samples[sample_id]["path"]).convert("RGB").save(job_dir / "input.png")
+            elif body.get("image_data_url"):
+                raw_b64 = body["image_data_url"].split(",", 1)[-1]
+                Image.open(io.BytesIO(base64.b64decode(raw_b64))).convert("RGB").save(job_dir / "input.png")
+            else:
+                self._send_json({"error": "missing sample_id or image_data_url"}, 400)
+                return
+
+            job = {
+                "id": jid,
+                "dir": str(job_dir),
+                "status": "running",
+                "started_at": time.time(),
+                "config": body,
+                "events": [],
+                "cond": threading.Condition(),
+            }
+            with rt.jobs_lock:
+                rt.jobs[jid] = job
+            threading.Thread(target=_run_pipeline, args=(rt, job), daemon=True).start()
+            self._send_json({
+                "job_id": jid,
+                "input_url": f"/api/jobs/{jid}/file/input.png",
+                "events_url": f"/api/jobs/{jid}/events",
+            }, status=201)
+
+    return Handler
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=5000)
+    ap.add_argument("--chunks", default="/root/eval_work/results/qwen38_27b/_merged_chunks.jsonl")
+    ap.add_argument("--model-path", default="/root/Test/UniHIR/UniHIR")
+    ap.add_argument("--residency", default="expert", choices=["expert", "legacy"])
+    ap.add_argument("--jobs-dir", default="/root/Test/results/demo_jobs")
+    ap.add_argument("--qwen4-endpoint", default="http://127.0.0.1:18000/v1")
+    ap.add_argument("--qwen4-key-file", default="/root/Test/demo/restore_demo/.qwen4.key")
+    ap.add_argument("--qwen27-endpoint", default="http://127.0.0.1:8004/v1")
+    ap.add_argument("--qwen27-model", default="/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf")
+    ap.add_argument("--no-gpu", action="store_true")
+    args = ap.parse_args()
+
+    rt = Runtime(args)
+    ThreadingHTTPServer.allow_reuse_address = True
+    srv = ThreadingHTTPServer((args.host, args.port), make_handler(rt))
+    print(f"[demo] listening on http://{args.host}:{args.port}", flush=True)
+    rt.start_background_load()
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

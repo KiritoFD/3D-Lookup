@@ -1,5 +1,8 @@
 # 3D-Lookup · Stele3D
 
+> **📚 全新树状自举文档中心**：请从 [docs/README.md](docs/README.md) 进入（含 `/agents`、`/vlm`、`/deploy`、`/exp` 与自举配图 `/assets`）。
+> **🚀 实时流式修复 Demo**：见 [demo/restore_demo/README.md](demo/restore_demo/README.md)（`4094` GPU3 常驻 UniHIR + `3090` `Qwen4-35B-A3B` 4 并发）。
+
 用三角网格调查碑面。先给六向概览，再由模型决定查哪里、是否放大、换光或换视角、量哪条截面。局部图在原网格上重采样，不是把概览插值放大。结果会绑定到 `view_id`、相机和原三角面；实读、候选推断与损伤分开记录。不修改输入模型，不做修复生成。
 
 ## 1. CPU 快速验收
