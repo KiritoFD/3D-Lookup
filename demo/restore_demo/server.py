@@ -48,8 +48,10 @@ if str(REPO_ROOT / "UniHIR") not in sys.path:
 from benchmarks.stele_joint_eval.agent_grid_tools import (  # noqa: E402
     apply_column_shift,
     audit_grid_columns,
+    render_ab_col_pair,
     render_column_shift_choices,
     score_column_centering,
+    select_best_column_shift_cv,
     zoom_region_view,
 )
 from benchmarks.stele_joint_eval.agent_v5_core import (  # noqa: E402
@@ -152,6 +154,7 @@ class Runtime:
         self.retriever: JointRetriever | None = None
         self.inf = None
         self.invert_image = None
+        self.unihir_endpoint = str(getattr(args, "unihir_endpoint", "") or "").rstrip("/")
         self.ready_retriever = False
         self.ready_unihir = False
         self.load_error: str | None = None
@@ -159,8 +162,28 @@ class Runtime:
 
     def start_background_load(self) -> None:
         threading.Thread(target=self._load_retriever, daemon=True).start()
-        if not self.args.no_gpu:
+        if self.unihir_endpoint:
+            print(f"[demo] CPU-only mode: calling remote UniHIR service at {self.unihir_endpoint}", flush=True)
+            threading.Thread(target=self._watch_remote_unihir, daemon=True).start()
+        elif not self.args.no_gpu:
             threading.Thread(target=self._load_unihir, daemon=True).start()
+
+    def _watch_remote_unihir(self) -> None:
+        while True:
+            self.ready_unihir = self.probe_unihir()
+            time.sleep(5.0)
+
+    def probe_unihir(self) -> bool:
+        if not self.unihir_endpoint:
+            return self.ready_unihir
+        try:
+            with urllib.request.urlopen(f"{self.unihir_endpoint}/health", timeout=2.5) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            if d.get("load_s") is not None:
+                self.load_timings["unihir_s"] = d["load_s"]
+            return bool(d.get("ready"))
+        except Exception:
+            return False
 
     def _load_retriever(self) -> None:
         try:
@@ -966,17 +989,34 @@ def _agent_self_adjust_flagged_columns(
     *,
     pitch_x: float,
     max_cols: int = 3,
+    judge_backend: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Agent discrete column-box self-adjustment tool (L2/L1/0/R1/R2), verified by stroke centering."""
+    """Agent column-box self-adjustment: CV centering proposal + swap-invariant 2-panel L/R VLM check.
+
+    Why NOT 5-panel A..E? Live trace diagnostics proved 5-panel sheets induce severe position bias
+    (Qwen4 picked 'E' 8/8; Qwen3.8-27B picked 'A' or 'C'). Calling a 2-panel L/R check in BOTH orders
+    `(before, after)` AND `(after, before)` accepts a shift ONLY when the VLM flips consistently
+    to the same visual box (zero position bias). When GPU2 Qwen3.8-27B is online, routes the spatial
+    judge there (8/8 swap-consistent vs Qwen4 3/8).
+    """
     if not flagged:
         return []
     gray = np.asarray(img.convert("L"), dtype=np.float32)
     step = max(8, int(round(pitch_x * 0.18)))
     offsets = (-2 * step, -step, 0, step, 2 * step)
-    labels = {"A": offsets[0], "B": offsets[1], "C": offsets[2], "D": offsets[3], "E": offsets[4]}
     by_col: dict[int, list[dict[str, Any]]] = {}
     for c in cells:
         by_col.setdefault(int(c["column"]), []).append(c)
+
+    j_ep = (judge_backend or {}).get("endpoint") or endpoint
+    j_md = (judge_backend or {}).get("model") or model
+    j_ak = (judge_backend or {}).get("api_key") if judge_backend else api_key
+    j_tag = "qwen27_swap" if judge_backend else "active_swap"
+    q_txt = (
+        "左右两图 L 和 R 是同一竖列汉字的两种黄框位置。"
+        "哪一个黄框**更居中包住该列白字、左右黑边更对称且不切字/不蹭邻列**？"
+        '只输出JSON：{"choice":"L|R"}'
+    )
 
     applied: list[dict[str, Any]] = []
     worst = sorted(flagged, key=lambda x: float(x.get("centering_ratio", 1.0)))[:max_cols]
@@ -986,28 +1026,27 @@ def _agent_self_adjust_flagged_columns(
         if not c_list:
             continue
         before = score_column_centering(gray, c_list)["centering_ratio"]
-        choice_img = render_column_shift_choices(img, c_list, offsets=offsets)
-        try:
-            res = _safe_chat_json(
-                endpoint, model,
-                f"图中是同一列 C{cid:02d} 的 5 个盲选候选黄框（A、B、C、D、E，彼此水平平移）。\n"
-                "请只凭视觉判断：哪一个字母的黄框**最居中包住该列真实白字笔画、且左右两边最不切字/不蹭邻列**？\n"
-                '只输出单个JSON：{"choice":"A|B|C|D|E","reason":"简短理由"}',
-                choice_img, max_tokens=160, api_key=api_key,
-            )
-        except Exception:
-            continue
-        ch = str(res.get("choice") or "C").strip().upper()
-        dx = labels.get(ch, 0)
-        if dx == 0:
+        probe = select_best_column_shift_cv(gray, c_list, offsets, img.width)
+        dx = int(probe["best_dx"])
+        after = float(probe["best_ratio"])
+        if dx == 0 or after < before * 1.08:
             continue
         trial = copy.deepcopy(c_list)
-        apply_column_shift(trial, dx, img.width, reason="agent_col_shift_choice")
-        after = score_column_centering(gray, trial)["centering_ratio"]
-        # Guard: only accept VLM shift if centering energy does NOT degrade noticeably
-        if after >= before * 0.98 and after > before:
-            apply_column_shift(c_list, dx, img.width, reason="agent_col_shift_choice")
-            applied.append({"column": cid, "choice": ch, "dx_px": dx, "before": before, "after": after})
+        apply_column_shift(trial, dx, img.width, reason="agent_col_shift_cv_prop")
+        try:
+            im1 = render_ab_col_pair(img, c_list, trial)
+            im2 = render_ab_col_pair(img, trial, c_list)
+            p1 = str(_safe_chat_json(j_ep, j_md, q_txt, im1, max_tokens=80, api_key=j_ak).get("choice") or "").strip().upper()
+            p2 = str(_safe_chat_json(j_ep, j_md, q_txt, im2, max_tokens=80, api_key=j_ak).get("choice") or "").strip().upper()
+        except Exception:
+            continue
+        # Only accept if swap-invariant VLM agrees `after` is better in BOTH L/R orders!
+        if p1 == "R" and p2 == "L":
+            apply_column_shift(c_list, dx, img.width, reason=f"agent_col_shift_{j_tag}")
+            applied.append({
+                "column": cid, "choice": j_tag, "dx_px": dx,
+                "before": before, "after": after, "swap": f"{p1}/{p2}",
+            })
     return applied
 
 
@@ -1047,13 +1086,15 @@ def _agent_zoom_check_colophon_tail(
     if dark_f > 0.78 and float(mats["carved_ink"][ty0:ty1, lx0:lx1].mean()) < 0.05:
         return None
 
-    zoom_img, _ = zoom_region_view(img, tail_bbox, zoom=3.0, pad_ratio=0.75, show_box=True, label="colophon_tail")
+    zoom_img, _ = zoom_region_view(
+        img, tail_bbox, zoom=3.0, pad_ratio=0.75, show_box=True, autocontrast_cutoff=0.2, label="colophon_tail",
+    )
     try:
         res = _safe_chat_json(
             endpoint, model,
-            f"这是落款末字「{prev_ch}」紧下方的 3× 局部放大图（左未遮挡原图，右增强图带绿框）。\n"
-            "请严格只看绿框内**真实雕刻笔画**：是否确实还有一个风化/残损的繁体单字？\n"
-            "- 若只是空白石面或白斑石损噪点，必须返回 `has_char: false`。\n"
+            f"这是落款末字「{prev_ch}」紧下方的 3× 局部放大图（左未遮挡原图，右温和增强图带绿框）。\n"
+            "请只依据**左侧未遮挡原图**绿框对应位置的**真实雕刻笔画**：是否确实还有一个风化/残损的繁体单字？\n"
+            "- 若只是空白石面或无结构白斑石损噪点，必须返回 `has_char: false`。\n"
             "- 若确有字（如官职「別」下常见「駕」、年号末常见「年」），返回单个繁体字。\n"
             '只输出单个JSON：{"has_char":false,"ch":"","conf":0.0,"reason":"..."}',
             zoom_img, max_tokens=220, api_key=api_key,
@@ -1063,7 +1104,7 @@ def _agent_zoom_check_colophon_tail(
     if not res.get("has_char"):
         return None
     ch = str(res.get("ch") or "").strip()
-    if len(ch) != 1 or ch in ("□", "口", "?") or float(res.get("conf", 0) or 0) < 0.55:
+    if len(ch) != 1 or ch in ("□", "口", "?") or float(res.get("conf", 0) or 0) < 0.60:
         return None
     tch = prefer_traditional_glyph([ch], allow_unambiguous_s2t=True) or ch
     cand = {
@@ -1078,8 +1119,15 @@ def _agent_zoom_check_colophon_tail(
         "role": "colophon",
         "evidence_type": "submit_ooc_colophon",
     }
-    kept_t, _drop_t = audit_placed_edge_boxes_cv([cand], gray, mats, stats, "colophon")
-    return kept_t[0] if kept_t else None
+    # Gentle guard only against white outer paper / pure empty dark stone — weathered glyphs
+    # like FS159 C29 '駕' have nearly identical chalk histograms to speck noise, so defer to VLM!
+    bx0_c, by0_c, bx1_c, by1_c = cand["bbox_px"]
+    p_paper = float(mats["outer_paper"][by0_c:by1_c, bx0_c:bx1_c].mean())
+    p_dark = float((gray[by0_c:by1_c, bx0_c:bx1_c] <= stats["dark_thr"]).mean())
+    p_stroke = float(mats["carved_ink"][by0_c:by1_c, bx0_c:bx1_c].mean())
+    if p_paper > 0.40 or (p_dark > 0.78 and p_stroke < 0.04):
+        return None
+    return cand
 
 
 def _agent_self_audit_edge_boxes(
@@ -1213,10 +1261,12 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         )
         _emit(job, "log", {"msg": f"网格定位完成：{meta['n_columns']}×{meta['n_rows']} = {len(cells)} 格 ({timings['grid_s']}s){shift_txt}"})
         if grid_flagged:
-            _emit(job, "log", {"msg": f"网格居中审计提示：{[x['column'] for x in grid_flagged]} 列偏心度偏低，调用 Agent 离散调框工具..."})
+            _emit(job, "log", {"msg": f"网格居中审计提示：{[x['column'] for x in grid_flagged]} 列偏心度偏低，调用 CV 提议 + 交换不变 L/R 视觉复核..."})
+            q27_cfg = rt.backends.get("qwen38_27b_4094")
+            judge_cfg = q27_cfg if (q27_cfg and rt.probe_backend("qwen38_27b_4094")) else None
             col_adj = _agent_self_adjust_flagged_columns(
                 bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, cells, grid_flagged,
-                pitch_x=float(meta["pitch_x"]), max_cols=3,
+                pitch_x=float(meta["pitch_x"]), max_cols=3, judge_backend=judge_cfg,
             )
             if col_adj:
                 adj_txt = ", ".join(f"C{a['column']:02d} {a['choice']}({a['dx_px']:+d}px {a['before']:.2f}→{a['after']:.2f})" for a in col_adj)
@@ -1241,20 +1291,46 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
 
         def _task_dgl():
             nonlocal dgl_mask_img
-            if rt.args.no_gpu:
+            if rt.args.no_gpu and not rt.unihir_endpoint:
                 return
             t_d = time.perf_counter()
-            while not rt.ready_unihir:
-                time.sleep(0.5)
-            with rt.gpu_lock:
-                from external_understanding import generate_dgl_draft_artifacts
-                internal = rt.invert_image(img)
-                dgl = generate_dgl_draft_artifacts(rt.inf, internal, num_timesteps=dgl_steps, seed=42, blue_threshold=18.0)
-                dgl["draft_mask"].save(job_dir / "dgl_mask.png")
-                rt.invert_image(dgl["draft_image"].resize(img.size, Image.Resampling.LANCZOS)).save(job_dir / "dgl_draft.png")
-                dgl_mask_img = dgl["draft_mask"]
-                dgl_result["boxes"] = len(dgl["boxes"])
-                dgl_result["pixels"] = int((np.asarray(dgl_mask_img) > 127).sum())
+            if rt.unihir_endpoint:
+                while not rt.probe_unihir():
+                    time.sleep(1.0)
+                buf = io.BytesIO()
+                img.save(buf, format="PNG")
+                req = urllib.request.Request(
+                    f"{rt.unihir_endpoint}/api/dgl",
+                    data=json.dumps({
+                        "image_b64": base64.b64encode(buf.getvalue()).decode("ascii"),
+                        "num_timesteps": dgl_steps,
+                        "seed": 42,
+                        "blue_threshold": 18.0,
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=300) as resp:
+                    dr = json.loads(resp.read().decode("utf-8"))
+                mask_bytes = base64.b64decode(dr["draft_mask_b64"])
+                draft_bytes = base64.b64decode(dr["draft_image_b64"])
+                (job_dir / "dgl_mask.png").write_bytes(mask_bytes)
+                (job_dir / "dgl_draft.png").write_bytes(draft_bytes)
+                dgl_mask_img = Image.open(io.BytesIO(mask_bytes)).convert("L")
+                dgl_result["boxes"] = int(dr["boxes"])
+                dgl_result["pixels"] = int(dr["pixels"])
+            else:
+                while not rt.ready_unihir:
+                    time.sleep(0.5)
+                with rt.gpu_lock:
+                    from external_understanding import generate_dgl_draft_artifacts
+                    internal = rt.invert_image(img)
+                    dgl = generate_dgl_draft_artifacts(rt.inf, internal, num_timesteps=dgl_steps, seed=42, blue_threshold=18.0)
+                    dgl["draft_mask"].save(job_dir / "dgl_mask.png")
+                    rt.invert_image(dgl["draft_image"].resize(img.size, Image.Resampling.LANCZOS)).save(job_dir / "dgl_draft.png")
+                    dgl_mask_img = dgl["draft_mask"]
+                    dgl_result["boxes"] = len(dgl["boxes"])
+                    dgl_result["pixels"] = int((np.asarray(dgl_mask_img) > 127).sum())
             dgl_result["wall_s"] = round(time.perf_counter() - t_d, 2)
             # Emit DGL mask immediately to overlay on canvas!
             dgl_meta = attach_dgl_draft(
@@ -1602,44 +1678,88 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         })
         _emit(job, "log", {"msg": f"修复台账定稿：共提交 {len(subs)} 框（含库外边缘 {ooc_submitted_count} 框，简体泄漏 {simp_cnt}）"})
 
-        # 7. GPU3 Full AR + M0/M2/M4/M4_stele
-        if not rt.args.no_gpu and subs:
+        # 7. GPU3 Full AR + M0/M2/M4/M4_stele (via decoupled UniHIR HTTP service or local GPU)
+        if (rt.unihir_endpoint or not rt.args.no_gpu) and subs:
             _emit(job, "stage", {"stage": "full_ar", "label": f"GPU3 UniHIR Full AR 生成中（2048 × {steps} 步）..."})
             t_ar = time.perf_counter()
             stop_hb = threading.Event()
             def _hb():
                 while not stop_hb.wait(2.0):
                     el = time.perf_counter() - t_ar
-                    est = 70.0 if steps <= 30 else 95.0
+                    est = 70.0 if steps <= 30 else 105.0
                     _emit(job, "ar_progress", {"elapsed_s": round(el, 1), "est_s": est, "progress": min(0.96, round(el / est, 3))})
             hb_t = threading.Thread(target=_hb, daemon=True)
             hb_t.start()
+            metrics_out: dict[str, Any] = {}
             try:
-                with rt.gpu_lock:
-                    internal = rt.invert_image(img)
-                    cond_int, annotations, text_merge = _render_condition(rt.inf, internal, ledger["slots"])
-                    rt.invert_image(cond_int).save(job_dir / "condition.png")
-                    _emit(job, "condition_ready", {"condition_url": f"/api/jobs/{job['id']}/file/condition.png"})
-                    vt = _make_vae_transform(2048)
-                    gen_int = rt.inf.run_ar_conditioned_image(cond_int, vae_transform=vt, num_timesteps=steps, seed=42)
-                    raw_out = rt.invert_image(gen_int).convert("RGB")
-                    if raw_out.size != img.size:
-                        raw_out = raw_out.resize(img.size, Image.Resampling.LANCZOS)
-                    raw_out.save(job_dir / "M0.png")
-                    char_boxes = [list(a[:4]) for a in annotations]
-                    m2_img, _ = apply_mask_protection(img, raw_out, char_boxes, "M2", dgl_mask=dgl_mask_img, border=2, feather=6)
-                    m2_img.save(job_dir / "M2.png")
-                    m4_img, m4_mask = apply_mask_protection(img, raw_out, char_boxes, "M4", dgl_mask=dgl_mask_img, border=2, feather=6)
-                    m4_img.save(job_dir / "M4.png")
-                    if m4_mask is not None:
-                        m4_mask.save(job_dir / "mask_M4.png")
-                    m4s_img, m4s_mask = _apply_m4_stele(
-                        img, raw_out, char_boxes, dgl_mask_img, edge_cols_bbox,
-                        pitch=float(v8_stats["pitch_y"]),
+                if rt.unihir_endpoint:
+                    ib = io.BytesIO()
+                    img.save(ib, format="PNG")
+                    mb64 = None
+                    if dgl_mask_img is not None:
+                        mb = io.BytesIO()
+                        dgl_mask_img.save(mb, format="PNG")
+                        mb64 = base64.b64encode(mb.getvalue()).decode("ascii")
+                    req = urllib.request.Request(
+                        f"{rt.unihir_endpoint}/api/pipeline_ar",
+                        data=json.dumps({
+                            "image_b64": base64.b64encode(ib.getvalue()).decode("ascii"),
+                            "slots": ledger["slots"],
+                            "dgl_mask_b64": mb64,
+                            "edge_cols_bbox": edge_cols_bbox,
+                            "steps": steps,
+                            "seed": 42,
+                            "max_size": 2048,
+                            "pitch": float(v8_stats["pitch_y"]),
+                        }).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
                     )
-                    m4s_img.save(job_dir / "M4_stele.png")
-                    if m4s_mask is not None:
-                        m4s_mask.save(job_dir / "mask_M4_stele.png")
+                    with urllib.request.urlopen(req, timeout=600) as resp:
+                        ar_res = json.loads(resp.read().decode("utf-8"))
+                    for key_b, fname in (
+                        ("condition_b64", "condition.png"),
+                        ("M0_b64", "M0.png"),
+                        ("M2_b64", "M2.png"),
+                        ("M4_b64", "M4.png"),
+                        ("M4_stele_b64", "M4_stele.png"),
+                        ("mask_M4_b64", "mask_M4.png"),
+                        ("mask_M4_stele_b64", "mask_M4_stele.png"),
+                    ):
+                        if ar_res.get(key_b):
+                            (job_dir / fname).write_bytes(base64.b64decode(ar_res[key_b]))
+                    _emit(job, "condition_ready", {"condition_url": f"/api/jobs/{job['id']}/file/condition.png"})
+                    metrics_out = ar_res.get("metrics") or {}
+                else:
+                    with rt.gpu_lock:
+                        internal = rt.invert_image(img)
+                        cond_int, annotations, text_merge = _render_condition(rt.inf, internal, ledger["slots"])
+                        rt.invert_image(cond_int).save(job_dir / "condition.png")
+                        _emit(job, "condition_ready", {"condition_url": f"/api/jobs/{job['id']}/file/condition.png"})
+                        vt = _make_vae_transform(2048)
+                        gen_int = rt.inf.run_ar_conditioned_image(cond_int, vae_transform=vt, num_timesteps=steps, seed=42)
+                        raw_out = rt.invert_image(gen_int).convert("RGB")
+                        if raw_out.size != img.size:
+                            raw_out = raw_out.resize(img.size, Image.Resampling.LANCZOS)
+                        raw_out.save(job_dir / "M0.png")
+                        char_boxes = [list(a[:4]) for a in annotations]
+                        m2_img, _ = apply_mask_protection(img, raw_out, char_boxes, "M2", dgl_mask=dgl_mask_img, border=2, feather=6)
+                        m2_img.save(job_dir / "M2.png")
+                        m4_img, m4_mask = apply_mask_protection(img, raw_out, char_boxes, "M4", dgl_mask=dgl_mask_img, border=2, feather=6)
+                        m4_img.save(job_dir / "M4.png")
+                        if m4_mask is not None:
+                            m4_mask.save(job_dir / "mask_M4.png")
+                        m4s_img, m4s_mask = _apply_m4_stele(
+                            img, raw_out, char_boxes, dgl_mask_img, edge_cols_bbox,
+                            pitch=float(v8_stats["pitch_y"]),
+                        )
+                        m4s_img.save(job_dir / "M4_stele.png")
+                        if m4s_mask is not None:
+                            m4s_mask.save(job_dir / "mask_M4_stele.png")
+                        metrics_out = {
+                            "M4_stele": compute_image_metrics(m4s_img, img, edit_mask_l=m4s_mask, char_boxes_px=char_boxes),
+                            "M4": compute_image_metrics(m4_img, img, edit_mask_l=m4_mask, char_boxes_px=char_boxes),
+                        }
             finally:
                 stop_hb.set()
             timings["full_ar_s"] = round(time.perf_counter() - t_ar, 2)
@@ -1658,10 +1778,7 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     "final": final_url,
                     "ledger": f"/api/jobs/{job['id']}/file/ledger.json",
                 },
-                "metrics": {
-                    "M4_stele": compute_image_metrics(m4s_img, img, edit_mask_l=m4s_mask, char_boxes_px=char_boxes),
-                    "M4": compute_image_metrics(m4_img, img, edit_mask_l=m4_mask, char_boxes_px=char_boxes),
-                },
+                "metrics": metrics_out,
                 "wall_s": timings["full_ar_s"],
             })
 
@@ -1873,6 +1990,7 @@ def main() -> None:
     ap.add_argument("--qwen4-key-file", default="/root/Test/demo/restore_demo/.qwen4.key")
     ap.add_argument("--qwen27-endpoint", default="http://127.0.0.1:8004/v1")
     ap.add_argument("--qwen27-model", default="/root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf")
+    ap.add_argument("--unihir-endpoint", default="", help="Optional decoupled UniHIR HTTP service (e.g. http://127.0.0.1:6006) for CPU-only Demo mode")
     ap.add_argument("--no-gpu", action="store_true")
     args = ap.parse_args()
 

@@ -1467,7 +1467,7 @@ def render_edge_audit_sheet(
         return Image.new("RGB", (200, 80), (24, 24, 28))
     w, h = img.size
     tile = max(84, int(round(48 * zoom)))
-    pad_ctx = 16  # show surrounding context so VLM sees real direction of shifts!
+    pad_ctx = 22  # wider stone context so VLM sees real direction of shifts!
     row_h = tile + 14
     lbl_w = 56
     canvas_w = lbl_w + tile * 3 + 48
@@ -1491,10 +1491,15 @@ def render_edge_audit_sheet(
         od = ImageDraw.Draw(ov_tile)
         sx = tile / max(1, rx1 - rx0)
         sy = tile / max(1, ry1 - ry0)
-        od.rectangle(
-            [(x0 - rx0) * sx, (y0 - ry0) * sy, (x1 - rx0) * sx, (y1 - ry0) * sy],
-            outline=(60, 245, 165), width=2,
-        )
+        bx0_t, by0_t = (x0 - rx0) * sx, (y0 - ry0) * sy
+        bx1_t, by1_t = (x1 - rx0) * sx, (y1 - ry0) * sy
+        od.rectangle([bx0_t, by0_t, bx1_t, by1_t], outline=(60, 245, 165), width=2)
+        # Midpoint ticks make subtle vertical/horizontal offsets unmistakable
+        mx_t, my_t = 0.5 * (bx0_t + bx1_t), 0.5 * (by0_t + by1_t)
+        od.line([(mx_t, by0_t - 5), (mx_t, by0_t + 5)], fill=(60, 245, 165), width=2)
+        od.line([(mx_t, by1_t - 5), (mx_t, by1_t + 5)], fill=(60, 245, 165), width=2)
+        od.line([(bx0_t - 5, my_t), (bx0_t + 5, my_t)], fill=(60, 245, 165), width=2)
+        od.line([(bx1_t - 5, my_t), (bx1_t + 5, my_t)], fill=(60, 245, 165), width=2)
         yy = 6 + i * row_h
         draw.text((10, yy + tile // 2 - 10), f"#{i + 1}", fill=(255, 224, 110), font=f_id)
         canvas.paste(raw_tile, (lbl_w, yy))
@@ -1548,11 +1553,23 @@ def apply_discrete_shift_audit(
             old_e = float(mats["carved_ink"][bb[1]:bb[3], bb[0]:bb[2]].mean())
             new_e = float(mats["carved_ink"][nbb[1]:nbb[3], nbb[0]:nbb[2]].mean())
             new_chalk = float(mats["chalk_damage"][nbb[1]:nbb[3], nbb[0]:nbb[2]].mean())
-            if new_chalk < 0.55 and new_e >= old_e * 0.72:
-                actions.append({"id": i, "ch": p["ch"], "action": "shift", "dx": nx0 - bb[0], "dy": ny0 - bb[1]})
+            # Accept if box is clean (low chalk, no severe ink drop) OR strictly improves carved ink
+            # on weathered stone (e.g. FS159 C29 '主' old_e=0.122 -> new_e=0.175, +43% ink!).
+            gain_ok = (new_e >= old_e * 1.12 and new_chalk < 0.78)
+            keep_ok = (new_chalk < 0.55 and new_e >= old_e * 0.72)
+            if gain_ok or keep_ok:
+                actions.append({
+                    "id": i, "ch": p["ch"], "action": "shift",
+                    "dx": nx0 - bb[0], "dy": ny0 - bb[1],
+                    "old_e": round(old_e, 3), "new_e": round(new_e, 3),
+                })
                 bb = nbb
             else:
-                actions.append({"id": i, "ch": p["ch"], "action": "shift_rejected_low_ink", "old_e": round(old_e, 3), "new_e": round(new_e, 3)})
+                actions.append({
+                    "id": i, "ch": p["ch"], "action": "shift_rejected_low_ink",
+                    "old_e": round(old_e, 3), "new_e": round(new_e, 3),
+                    "new_chalk": round(new_chalk, 3),
+                })
         p2 = {**p, "bbox_px": bb, "audit_status": verdict}
         alt = str(it.get("alt_char") or "").strip()
         if verdict == "wrong_char" and len(alt) == 1 and alt != "□":

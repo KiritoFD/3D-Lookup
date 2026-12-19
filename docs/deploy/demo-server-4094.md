@@ -1,22 +1,46 @@
-# 4094 · Demo 服务运维、接口与排障
+# 4094 · 解耦三服务运维、接口与排障
 
-`demo/restore_demo/server.py` 是一个**零外部 Web 依赖**（纯 Python `ThreadingHTTPServer` + SSE）的流式修复服务，常驻 `JointRetriever`（`158,201` docs）与 `UniHIR`（GPU3 `--residency expert`）。
+当前服务拆分为三个独立进程：**改 Agent 工具、Prompt 或前端 HTML 时只需重启 CPU `server.py`，绝不重启 GPU3 `unihir_service.py` 或 GPU2 `Qwen3.8-27B`！**
 
 ---
 
-## 1. 标准启动命令（GPU3 独占）
+## 1. 三个常驻服务启动命令
 
+### A. GPU3 常驻 `UniHIR` 后端（`6006`，外网 `40303 → 6006`）
 ```bash
 cd /root/Test
 CUDA_VISIBLE_DEVICES=3 \
 PYTHONPATH=/root/Test:/root/Test/UniHIR \
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+nohup python3 -u /root/Test/demo/restore_demo/unihir_service.py \
+  --host 0.0.0.0 --port 6006 --residency expert \
+  > /root/Test/demo/restore_demo/unihir_service.log 2>&1 < /dev/null &
+```
+接口：
+- `GET /health`：返回 `ready / load_s / uptime_s / jobs_completed`
+- `POST /api/dgl`：执行 DGL Draft，返回 `draft_mask_b64`、`draft_image_b64`、`boxes`、`pixels`
+- `POST /api/pipeline_ar`：渲染 `condition` + `Full AR` + `M0/M2/M4/M4_stele` + 自适应纸边掩膜
+
+### B. GPU2 常驻 `Qwen3.8-27B`（`127.0.0.1:8004`，空间复核裁判 + 备选 VLM）
+```bash
+CUDA_VISIBLE_DEVICES=2 nohup /root/eval_work/llama.cpp/build/bin/llama-server \
+  -m /root/eval_work/models/qwen38/Qwen3.8-27B-UD-Q4_K_S.gguf \
+  --mmproj /root/eval_work/models/qwen38/mmproj-F16.gguf \
+  --host 127.0.0.1 --port 8004 -ngl 99 -np 4 -c 32768 --flash-attn on --jinja --no-warmup \
+  > /root/eval_work/qwen27.log 2>&1 < /dev/null &
+```
+
+### C. CPU-only Demo 编排服务（`5000`，外网 `40302 → 5000`）
+```bash
+cd /root/Test
+CUDA_VISIBLE_DEVICES="" \
+PYTHONPATH=/root/Test:/root/Test/UniHIR \
 nohup python3 -u /root/Test/demo/restore_demo/server.py \
-  --host 0.0.0.0 --port 5000 --residency expert \
+  --host 0.0.0.0 --port 5000 --unihir-endpoint http://127.0.0.1:6006 \
   > /root/Test/demo/restore_demo/server.log 2>&1 < /dev/null &
 ```
 
-> 宿主机已将 `40302 → 5000` 映射，外网访问：`http://10.176.54.16:40302`。
+> 宿主机已映射 `40302 → 5000`（Demo 网页：`http://10.176.54.16:40302`）与 `40303 → 6006`（UniHIR 健康检查）。不传 `--unihir-endpoint` 时保留本机 GPU 直连回退模式。
 
 ### 默认内置样张（`self.samples`）
 1. **`FS159`（默认首页）**：`觀佛三昧海經卷九叶二`（`1836×1033`，石纹较重，含 `C01` 标题「器」与 `C29` 同施主落款）

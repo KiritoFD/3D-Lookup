@@ -197,7 +197,15 @@ def test_skew_estimator_recovers_tilt():
 
 
 def test_agent_zoom_and_discrete_box_adjust():
-    from benchmarks.stele_joint_eval.agent_grid_tools import apply_box_adjust_discrete, zoom_region_view
+    from benchmarks.stele_joint_eval.agent_grid_tools import (
+        apply_box_adjust_discrete,
+        render_ab_col_pair,
+        render_ab_glyph_pair,
+        render_column_shift_choices,
+        select_best_column_shift_cv,
+        snap_single_glyph_cv,
+        zoom_region_view,
+    )
 
     im, col_gt = _make_synthetic_rubbing(chalk_below=True)
     # 1. Local magnification tool produces side-by-side raw + enhanced zoomed strip
@@ -215,3 +223,47 @@ def test_agent_zoom_and_discrete_box_adjust():
     # Extreme clamped input never leaves image bounds
     edge_b = apply_box_adjust_discrete([0, 0, 20, 20], (200, 200), dx_q=-2, dy_q=-2, dw_q=-1, dh_q=-1)
     assert edge_b[0] >= 0 and edge_b[1] >= 0 and edge_b[2] <= 200 and edge_b[3] <= 200
+
+    # 3. Zoomed 4-row A/B/C/D/E column shift strip stays compact & crisp
+    col_cells = [{"row": i + 1, "bbox_px": [b[0], b[1], b[2], b[3]]} for i, b in enumerate(col_gt)]
+    for i in range(4):
+        col_cells.append({"row": len(col_gt) + i + 1, "bbox_px": [col_gt[0][0], 420 + i * 35, col_gt[0][2], 450 + i * 35]})
+    choice_im = render_column_shift_choices(im, col_cells, offsets=(-20, -10, 0, 10, 20), crop_best_rows=4, zoom=1.6)
+    assert choice_im.width > 400 and choice_im.height < 600
+    gray = np.asarray(im.convert("L"), dtype=np.float32)
+    probe = select_best_column_shift_cv(gray, col_cells, (-20, -10, 0, 10, 20), im.width)
+    assert "best_dx" in probe and len(probe["scores"]) == 5
+
+    # 4. Swap-invariant 2-panel L/R renderers & bounded CV glyph snap
+    shifted = [{**c, "bbox_px": [c["bbox_px"][0] + 12, c["bbox_px"][1], c["bbox_px"][2] + 12, c["bbox_px"][3]]} for c in col_cells]
+    ab_col = render_ab_col_pair(im, col_cells, shifted)
+    assert ab_col.width > 200 and ab_col.height > 150
+    ab_gly = render_ab_glyph_pair(im, col_gt[0], [col_gt[0][0], col_gt[0][1] + 10, col_gt[0][2], col_gt[0][3] + 10])
+    assert ab_gly.width > 200 and ab_gly.height > 150
+    ink = (gray > 120)
+    snapped, s0, s1 = snap_single_glyph_cv(gray, {"carved_ink": ink}, [col_gt[0][0], col_gt[0][1] + 10, col_gt[0][2], col_gt[0][3] + 10])
+    assert s1 >= s0 and abs(snapped[1] - col_gt[0][1]) < 10
+
+
+def test_discrete_shift_audit_accepts_weathered_ink_gain():
+    # Weathered stone where chalk_damage=0.62 (>= 0.55), yet shifting onto the real glyph
+    # dramatically increases carved_ink (0.10 -> 0.25): MUST be accepted!
+    gray = np.full((120, 120), 120.0, dtype=np.float32)
+    carved = np.zeros((120, 120), dtype=bool)
+    carved[25:65, 30:70] = True
+    # Only half overlaps the shifted-down initial box [30, 45, 70, 85] -> moving up captures full glyph!
+    chalk = np.full((120, 120), True, dtype=bool)
+    chalk[0:10, :] = False  # chalk=0.62 inside target? use pattern for 0.62
+    chalk = np.zeros((120, 120), dtype=bool)
+    chalk[::5, :] = True
+    chalk[1::5, :] = True
+    chalk[2::5, :] = True  # 60% chalk everywhere
+    mats = {"carved_ink": carved, "chalk_damage": chalk, "outer_paper": np.zeros((120, 120), dtype=bool)}
+    stats = {"pitch_x": 50.0, "pitch_y": 50.0}
+    placed = [{"ch": "主", "bbox_px": [30, 45, 70, 85], "cv_stroke_frac": 0.25}]
+    upd, actions = apply_discrete_shift_audit(
+        placed, [{"id": 1, "status": "shifted", "dx_q": 0, "dy_q": -2}], gray, mats, stats, role="colophon",
+    )
+    assert actions and actions[0]["action"] == "shift"
+    assert upd[0]["bbox_px"][1] < 45
+    assert actions[0]["new_e"] > actions[0]["old_e"]

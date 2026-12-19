@@ -29,7 +29,8 @@ docs/
 │   ├── fs159-grid-and-c29.md          #   FS159（卷九）网格偏移诊断、弹性吸附、C29 行号锚定
 │   ├── ablations-v6-v7.md             #   v6 P0/P1 与 v7 大规模消融（DGL/SW/字形库/A2–A7）
 │   ├── edge-ooc-rollouts.md           #   边缘 OOC S1–S6 策略迭代与去毒结论
-│   └── edge-agent-v8.md               #   Edge Agent v8 通用边缘升级与全量实机报告
+│   ├── edge-agent-v8.md               #   Edge Agent v8 通用边缘升级与全量实机报告
+│   └── agent-tools-tuning.md          #   局部放大与自调框工具看图、读轨迹调优报告
 ├── assets/                            # 自举图片资产（全部为压缩优化后的相对路径资源）
 │   ├── fs138/                         #   卷六对比图、condition、M4_stele
 │   ├── fs159/                         #   卷九网格诊断、弹性纠偏、27B vs Qwen4、最终成品

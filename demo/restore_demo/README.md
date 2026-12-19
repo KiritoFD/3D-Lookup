@@ -6,18 +6,24 @@
 - **默认样张**：`FS159`（《觀佛三昧海經》卷九叶二），另内置 `FS138`（卷六叶二）与 `S5_00`（合成样例）
 
 ## 文件构成
-- [server.py](server.py)：后端 HTTP/SSE 服务、弹性网格、并行 OCR + DGL、门控与 `Full AR` 渲染
-- [index.html](index.html)：单页交互前端（`fitCanvas()` 等比锁定、实时叠字、门控/后端切换、原图/condition/`M4_stele` 对照）
+- [server.py](server.py)：**CPU-only** 编排后端（HTTP/SSE、弹性网格、并行 OCR、调用远程 `6006` UniHIR 与双 VLM 路由）
+- [unihir_service.py](unihir_service.py)：**GPU3 常驻** `UniHIR` HTTP 推理服务（`port 6006`，外网 `40303→6006`；`/health`、`/api/dgl`、`/api/pipeline_ar`）
+- [index.html](index.html)：单页交互前端（`fitCanvas()` 等比锁定、交互式 `3×` 放大镜、实时叠字、门控/后端切换）
 
-## 快速启动（`4094` GPU3）
+## 快速启动（解耦三服务，`4094`）
 
 ```bash
-cd /root/Test
-CUDA_VISIBLE_DEVICES=3 \
-PYTHONPATH=/root/Test:/root/Test/UniHIR \
+# 1. GPU3 常驻 UniHIR（改 Agent/前端时绝不重启！）
+CUDA_VISIBLE_DEVICES=3 PYTHONPATH=/root/Test:/root/Test/UniHIR \
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+nohup python3 -u /root/Test/demo/restore_demo/unihir_service.py \
+  --host 0.0.0.0 --port 6006 --residency expert \
+  > /root/Test/demo/restore_demo/unihir_service.log 2>&1 < /dev/null &
+
+# 2. CPU-only Demo 编排服务（0 MiB GPU，可随时热重启）
+CUDA_VISIBLE_DEVICES="" PYTHONPATH=/root/Test:/root/Test/UniHIR \
 nohup python3 -u /root/Test/demo/restore_demo/server.py \
-  --host 0.0.0.0 --port 5000 --residency expert \
+  --host 0.0.0.0 --port 5000 --unihir-endpoint http://127.0.0.1:6006 \
   > /root/Test/demo/restore_demo/server.log 2>&1 < /dev/null &
 ```
 
