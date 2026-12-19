@@ -60,6 +60,15 @@ from benchmarks.stele_joint_eval.chinese_variants import (  # noqa: E402
     is_simplified_only,
     prefer_traditional_glyph,
 )
+from benchmarks.stele_joint_eval.edge_agent_v8 import (  # noqa: E402
+    align_chars_to_peaks_dp,
+    audit_placed_edge_boxes_cv,
+    build_adaptive_m4_stele_mask,
+    classify_edge_role_v8,
+    detect_edge_segments_v8,
+    locate_grid_v8,
+    render_dynamic_ruler_strip,
+)
 from benchmarks.stele_joint_eval.edge_ooc_reasoner import infer_doc_juan_context  # noqa: E402
 from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics  # noqa: E402
 from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever  # noqa: E402
@@ -525,8 +534,18 @@ def _place_ooc_groups_on_real_ink(
     role: str,
     groups: list[dict[str, Any]],
     juan_ctx: dict[str, Any],
+    *,
+    v8_gray: np.ndarray | None = None,
+    v8_stats: dict[str, float] | None = None,
+    v8_mats: dict[str, np.ndarray] | None = None,
+    v8_segs: list[Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Map OOC group characters cleanly onto real carved ink locations (never R01 blank margin!)."""
+    """Map OOC group characters cleanly onto real carved ink locations (never R01 blank margin!).
+
+    When v8_stats/v8_mats are provided, colophon placement uses Edge Agent v8's 1D monotone DP
+    peak anchoring + per-segment horizontal centroid tracking (fixes FS138 C29 天慶元年 +18px shift
+    and FS159 C29 non-uniform vertical pitch), followed by interior-protected CV chalk rejection.
+    """
     col_cells = sorted(col_cells, key=lambda c: int(c["row"]))
     # Extract clean character lists per non-empty group.
     clean_groups: list[list[dict[str, Any]]] = []
@@ -597,12 +616,18 @@ def _place_ooc_groups_on_real_ink(
             flat_t = [co for grp in clean_groups for co in grp]
             flat_s = "".join(co["ch"] for co in flat_t)
             first_run_len = len(glyph_runs[0]) if glyph_runs else 0
-            # 1) Strip spurious '第'/'卷' right before single-char juan_label (e.g. 經第六 -> 經六).
-            for spurious in ("第", "卷"):
-                pat = f"經{spurious}{j_lbl}"
+            # 1) Strip spurious '第'/'卷' right around single-char juan_label (e.g. 經第六卷第二 -> 經六二, 經第六 -> 經六).
+            for pat, drop_rel in (
+                (f"經第{j_lbl}卷第", [1, 3, 4]),
+                (f"經第{j_lbl}卷", [1, 3]),
+                (f"經卷第{j_lbl}", [1, 2]),
+                (f"經第{j_lbl}", [1]),
+                (f"經卷{j_lbl}", [1]),
+            ):
                 if pat in flat_s:
-                    pos = flat_s.index(pat) + 1
-                    clean_groups = _drop_char_at(clean_groups, pos)
+                    base_p = flat_s.index(pat)
+                    for off in reversed(drop_rel):
+                        clean_groups = _drop_char_at(clean_groups, base_p + off)
                     flat_t = [co for grp in clean_groups for co in grp]
                     flat_s = "".join(co["ch"] for co in flat_t)
                     break
@@ -612,7 +637,6 @@ def _place_ooc_groups_on_real_ink(
             pat_jing = f"經{j_lbl}"
             if first_run_len >= 5 and pat_jing in flat_s:
                 j_pos = flat_s.index(pat_jing)
-                # Length of group[0] vs first_run_len
                 if len(clean_groups[0]) == first_run_len + 1 and j_pos < len(clean_groups[0]):
                     clean_groups = _drop_char_at(clean_groups, j_pos)
 
@@ -693,7 +717,8 @@ def _place_ooc_groups_on_real_ink(
                     cur_i += 1
     else:
         # Colophon: OCR-first placement! Prefer explicit VLM-reported physical (start_row..end_row)
-        # from the clean gutter-tick strip so spalled chalk patches NEVER hijack readable glyphs!
+        # from the dynamic gutter-tick strip, refined by Edge Agent v8 DP peak anchoring +
+        # per-segment x-centroid tracking + interior-protected CV chalk gate!
         row_map = {int(c["row"]): c for c in col_cells}
         has_row_spans = all(
             sr is not None and er is not None and sr in row_map and er in row_map and er >= sr
@@ -701,6 +726,52 @@ def _place_ooc_groups_on_real_ink(
         )
         col_x0 = int(min(c["bbox_px"][0] for c in col_cells))
         col_x1 = int(max(c["bbox_px"][2] for c in col_cells))
+        if has_row_spans and v8_gray is not None and v8_stats is not None and v8_mats is not None:
+            px_v8 = float(v8_stats["pitch_x"])
+            py_v8 = float(v8_stats["pitch_y"])
+            raw_placed: list[dict[str, Any]] = []
+            for grp, (sr, er) in zip(clean_groups, group_spans):
+                by0 = int(row_map[sr]["bbox_px"][1])
+                by1 = int(row_map[er]["bbox_px"][3])
+                x_hint: float | None = None
+                loc_py: float | None = None
+                if v8_segs:
+                    ov_segs = [s for s in v8_segs if min(by1, s.bbox_px[3]) - max(by0, s.bbox_px[1]) > 0.3 * py_v8]
+                    if ov_segs:
+                        best_s = max(ov_segs, key=lambda s: min(by1, s.bbox_px[3]) - max(by0, s.bbox_px[1]))
+                        # NEVER let a fragmented CV segment shrink VLM's clean gutter-tick [by0..by1]
+                        # inward (which squeezed FS159 C29 '施主陳國別' into '陳國別'!).
+                        # Use CV segment only for x_center tracking & full-coverage local_pitch_y.
+                        seg_cov = (min(by1, best_s.bbox_px[3]) - max(by0, best_s.bbox_px[1])) / max(1.0, float(by1 - by0))
+                        if col_x0 - px_v8 * 0.12 <= best_s.x_center <= col_x1 + px_v8 * 0.12:
+                            x_hint = best_s.x_center
+                        if seg_cov >= 0.85 and best_s.local_pitch_y >= py_v8 * 0.55:
+                            loc_py = best_s.local_pitch_y
+                sx0 = max(0, col_x0 - int(round(px_v8 * 0.14)))
+                sx1 = min(img.width, col_x1 + int(round(px_v8 * 0.14)))
+                g_placed = align_chars_to_peaks_dp(
+                    v8_gray, v8_mats, v8_stats, grp, by0, by1, sx0, sx1,
+                    local_pitch_y=loc_py, x_center_hint=x_hint,
+                )
+                raw_placed.extend(g_placed)
+            kept_p, _dropped_p = audit_placed_edge_boxes_cv(raw_placed, v8_gray, v8_mats, v8_stats, role)
+            for seq_idx, p in enumerate(kept_p, start=1):
+                gbb = p["bbox_px"]
+                cy = 0.5 * (gbb[1] + gbb[3])
+                nearest = min(col_cells, key=lambda c: abs((c["bbox_px"][1] + c["bbox_px"][3]) * 0.5 - cy))
+                placed.append({
+                    "cell": nearest,
+                    "cell_id": f"C{col_id:02d}_OOC{seq_idx:02d}",
+                    "column": col_id,
+                    "row": int(nearest["row"]),
+                    "bbox_px": gbb,
+                    "ch": p["ch"],
+                    "tier": p["tier"],
+                    "top_k": p["top_k"],
+                    "role": role,
+                    "evidence_type": "submit_ooc_colophon",
+                })
+            return placed
         if has_row_spans:
             gray_col = np.asarray(img.convert("L"), dtype=np.float32)
             assignments = []
@@ -805,22 +876,42 @@ def _render_ooc_role_gated(
     img: Image.Image,
     col_cells: list[dict[str, Any]],
     juan_ctx: dict[str, Any],
+    *,
+    is_outermost: bool = True,
+    aligned_ratio: float = 0.0,
+    v8_stats: dict[str, float] | None = None,
+    v8_segs: list[Any] | None = None,
 ) -> dict[str, Any]:
-    """Wave-3 role-gated OOC reasoning on a single outside-span edge column."""
+    """Wave-4 zero-hardcode role-gated OOC reasoning (Edge Agent v8)."""
     strip = _plain_column_strip(img, col_cells, pad_x=16)
+    n_rows = len(col_cells)
     blind = _safe_chat_json(
         endpoint, model,
-        "这是古籍碑刻拓片最边缘的一整列竖排图（左原图，右增强图）。\n"
-        "1. 判断角色 role：`title`（经题/卷号/叶号）| `colophon`（施主落款/纪年）| `margin`（空白）。\n"
-        "2. 从上到下识别可见繁体字（模糊处用 □，跳过大块空白噪点）。\n"
-        '只输出单个JSON对象：{"role":"title|colophon|margin","text":"...","groups":[{"text":"...","count":0}]}',
+        "这是古籍碑刻拓片边缘的一整列竖排图（左原图，右增强图）。\n"
+        "1. 判断角色 role：`title`（经题/卷号/叶号）| `colophon`（施主落款/纪年）| `body`（正文经文）| `margin`（空白）。\n"
+        "2. 从上到下识别可见繁体字（模糊处用 □，跳过大块空白或白斑石损噪点）。\n"
+        '只输出单个JSON对象：{"role":"title|colophon|body|margin","text":"...","groups":[{"text":"...","count":0}]}',
         strip, max_tokens=500, api_key=api_key,
     )
-    role = str(blind.get("role", "margin")) if isinstance(blind, dict) else "margin"
+    blind_role = str(blind.get("role", "margin")).lower() if isinstance(blind, dict) else "margin"
     blind_text = str(blind.get("text") or "") if isinstance(blind, dict) else ""
     title_str = str(juan_ctx.get("title") or "")
-    if sum(1 for ch in set(blind_text) if ch != "□" and ch.strip() and ch in title_str) >= 3:
-        role = "title"
+    if v8_stats is not None:
+        role_info = classify_edge_role_v8(
+            col_cells,
+            is_outermost=is_outermost,
+            aligned_ratio=aligned_ratio,
+            segments=v8_segs or [],
+            blind_role_hint=blind_role,
+            blind_text=blind_text,
+            doc_title=title_str,
+            body_pitch_y=float(v8_stats["pitch_y"]),
+        )
+        role = role_info["role"]
+    else:
+        role = blind_role
+        if sum(1 for ch in set(blind_text) if ch != "□" and ch.strip() and ch in title_str) >= 3:
+            role = "title"
 
     if role == "title":
         j_lbl = juan_ctx.get("juan_label") or ""
@@ -834,16 +925,19 @@ def _render_ooc_role_gated(
             strip, max_tokens=800, api_key=api_key,
         )
     elif role == "colophon":
-        tick_strip = _gutter_tick_strip(img, col_cells, pad_x=14)
+        tick_strip = (
+            render_dynamic_ruler_strip(img, col_cells, v8_stats, segments=None, zoom=2.0)
+            if v8_stats is not None else _gutter_tick_strip(img, col_cells, pad_x=14)
+        )
         res = _safe_chat_json(
             endpoint, model,
-            f"这是施主落款/纪年列（左原图，右增强图；最左侧栏标有行号刻度 R01-R17；不提供经文）。盲识初读：「{blind_text}」。\n"
+            f"这是施主落款/纪年列（左原图，右增强图；最左侧栏标有行号刻度 R01-R{n_rows:02d}；严格不提供经文）。盲识初读：「{blind_text}」。\n"
             "原则：**OCR 优先，推断仅用于严重残损无法直接识读的字位**。\n"
-            "请严格按图中**真正有刻字且连成段落**的墨迹块分组，并标出每段真实的起始行号 `start_row` 和结束行号 `end_row`（1..17）以及精确繁体字：\n"
+            "请严格按图中**真正有刻字且连成段落**的墨迹块分组，并标出每段真实的起始行号 `start_row` 和结束行号 `end_row`（1.." + f"{n_rows}" + "）以及精确繁体字：\n"
             "- 跳过顶部/底部空白石面与杂乱白斑石损噪点，绝不能把噪点算进起止行号；\n"
             "- 若只有一段落款，只输出 1 个 group；若有两段（施主官职 + 纪年），分别输出 2 个 group 及各自起止行号；\n"
             "- 严禁在空白石面编造姓名、亲属或不存在的年号；\n"
-            "- 官职常见「施主某地別駕」（注意是「主」不是「車」、「駕」不是「乘」）；四字年号通常以「年」结尾；\n"
+            "- 官职常见「施主某地別駕」（注意是「主」不是「車」、「駕」不是「乘」；若「別」紧下方仍有风化笔画请仔细核对是否为「駕」）；四字年号通常以「年」结尾；\n"
             "- 模糊但历史候选不唯一处标 `ooc_speculative_guess` 并给 `top_k`。\n"
             '只输出单个JSON：{"groups":[{"text":"第一段","start_row":7,"end_row":12,"chars":[{"ch":"字","tier":"ooc_ocr_confirmed|ooc_history_constrained|ooc_speculative_guess","top_k":[]}]}]}',
             tick_strip, max_tokens=900, api_key=api_key,
@@ -889,18 +983,14 @@ def _render_condition(inf, internal_img: Image.Image, slots: list[dict]):
     return inf.anno_render.create_comparison_image(internal_img, annotations), annotations, text_merge
 
 
-def _apply_m4_stele(src: Image.Image, raw: Image.Image, char_boxes: list[list[int]], dgl_mask: Image.Image | None, edge_cols_bbox: list[list[int]]):
+def _apply_m4_stele(src: Image.Image, raw: Image.Image, char_boxes: list[list[int]], dgl_mask: Image.Image | None, edge_cols_bbox: list[list[int]], *, pitch: float = 54.0):
     m4_img, m4_mask = apply_mask_protection(src, raw, char_boxes, "M4", dgl_mask=dgl_mask, border=2, feather=6)
     if m4_mask is None:
         return m4_img, None
-    w, h = src.size
-    em = np.asarray(m4_mask, dtype=np.uint8).copy()
-    stele_edges = np.zeros((h, w), dtype=np.uint8)
-    for x0, y0, x1, y1 in edge_cols_bbox:
-        stele_edges[max(46, y0):min(h - 44, y1), max(30, x0):min(w - 30, x1)] = 255
-    stele_img = Image.fromarray(stele_edges).filter(ImageFilter.GaussianBlur(radius=6))
-    comb = np.maximum(em, np.asarray(stele_img, dtype=np.uint8))
-    comb_img = Image.fromarray(comb, mode="L")
+    comb_img = build_adaptive_m4_stele_mask(src, m4_mask, edge_cols_bbox, pitch=pitch)
+    if comb_img is None:
+        return m4_img, m4_mask
+    comb = np.asarray(comb_img, dtype=np.uint8)
     alpha = (comb.astype(np.float32) / 255.0)[:, :, None]
     comp = np.clip(np.asarray(raw, dtype=np.float32) * alpha + np.asarray(src, dtype=np.float32) * (1.0 - alpha), 0, 255).astype(np.uint8)
     return Image.fromarray(comp, mode="RGB"), comb_img
@@ -926,22 +1016,19 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
 
     timings: dict[str, float] = {}
     try:
-        # 1. Input + Grid
-        _emit(job, "stage", {"stage": "grid", "label": "网格定位中..."})
+        # 1. Input + Edge Agent v8 2D Elastic Grid (x elastic + y keystone strip + tilt!)
+        _emit(job, "stage", {"stage": "grid", "label": "网格定位中 (Edge v8 2D 弹性吸附)..."})
         t0 = time.perf_counter()
         img_path = job_dir / "input.png"
         img = Image.open(img_path).convert("RGB")
-        grid = locate_grid(str(img_path), elastic_snap=True)
+        grid = locate_grid_v8(str(img_path), deskew=False, elastic_x=True, elastic_y_strip=True, refine_col_tilt=True)
         cells = grid["cells"]
         meta = grid["meta"]
+        v8_stats = grid["stats"]
+        v8_mats = grid["materials"]
         col_shifts = meta.get("col_shifts_px") or {}
         grid_flagged = audit_grid_columns(img, cells)
         gray = np.asarray(img.convert("L"), dtype=np.float32)
-        med, bright = float(np.median(gray)), float(np.percentile(gray, 99.5))
-        ink_th = med + 0.45 * max(1.0, bright - med)
-        for c in cells:
-            x0, y0, x1, y1 = c["bbox_px"]
-            c["ink_fraction"] = round(float((gray[y0:y1, x0:x1] >= ink_th).mean()), 4)
         timings["grid_s"] = round(time.perf_counter() - t0, 2)
 
         _emit(job, "grid", {
@@ -1112,18 +1199,22 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         if best:
             anc_off = best.text_offset + (best.pairs[0][1] if best.pairs else 0)
             juan_ctx = infer_doc_juan_context(rt.chunks_path, best.doc_id, anc_off, doc_cache=rt.doc_cache)
-            # Guard: prevent rightmost title column (C01) from being hijacked by body SW alignment
-            # (e.g. FS138 C01_R08..R17 getting matched to '見衆生癩病癰瘡'!), which must go to ooc_edge [title].
+            # Zero-hardcode title hijack guard: scan up to 2 outermost columns on each side!
             title_str = str(juan_ctx.get("title") or "")
-            c01_cells = [c for c in cells if int(c["column"]) == 1]
-            c01_vis = "".join(str(c.get("visual_char") or "") for c in sorted(c01_cells, key=lambda x: int(x["row"])))
-            c01_title_hits = sum(1 for ch in set(c01_vis) if ch.strip() and ch in title_str)
-            c01_aligned = [c for c in c01_cells if (c.get("alignment") or {}).get("character")]
-            if c01_title_hits >= 3 and c01_aligned:
-                for c in c01_cells:
-                    c["alignment"] = None
-                ext_idxs = [i for i in ext_idxs if int(cells[i]["column"]) != 1]
-                _emit(job, "log", {"msg": f"保护边缘标题列 C01（命中经名 {c01_title_hits} 字），清除误对齐的正文 {len(c01_aligned)} 格并交由 ooc_edge[title]"})
+            max_col_id = max(int(c["column"]) for c in cells)
+            edge_scan_ids = sorted({1, min(2, max_col_id), max(1, max_col_id - 1), max_col_id})
+            for eid in edge_scan_ids:
+                e_cells = [c for c in cells if int(c["column"]) == eid]
+                if not e_cells:
+                    continue
+                e_vis = "".join(str(c.get("visual_char") or "") for c in sorted(e_cells, key=lambda x: int(x["row"])))
+                e_hits = sum(1 for ch in set(e_vis) if ch.strip() and ch in title_str)
+                e_aln = [c for c in e_cells if (c.get("alignment") or {}).get("character")]
+                if e_hits >= 3 and len(e_aln) / max(1, len(e_cells)) < 0.70 and e_aln:
+                    for c in e_cells:
+                        c["alignment"] = None
+                    ext_idxs = [i for i in ext_idxs if int(cells[i]["column"]) != eid]
+                    _emit(job, "log", {"msg": f"保护边缘标题列 C{eid:02d}（命中经名 {e_hits} 字），清除误对齐的正文 {len(e_aln)} 格并交由 ooc_edge[title]"})
         timings["align_s"] = round(time.perf_counter() - t_a, 2)
 
         aligned_cells = [c for c in cells if (c.get("alignment") or {}).get("character")]
@@ -1215,14 +1306,15 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                 for idx, c in enumerate(cells):
                     if idx < span[0] or idx > span[1]:
                         ooc_by_col.setdefault(int(c["column"]), []).append(c)
-                # Ensure C01 is also included if its alignment was cleared by the title guard.
-                if all(not (c.get("alignment") or {}).get("character") for c in cells if int(c["column"]) == 1):
-                    c01_all = [c for c in cells if int(c["column"]) == 1]
-                    if c01_all:
-                        ooc_by_col[1] = c01_all
                 ooc_updates = []
                 existing_slot_ids = {s["cell_id"] for s in ledger["slots"] if s.get("disposition") == "submit"}
-                outer_cols = (1, max(int(c["column"]) for c in cells))
+                max_col_id = max(int(c["column"]) for c in cells)
+                outer_cols = (1, max_col_id)
+                # Ensure any cleared outer title column is included
+                for check_cid in (1, max_col_id):
+                    cc_all = [c for c in cells if int(c["column"]) == check_cid]
+                    if cc_all and all(not (c.get("alignment") or {}).get("character") for c in cc_all):
+                        ooc_by_col.setdefault(check_cid, cc_all)
                 for col_id, c_list in sorted(ooc_by_col.items()):
                     c_list.sort(key=lambda x: int(x["row"]))
                     bx0 = min(c["bbox_px"][0] for c in c_list)
@@ -1231,17 +1323,30 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     by1 = max(c["bbox_px"][3] for c in c_list)
                     edge_cols_bbox.append([bx0, by0, bx1, by1])
                     try:
-                        ooc_res = _render_ooc_role_gated(bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, c_list, juan_ctx)
+                        c_segs = detect_edge_segments_v8(gray, c_list, v8_stats, v8_mats)
+                        aln_cnt = sum(1 for c in c_list if (c.get("alignment") or {}).get("character"))
+                        aln_ratio = aln_cnt / max(1, len(c_list))
+                        ooc_res = _render_ooc_role_gated(
+                            bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, c_list, juan_ctx,
+                            is_outermost=(col_id in outer_cols),
+                            aligned_ratio=aln_ratio,
+                            v8_stats=v8_stats,
+                            v8_segs=c_segs,
+                        )
                         role = ooc_res["role"]
                         groups = (ooc_res["result"] or {}).get("groups") or []
                         flat = " ".join(str(g.get("text") or "") for g in groups if isinstance(g, dict))
-                        # Guard: never shrink an interior body column (e.g. C28 '願世尊加我威神' dropped
-                        # out of body span) into 34x34 colophon miniature boxes!
+                        if role == "body_edge":
+                            _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 判定为 [body_edge]，交由正文对齐/外推保护"})
+                            continue
                         if role == "colophon" and col_id not in outer_cols:
                             _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 跳过 [colophon] 保护：非最外缘列 ({flat or ooc_res['blind_text']})"})
                             continue
                         _emit(job, "log", {"msg": f"边缘 C{col_id:02d} [{role}]: {flat or ooc_res['blind_text']}"})
-                        placed = _place_ooc_groups_on_real_ink(img, c_list, role, groups, juan_ctx)
+                        placed = _place_ooc_groups_on_real_ink(
+                            img, c_list, role, groups, juan_ctx,
+                            v8_gray=gray, v8_stats=v8_stats, v8_mats=v8_mats, v8_segs=c_segs,
+                        )
                         for p in placed:
                             cid = p["cell_id"]
                             if cid in existing_slot_ids:
@@ -1328,7 +1433,10 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     m4_img.save(job_dir / "M4.png")
                     if m4_mask is not None:
                         m4_mask.save(job_dir / "mask_M4.png")
-                    m4s_img, m4s_mask = _apply_m4_stele(img, raw_out, char_boxes, dgl_mask_img, edge_cols_bbox)
+                    m4s_img, m4s_mask = _apply_m4_stele(
+                        img, raw_out, char_boxes, dgl_mask_img, edge_cols_bbox,
+                        pitch=float(v8_stats["pitch_y"]),
+                    )
                     m4s_img.save(job_dir / "M4_stele.png")
                     if m4s_mask is not None:
                         m4s_mask.save(job_dir / "mask_M4_stele.png")

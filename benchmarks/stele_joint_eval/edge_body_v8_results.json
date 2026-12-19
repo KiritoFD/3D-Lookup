@@ -1,0 +1,30 @@
+{
+  "edge_head_tail_erase": {
+    "legacy_sw_acc": 0.6992,
+    "v7_semiglobal_acc": 1.0,
+    "gain": 0.3008,
+    "legacy_sw_blk_fp": 0.0,
+    "v7_blk_fp": 0.0
+  },
+  "outer_col_50pct_erase": {
+    "legacy_sw_acc": 0.7547,
+    "v7_semiglobal_acc": 1.0,
+    "gain": 0.2453,
+    "legacy_sw_blk_fp": 0.0,
+    "v7_blk_fp": 0.0
+  },
+  "edge_mixed_realistic": {
+    "legacy_sw_acc": 0.6275,
+    "v7_semiglobal_acc": 1.0,
+    "gain": 0.3725,
+    "legacy_sw_blk_fp": 0.0,
+    "v7_blk_fp": 0.0
+  },
+  "edge_with_blanks": {
+    "legacy_sw_acc": 0.7738,
+    "v7_semiglobal_acc": 1.0,
+    "gain": 0.2262,
+    "legacy_sw_blk_fp": 0.0,
+    "v7_blk_fp": 0.0
+  }
+}
