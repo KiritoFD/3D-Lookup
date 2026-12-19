@@ -63,8 +63,10 @@ def _load_ui_font(size: int) -> ImageFont.ImageFont:
 
 def _load_cjk_font(size: int) -> ImageFont.ImageFont:
     for p in (
-        "/root/Test/UniHIR/fonts/KaiXinSongA.ttf",
-        "/root/Test/UniHIR/fonts/TH-Tshyn-P0.ttf",
+        "/root/Test/UniHIR/font/KaiXinSongA.ttf",
+        "/root/Test/UniHIR/font/TH-Tshyn-P0.ttf",
+        str(Path(__file__).resolve().parents[2] / "UniHIR" / "font" / "KaiXinSongA.ttf"),
+        str(Path(__file__).resolve().parents[2] / "UniHIR" / "font" / "TH-Tshyn-P0.ttf"),
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
         "C:/Windows/Fonts/simkai.ttf",
@@ -732,6 +734,26 @@ def locate_grid_v8(
                 "disposition": "unresolved",
             })
 
+    # 4b. Guarantee zero horizontal overlap between adjacent columns on EVERY row!
+    # Step 4 (refine_col_tilt) shifts each column independently, which previously caused
+    # FS159 C28 <-> C27 to overlap by 9-19px and slice the left radical off '說/於/往/昔'!
+    if n_cols >= 2 and cells:
+        by_row: dict[int, list[dict[str, Any]]] = {}
+        for c in cells:
+            by_row.setdefault(int(c["row"]), []).append(c)
+        for r_cells in by_row.values():
+            r_cells.sort(key=lambda c: 0.5 * (c["bbox_px"][0] + c["bbox_px"][2]))
+            for k in range(len(r_cells) - 1):
+                lc, rc = r_cells[k], r_cells[k + 1]
+                lx0, ly0, lx1, ly1 = lc["bbox_px"]
+                rx0, ry0, rx1, ry1 = rc["bbox_px"]
+                if lx1 > rx0:
+                    mid = (lx1 + rx0) // 2
+                    min_w = 12
+                    mid = max(lx0 + min_w, min(rx1 - min_w, mid))
+                    lc["bbox_px"] = [lx0, ly0, mid, ly1]
+                    rc["bbox_px"] = [mid, ry0, rx1, ry1]
+
     y_shifts_edge = {
         "rightmost_bot_dy": round(col_y_centers[-1][-1] - uy[-1], 1) if n_cols and n_rows else 0.0,
         "leftmost_bot_dy": round(col_y_centers[0][-1] - uy[-1], 1) if n_cols and n_rows else 0.0,
@@ -1353,13 +1375,15 @@ def classify_edge_role_v8(
         return {"role": "body_edge", "confidence": 0.90, "reason": f"aligned_ratio={aligned_ratio:.2f}"}
 
     # Guard 3: Interior non-outermost column is never colophon unless clearly small-font AND strong lexicon
+    # and never title unless strong doc_title overlap (>= 3 hits) — prevents terminal body columns
+    # like FS159 C28 (7/17 = 41% aligned '願世尊加我威神') from being hijacked into [title]!
     if not is_outermost:
         if has_small_font and colophon_hits >= 2 and aligned_ratio < 0.25:
             return {"role": "colophon", "confidence": 0.78, "reason": f"small_font={min_scale:.2f},colo_hits={colophon_hits}"}
-        if blind_role_hint == "title" and title_hits >= 2 and aligned_ratio < 0.35:
+        if title_hits >= 3 and aligned_ratio < 0.35:
             return {"role": "title", "confidence": 0.75, "reason": f"interior_title_hits={title_hits}"}
-        if aligned_ratio > 0.0 or occ_ratio >= 0.28:
-            return {"role": "body_edge", "confidence": 0.82, "reason": f"interior_protect(occ={occ_ratio:.2f},aln={aligned_ratio:.2f})"}
+        if aligned_ratio >= 0.20 or occ_ratio >= 0.28:
+            return {"role": "body_edge", "confidence": 0.85, "reason": f"interior_protect(occ={occ_ratio:.2f},aln={aligned_ratio:.2f})"}
         return {"role": "margin", "confidence": 0.65, "reason": "interior_sparse"}
 
     # Outermost column decision (zero hardcoded col index!)

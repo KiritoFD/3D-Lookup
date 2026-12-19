@@ -63,6 +63,8 @@ def zoom_region_view(
         cd = ImageDraw.Draw(canvas)
         lbl_font = ImageFont.load_default()
         for fp in (
+            "/root/Test/UniHIR/font/KaiXinSongA.ttf",
+            "/root/Test/UniHIR/font/TH-Tshyn-P0.ttf",
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
             "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",

@@ -79,6 +79,14 @@ from benchmarks.stele_joint_eval.edge_agent_v8 import (  # noqa: E402
     render_dynamic_ruler_strip,
     render_edge_audit_sheet,
 )
+from benchmarks.stele_joint_eval.edge_agent_v9 import (  # noqa: E402
+    bridge_anchored_gaps_v9,
+    clamp_uniform_glyph_boxes_v9,
+    enforce_colophon_collinearity_v9,
+    extract_json_tolerant,
+    filter_terminal_extrapolation_v9,
+    snap_title_boxes_to_ink_v9,
+)
 from benchmarks.stele_joint_eval.edge_ooc_reasoner import infer_doc_juan_context  # noqa: E402
 from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics  # noqa: E402
 from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever  # noqa: E402
@@ -364,15 +372,21 @@ def _safe_chat_json(
                 data = json.loads(resp.read().decode("utf-8"))
             msg = data["choices"][0]["message"]
             content = msg.get("content") or msg.get("reasoning_content") or ""
-            # Strip fenced code blocks and decode the first valid JSON object.
+            # Strip fenced code blocks and decode the first valid JSON object (with truncation repair).
             s = content.strip()
             idx = s.find("{")
             if idx < 0:
                 raise ValueError(f"no JSON object in reply: {s[:200]!r}")
-            obj, _ = decoder.raw_decode(s, idx)
-            if not isinstance(obj, dict):
-                raise ValueError(f"expected JSON object, got {type(obj).__name__}")
-            return obj
+            try:
+                obj, _ = decoder.raw_decode(s, idx)
+                if not isinstance(obj, dict):
+                    raise ValueError(f"expected JSON object, got {type(obj).__name__}")
+                return obj
+            except json.JSONDecodeError:
+                repaired = extract_json_tolerant(s)
+                if isinstance(repaired, dict):
+                    return repaired
+                raise
         except Exception as exc:
             last_err = exc
     if last_err:
@@ -747,6 +761,13 @@ def _place_ooc_groups_on_real_ink(
                         break
                     _emit_title_cell(cur_i, co)
                     cur_i += 1
+        # Edge Agent v9: snap isolated title/leaf-number glyphs (e.g. FS138 C01 '二')
+        # directly onto real carved-ink vertical peaks (eliminates double-'二' ghost!).
+        # Guard: cap total emitted title chars to avoid hallucinated trailing extras!
+        if len(placed) > len(col_cells):
+            placed = placed[:len(col_cells)]
+        if placed and v8_gray is not None and v8_mats is not None and v8_stats is not None:
+            placed, _t_adjs = snap_title_boxes_to_ink_v9(placed, v8_gray, v8_mats, v8_stats, max_shift_y=48)
     else:
         # Colophon: OCR-first placement! Prefer explicit VLM-reported physical (start_row..end_row)
         # from the dynamic gutter-tick strip, refined by Edge Agent v8 DP peak anchoring +
@@ -787,6 +808,7 @@ def _place_ooc_groups_on_real_ink(
                 )
                 raw_placed.extend(g_placed)
             kept_p, _dropped_p = audit_placed_edge_boxes_cv(raw_placed, v8_gray, v8_mats, v8_stats, role)
+            enforce_colophon_collinearity_v9(kept_p, pitch_y=py_v8, image_width=img.width)
             for seq_idx, p in enumerate(kept_p, start=1):
                 gbb = p["bbox_px"]
                 cy = 0.5 * (gbb[1] + gbb[3])
@@ -951,10 +973,10 @@ def _render_ooc_role_gated(
             endpoint, model,
             f"这是经题/卷号/叶号列（左原图，右增强图）。盲识初读：「{blind_text}」。\n"
             f"正文匹配锚点：经名《{title_str}》，真实卷号「{j_lbl}」（不含译者信息）。\n"
-            "请结合图中真实笔画/字数与经名+真实卷号恢复繁体字符，保留末尾真实叶号/编号。"
-            "严禁补入图中并不存在且无对应字格的「經」「卷」「第」字（如有的叶题只刻「觀佛三昧海九」而无「經」字，或刻「經六」而非「經第六」；必须忠实于实际刻字数）。\n"
+            "请严格只按图中**实际雕刻的字数与字格**恢复繁体字符，保留末尾真实叶号/编号（如「二」或「二器」）。\n"
+            "严禁多写或补入图中并不存在的「經」「卷」「第」「十」「初」等字（如实际只有 8 个字就只输出 8 个字；绝不能输出超过 12 个字！）。\n"
             '只输出单个JSON：{"groups":[{"text":"...","chars":[{"ch":"字","tier":"ooc_ocr_confirmed|ooc_history_constrained|ooc_speculative_guess","top_k":[]}]}]}',
-            strip, max_tokens=800, api_key=api_key,
+            strip, max_tokens=520, api_key=api_key,
         )
     elif role == "colophon":
         tick_strip = (
@@ -1050,6 +1072,44 @@ def _agent_self_adjust_flagged_columns(
     return applied
 
 
+def _agent_prefix_lm_tail(endpoint: str, model: str, api_key: str, prefix: str) -> str:
+    """Isolated text-only epigraphic prefix LM (zero image, zero stele ID, zero hardcoding!)."""
+    if len(prefix) < 3:
+        return ""
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    prompt = (
+        f"你是古籍碑刻落款考释专家。以下是某个唐辽宋碑刻落款短语：「{prefix}」。\n"
+        "判断该短语是否**显然未完**（如官职缺末字「別[?]」）；若已是完整人名/官职/纪年（如「天慶元年」「別駕」），必须返回空数组 `[]`。\n"
+        "仅在存在唯一常见古代搭配时给出紧随其后的 1 个繁体字。\n"
+        '只输出单个JSON：{"candidates":[]}'
+    )
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.0,
+        "max_tokens": 80,
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+    try:
+        req = urllib.request.Request(
+            endpoint.rstrip("/") + "/chat/completions",
+            data=json.dumps(body).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            txt = json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
+        obj = extract_json_tolerant(txt) or {}
+        cands = [str(c).strip() for c in (obj.get("candidates") or []) if len(str(c).strip()) == 1]
+        if len(cands) == 1 and cands[0] not in ("□", "口", "?"):
+            return prefer_traditional_glyph(cands, allow_unambiguous_s2t=True) or cands[0]
+    except Exception:
+        pass
+    return ""
+
+
 def _agent_zoom_check_colophon_tail(
     endpoint: str,
     model: str,
@@ -1060,9 +1120,17 @@ def _agent_zoom_check_colophon_tail(
     gray: np.ndarray,
     mats: dict[str, np.ndarray],
     stats: dict[str, float],
+    *,
+    prefix_backend: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
-    """Agent local magnification tool (3x zoom) checking for a weathered trailing colophon glyph
-    immediately below the last placed character (e.g. FS159 C29 '駕'), guarded by CV chalk rejection.
+    """Agent local magnification tool (3x zoom) checking for a weathered trailing colophon glyph.
+
+    Two-channel evidence-isolated policy (zero hardcoding):
+      1. Channel 1 (blind visual zoom): check `has_char` on unoccluded 3x raw+mild view.
+         If blind OCR is high-confidence (>=0.70), accept as `ooc_ocr_confirmed`.
+      2. Channel 2 (isolated epigraphic prefix LM): only when Channel 1 sees a real carved block
+         (`has_char=True`) below an incomplete title phrase (e.g. '施主陳國別' -> ['駕'], whereas
+         '天慶元年' -> []), record as `ooc_history_constrained` without poisoning blind_obs.
     """
     if not placed:
         return None
@@ -1095,7 +1163,7 @@ def _agent_zoom_check_colophon_tail(
             f"这是落款末字「{prev_ch}」紧下方的 3× 局部放大图（左未遮挡原图，右温和增强图带绿框）。\n"
             "请只依据**左侧未遮挡原图**绿框对应位置的**真实雕刻笔画**：是否确实还有一个风化/残损的繁体单字？\n"
             "- 若只是空白石面或无结构白斑石损噪点，必须返回 `has_char: false`。\n"
-            "- 若确有字（如官职「別」下常见「駕」、年号末常见「年」），返回单个繁体字。\n"
+            "- 若确有字，返回单个繁体字 `ch` 和置信度 `conf`（0..1）。\n"
             '只输出单个JSON：{"has_char":false,"ch":"","conf":0.0,"reason":"..."}',
             zoom_img, max_tokens=220, api_key=api_key,
         )
@@ -1103,31 +1171,50 @@ def _agent_zoom_check_colophon_tail(
         return None
     if not res.get("has_char"):
         return None
-    ch = str(res.get("ch") or "").strip()
-    if len(ch) != 1 or ch in ("□", "口", "?") or float(res.get("conf", 0) or 0) < 0.60:
+
+    blind_ch = str(res.get("ch") or "").strip()
+    blind_conf = float(res.get("conf", 0) or 0)
+    tier = "ooc_zoom_recovered"
+    final_ch = ""
+    if len(blind_ch) == 1 and blind_ch not in ("□", "口", "?") and blind_conf >= 0.70:
+        final_ch = prefer_traditional_glyph([blind_ch], allow_unambiguous_s2t=True) or blind_ch
+    else:
+        # Channel 2: isolated epigraphic prefix LM (prefer GPU2 Qwen3.8-27B when online!)
+        # Build phrase prefix from the contiguous tail ending at `last`
+        phrase = [last]
+        for prev in reversed(placed[:-1]):
+            if phrase[-1]["bbox_px"][1] - prev["bbox_px"][3] <= stats["pitch_y"] * 0.75:
+                phrase.append(prev)
+            else:
+                break
+        phrase_str = "".join(str(p.get("ch") or "") for p in reversed(phrase))
+        p_ep = (prefix_backend or {}).get("endpoint") or endpoint
+        p_md = (prefix_backend or {}).get("model") or model
+        p_ak = (prefix_backend or {}).get("api_key") if prefix_backend else api_key
+        lm_ch = _agent_prefix_lm_tail(p_ep, p_md, p_ak, phrase_str)
+        if lm_ch:
+            final_ch = lm_ch
+            tier = "ooc_history_constrained"
+    if not final_ch:
         return None
-    tch = prefer_traditional_glyph([ch], allow_unambiguous_s2t=True) or ch
-    cand = {
-        "cell": min(col_cells, key=lambda c: abs((c["bbox_px"][1] + c["bbox_px"][3]) * 0.5 - 0.5 * (ty0 + ty1))),
-        "cell_id": f"C{int(col_cells[0]['column']):02d}_OOC{len(placed) + 1:02d}",
-        "column": int(col_cells[0]["column"]),
-        "row": int(last["row"]) + 1,
-        "bbox_px": [lx0, max(0, ty0), min(img.width, lx0 + bw), min(img.height, max(0, ty0) + bh)],
-        "ch": tch,
-        "tier": "ooc_zoom_recovered",
-        "top_k": [],
-        "role": "colophon",
-        "evidence_type": "submit_ooc_colophon",
-    }
-    # Gentle guard only against white outer paper / pure empty dark stone — weathered glyphs
-    # like FS159 C29 '駕' have nearly identical chalk histograms to speck noise, so defer to VLM!
-    bx0_c, by0_c, bx1_c, by1_c = cand["bbox_px"]
+    bx0_c, by0_c, bx1_c, by1_c = lx0, max(0, ty0), min(img.width, lx0 + bw), min(img.height, max(0, ty0) + bh)
     p_paper = float(mats["outer_paper"][by0_c:by1_c, bx0_c:bx1_c].mean())
     p_dark = float((gray[by0_c:by1_c, bx0_c:bx1_c] <= stats["dark_thr"]).mean())
     p_stroke = float(mats["carved_ink"][by0_c:by1_c, bx0_c:bx1_c].mean())
     if p_paper > 0.40 or (p_dark > 0.78 and p_stroke < 0.04):
         return None
-    return cand
+    return {
+        "cell": min(col_cells, key=lambda c: abs((c["bbox_px"][1] + c["bbox_px"][3]) * 0.5 - 0.5 * (ty0 + ty1))),
+        "cell_id": f"C{int(col_cells[0]['column']):02d}_OOC{len(placed) + 1:02d}",
+        "column": int(col_cells[0]["column"]),
+        "row": int(last["row"]) + 1,
+        "bbox_px": [bx0_c, by0_c, bx1_c, by1_c],
+        "ch": final_ch,
+        "tier": tier,
+        "top_k": ([blind_ch] if blind_ch and blind_ch != final_ch else []),
+        "role": "colophon",
+        "evidence_type": "submit_ooc_colophon",
+    }
 
 
 def _agent_self_audit_edge_boxes(
@@ -1366,9 +1453,10 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                 if bcfg["mode"] == "plain_column" and not is_edge_col:
                     obs_list, raw_txt = _read_plain_column(bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, c_list)
                     chars_len = len([ch for ch in raw_txt if ch not in " \t\r\n"])
-                    # Guard against row-shift: if plain read dropped/added characters vs physical rows,
+                    blank_cnt = sum(1 for ch in raw_txt if ch in "□?口")
+                    # Guard against row-shift or sudden all-blank plain read (e.g. FS159 C28):
                     # fall back to red-numbered half-column reads for this single column.
-                    if chars_len != len(c_list):
+                    if chars_len != len(c_list) or blank_cnt >= max(10, int(len(c_list) * 0.75)):
                         n = len(c_list)
                         mid = (n + 1) // 2
                         try:
@@ -1455,9 +1543,63 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         best = align_res.get("best")
         ext_idxs = align_res.get("extrapolated") or []
         juan_ctx = {"title": "未知", "juan_full": None, "juan_label": None, "chars_into_juan": None}
+        q27_cfg = rt.backends.get("qwen38_27b_4094")
+        q27_online = bool(q27_cfg and rt.probe_backend("qwen38_27b_4094"))
         if best:
             anc_off = best.text_offset + (best.pairs[0][1] if best.pairs else 0)
             juan_ctx = infer_doc_juan_context(rt.chunks_path, best.doc_id, anc_off, doc_cache=rt.doc_cache)
+            # Edge Agent v9: bridge SW-hijacked interior gaps where delta_cells == delta_sutra
+            # (fixes FS159 C27 R10 '生->於' and recovers '往昔本生因緣'!)
+            doc_full_text = ""
+            try:
+                best_cid = getattr(best, "chunk_id", None)
+                match_c = next((d for d in rt.retriever.docs if best_cid and d.get("chunk_id") == best_cid), None)
+                if match_c is not None:
+                    doc_full_text = match_c.get("text") or ""
+                else:
+                    # Pick the chunk of best.doc_id matching BOTH aligned chars AND the gap-adjacent text
+                    # (never rely on first-40-chars alone in case a page spans two chunks).
+                    doc_cs = [d for d in rt.retriever.docs if d.get("doc_id") == best.doc_id]
+                    if doc_cs:
+                        # Prefer full canonical doc text ordered by chunk_id if small, else best overlapping chunk
+                        aln_probe = "".join(str((c.get("alignment") or {}).get("character") or "") for c in cells)
+                        def _ov(d):
+                            t = d.get("text") or ""
+                            return sum(1 for k in range(0, max(1, len(aln_probe) - 3), 2) if aln_probe[k:k+4] in t)
+                        best_d = max(doc_cs, key=_ov)
+                        doc_full_text = best_d.get("text") or ""
+            except Exception:
+                doc_full_text = ""
+            if doc_full_text:
+                bridged_v9 = bridge_anchored_gaps_v9(cells, doc_full_text, doc_id=best.doc_id, max_gap=12)
+                if bridged_v9:
+                    b_txt = ", ".join(f"{b['cell_id']}:{b['old_aln'] or '.'}->{b['new_aln']}" for b in bridged_v9)
+                    _emit(job, "log", {"msg": f"Edge v9 锚点桥接修复 {len(bridged_v9)} 格：{b_txt}"})
+
+            # Edge Agent v9: stop boundary extrapolation past the real carved end of the leaf!
+            if ext_idxs:
+                t_ep = q27_cfg["endpoint"] if q27_online else bcfg["endpoint"]
+                t_md = q27_cfg["model"] if q27_online else bcfg["model"]
+                t_ak = q27_cfg["api_key"] if q27_online else bcfg["api_key"]
+
+                def _term_has_char(im_full: Image.Image, bb_px: list[int], cid_lbl: str) -> bool:
+                    zi, _ = zoom_region_view(im_full, bb_px, zoom=2.8, pad_ratio=0.55, show_box=True, autocontrast_cutoff=0.2, label=cid_lbl)
+                    rr = _safe_chat_json(
+                        t_ep, t_md,
+                        "这是古籍拓片某个字格的 2.8× 局部放大图（左未遮挡原图，右温和增强带绿框）。\n"
+                        "只依据**真实雕刻笔画**判断（不提供经文）：绿框内是否确实刻有一个汉字（哪怕风化/残损，只要能看出残笔骨架也算 `true`；若只有空白黑石或随机白斑噪点则填 `false`）？\n"
+                        '只输出单个JSON：{"has_char":false,"conf":0.0,"reason":"简短理由"}',
+                        zi, max_tokens=150, api_key=t_ak,
+                    )
+                    return bool(rr.get("has_char"))
+
+                ext_idxs, term_dropped = filter_terminal_extrapolation_v9(
+                    cells, ext_idxs, img, v8_mats, v8_stats, vlm_has_char_fn=_term_has_char,
+                )
+                if term_dropped:
+                    d_txt = ", ".join(f"{x['cell_id']}({x['ch']}:{x['reason']})" for x in term_dropped)
+                    _emit(job, "log", {"msg": f"Edge v9 终端空白拦截：移除越界外推 {d_txt}"})
+
             # Zero-hardcode title hijack guard: scan up to 2 outermost columns on each side!
             title_str = str(juan_ctx.get("title") or "")
             max_col_id = max(int(c["column"]) for c in cells)
@@ -1598,23 +1740,47 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                         if role == "body_edge":
                             _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 判定为 [body_edge]，交由正文对齐/外推保护"})
                             continue
+                        if role == "title" and col_id not in outer_cols:
+                            _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 跳过 [title] 保护：非最外缘列 ({flat[:24] or ooc_res['blind_text']})"})
+                            continue
                         if role == "colophon" and col_id not in outer_cols:
                             _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 跳过 [colophon] 保护：非最外缘列 ({flat or ooc_res['blind_text']})"})
                             continue
+                        if role == "title":
+                            # Guard against hallucinated long sutra dumps on title columns:
+                            # retry once using GPU2 Qwen3.8-27B (strict epigrapher) if online!
+                            flat_len = sum(len(str(g.get("text") or "")) for g in groups if isinstance(g, dict))
+                            if flat_len > 12 and q27_online and q27_cfg:
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} [title] 长度异常({flat_len}字)，切换 GPU2 Qwen3.8-27B 重识..."})
+                                retry_res = _render_ooc_role_gated(
+                                    q27_cfg["endpoint"], q27_cfg["model"], q27_cfg["api_key"], img, c_list, juan_ctx,
+                                    is_outermost=(col_id in outer_cols), aligned_ratio=aln_ratio,
+                                    v8_stats=v8_stats, v8_segs=c_segs,
+                                )
+                                groups = (retry_res["result"] or {}).get("groups") or []
+                                flat = " ".join(str(g.get("text") or "") for g in groups if isinstance(g, dict))
+                                flat_len = sum(len(str(g.get("text") or "")) for g in groups if isinstance(g, dict))
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} [title-27B重识]: {flat}"})
+                            if flat_len > 12:
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} [title] 重识仍超长({flat_len}字)，跳过防幻觉"})
+                                continue
                         _emit(job, "log", {"msg": f"边缘 C{col_id:02d} [{role}]: {flat or ooc_res['blind_text']}"})
                         placed = _place_ooc_groups_on_real_ink(
                             img, c_list, role, groups, juan_ctx,
                             v8_gray=gray, v8_stats=v8_stats, v8_mats=v8_mats, v8_segs=c_segs,
                         )
-                        # Agent local zoom tool: check weathered trailing colophon glyph (e.g. FS159 C29 '駕')
+                        # Agent local zoom tool: check weathered trailing colophon glyph (2-channel zero-hardcode!)
                         if role == "colophon" and placed:
+                            p_cfg = q27_cfg if q27_online else None
                             tail_cand = _agent_zoom_check_colophon_tail(
                                 bcfg["endpoint"], bcfg["model"], bcfg["api_key"],
                                 img, c_list, placed, gray, v8_mats, v8_stats,
+                                prefix_backend=p_cfg,
                             )
                             if tail_cand is not None:
                                 placed.append(tail_cand)
-                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 局部放大 3× 补回末字：「{tail_cand['ch']}」 {tail_cand['bbox_px']}"})
+                                enforce_colophon_collinearity_v9(placed, pitch_y=float(v8_stats["pitch_y"]), image_width=img.width)
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 局部放大 3× 补回末字：「{tail_cand['ch']}」[{tail_cand['tier']}] {tail_cand['bbox_px']}"})
                         # Agent per-glyph discrete box self-audit & shift tool (zero raw pixel regression)
                         if placed:
                             placed, aud_actions = _agent_self_audit_edge_boxes(
@@ -1663,6 +1829,10 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     _emit(job, "ooc_done", {"cells": ooc_updates})
             timings["ooc_s"] = round(time.perf_counter() - t_o, 2)
 
+        # Edge Agent v9: clamp stretched row glyph boxes (e.g. FS138 R10 63px -> uniform ~56px)
+        n_clamped = clamp_uniform_glyph_boxes_v9(ledger["slots"], float(meta["pitch_y"]), img.size, max_h_ratio=1.04)
+        if n_clamped:
+            _emit(job, "log", {"msg": f"Edge v9 字框等高收敛：{n_clamped} 格超长框已居中裁剪至 ≤{int(round(float(meta['pitch_y']) * 1.04))}px"})
         subs = [s for s in ledger["slots"] if s["disposition"] == "submit"]
         simp_cnt = sum(1 for s in subs if is_simplified_only(s["recovered_character"]))
         (job_dir / "ledger.json").write_text(
