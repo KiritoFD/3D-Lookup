@@ -90,7 +90,10 @@ def _normalize_candidates(raw: dict[str, Any]) -> list[dict[str, Any]]:
             seen_canon.add(ck)
             out.append({"char": ch, "canon": ck, "rank": len(out) + 1, "raw_score": round(rank_score, 4)})
     # Ensure legacy single 'char' field is included at rank 1 if missing.
-    legacy = _clean_char(raw.get("char") if raw.get("char") not in ("", "?", "null") else raw.get("observed_character"))
+    raw_single = raw.get("char")
+    if raw_single in (None, "", "?", "null"):
+        raw_single = raw.get("observed_character")
+    legacy = _clean_char(raw_single)
     if legacy:
         ck = canonical_char(legacy)
         if ck and ck not in seen_canon:

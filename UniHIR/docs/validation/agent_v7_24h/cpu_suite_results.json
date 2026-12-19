@@ -1,0 +1,663 @@
+{
+  "c1_alignment_stress": {
+    "total_tests": 1200,
+    "wall_s": 11.54,
+    "results": [
+      {
+        "scenario": "long_256",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9663,
+        "offset_acc": 0.9658,
+        "erased_acc": 0.8689,
+        "ambig_acc": 0.799,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "long_256",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "long_1024",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9579,
+        "offset_acc": 0.9275,
+        "erased_acc": 0.8783,
+        "ambig_acc": 0.7374,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "long_1024",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 0.97,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "long_4096",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9663,
+        "offset_acc": 0.2329,
+        "erased_acc": 0.8995,
+        "ambig_acc": 0.7614,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "long_4096",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 0.26,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "ambig_10",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9633,
+        "offset_acc": 0.9629,
+        "erased_acc": 0.8916,
+        "ambig_acc": 0.7857,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "ambig_10",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "ambig_20",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.8975,
+        "offset_acc": 0.8975,
+        "erased_acc": 0.7604,
+        "ambig_acc": 0.6934,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "ambig_20",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "ambig_40",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.6279,
+        "offset_acc": 0.6262,
+        "erased_acc": 0.5208,
+        "ambig_acc": 0.375,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "ambig_40",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "consec_erase_1",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9758,
+        "offset_acc": 0.9758,
+        "erased_acc": 0.99,
+        "ambig_acc": 0.8131,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "consec_erase_1",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "consec_erase_3",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9729,
+        "offset_acc": 0.9729,
+        "erased_acc": 0.97,
+        "ambig_acc": 0.7907,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "consec_erase_3",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "consec_erase_5",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9729,
+        "offset_acc": 0.9729,
+        "erased_acc": 0.97,
+        "ambig_acc": 0.7921,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "consec_erase_5",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "layout_shift",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9404,
+        "offset_acc": 0.9404,
+        "erased_acc": 0.7867,
+        "ambig_acc": 0.7165,
+        "blank_fp_rate": 0.28
+      },
+      {
+        "scenario": "layout_shift",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": 0.0
+      },
+      {
+        "scenario": "duplicate_passage",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "char_acc": 0.9729,
+        "offset_acc": 0.9721,
+        "erased_acc": 0.8763,
+        "ambig_acc": 0.8387,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "duplicate_passage",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "char_acc": 1.0,
+        "offset_acc": 1.0,
+        "erased_acc": 1.0,
+        "ambig_acc": 1.0,
+        "blank_fp_rate": null
+      },
+      {
+        "scenario": "out_of_corpus",
+        "method": "legacy_sw",
+        "n_tests": 100,
+        "ooc_reject_rate": 1.0
+      },
+      {
+        "scenario": "out_of_corpus",
+        "method": "v7_semiglobal",
+        "n_tests": 100,
+        "ooc_reject_rate": 1.0
+      }
+    ]
+  },
+  "b1_b2_paired_glyph": {
+    "total_paired_evaluations": 800,
+    "b1_matching": [
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.32,
+        "top3": 0.68,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0181
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.44,
+        "top3": 0.52,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0398
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.32,
+        "top3": 0.6,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0122
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.4,
+        "top3": 0.68,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0218
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.16,
+        "top3": 0.6,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0281
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.2,
+        "top3": 0.52,
+        "uncertain_rate": 0.04,
+        "mean_margin": -0.0769
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.32,
+        "top3": 0.44,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0343
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.32,
+        "top3": 0.56,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.026
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.2,
+        "top3": 0.44,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0355
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.16,
+        "top3": 0.64,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0625
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.4,
+        "top3": 0.64,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0249
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.28,
+        "top3": 0.6,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0269
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.44,
+        "top3": 0.72,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0034
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.36,
+        "top3": 0.72,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0147
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.36,
+        "top3": 0.68,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.0098
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.48,
+        "top3": 0.6,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0016
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.28,
+        "top3": 0.6,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0255
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.56,
+        "top3": 0.92,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.0159
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.6,
+        "top3": 0.76,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.0263
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.48,
+        "top3": 0.64,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0093
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.4,
+        "top3": 0.8,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0167
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.32,
+        "top3": 0.84,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0376
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.64,
+        "top3": 0.84,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.0089
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.36,
+        "top3": 0.64,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0276
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.32,
+        "top3": 0.68,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0187
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.4,
+        "top3": 0.8,
+        "uncertain_rate": 0.04,
+        "mean_margin": -0.0077
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.64,
+        "top3": 0.84,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.0265
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.36,
+        "top3": 0.76,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G0",
+        "n_paired": 25,
+        "top1": 0.32,
+        "top3": 0.6,
+        "uncertain_rate": 0.0,
+        "mean_margin": -0.0171
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G1",
+        "n_paired": 25,
+        "top1": 0.64,
+        "top3": 0.96,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.076
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G2",
+        "n_paired": 25,
+        "top1": 0.68,
+        "top3": 0.88,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.0673
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "speckle_noise",
+        "severity": 0.5,
+        "method": "G3",
+        "n_paired": 25,
+        "top1": 0.8,
+        "top3": 0.92,
+        "uncertain_rate": 0.0,
+        "mean_margin": 0.0547
+      }
+    ],
+    "b2_damage_maps": [
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "map": "missing",
+        "n_eval": 22,
+        "abstain": 3,
+        "mean_iou": 0.1488,
+        "mean_f1": 0.2554
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "map": "missing",
+        "n_eval": 22,
+        "abstain": 3,
+        "mean_iou": 0.1652,
+        "mean_f1": 0.2801
+      },
+      {
+        "stele": "FS159",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "map": "extra",
+        "n_eval": 25,
+        "abstain": 0,
+        "mean_iou": 0.1277,
+        "mean_f1": 0.2238
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.35,
+        "map": "missing",
+        "n_eval": 25,
+        "abstain": 0,
+        "mean_iou": 0.1392,
+        "mean_f1": 0.2384
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "stroke_missing",
+        "severity": 0.6,
+        "map": "missing",
+        "n_eval": 24,
+        "abstain": 1,
+        "mean_iou": 0.1389,
+        "mean_f1": 0.2408
+      },
+      {
+        "stele": "FS138",
+        "damage_type": "occlusion",
+        "severity": 0.35,
+        "map": "extra",
+        "n_eval": 24,
+        "abstain": 1,
+        "mean_iou": 0.175,
+        "mean_f1": 0.2955
+      }
+    ]
+  },
+  "controlled_pages": {
+    "pages_built": 14,
+    "manifest_path": "/root/Test/results/full_pipeline_16h/v7_controlled_pages/manifest.json"
+  }
+}

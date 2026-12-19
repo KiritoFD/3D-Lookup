@@ -1,0 +1,1962 @@
+[
+  {
+    "name": "FS159_A2_B15",
+    "stele": "FS159",
+    "arm": "A2",
+    "budget": 15,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "inspect_cell": 15
+    },
+    "realign_count": 2,
+    "alignment_score": 961.23,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 60,
+    "action_counts": {
+      "keep": 324,
+      "bg_denoise": 108,
+      "full_rebuild": 20,
+      "stroke_repair": 40,
+      "hold": 1
+    },
+    "timings": {
+      "region_scan_s": 0.13,
+      "initial_align_s": 0.558,
+      "glyph_bank_s": 0.0,
+      "investigate_s": 21.037,
+      "total_s": 21.754
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 23,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 6,
+      "manual_submit_precision": 0.7391,
+      "manual_char_correct_of_submitted": 23,
+      "manual_char_accuracy_of_submitted": 1.0,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 21,
+      "manual_full_column_submit_correct": 15,
+      "manual_full_column_submit_precision": 0.7143,
+      "manual_full_column_damage_coverage": 0.7895
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 60,
+      "submitted_correct": 33,
+      "submitted_harm": 27,
+      "submit_precision": 0.55,
+      "correct_submit_coverage": 0.2558
+    }
+  },
+  {
+    "name": "FS159_A2_B30",
+    "stele": "FS159",
+    "arm": "A2",
+    "budget": 30,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "inspect_cell": 26,
+      "inspect_damage": 4
+    },
+    "realign_count": 3,
+    "alignment_score": 977.87,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 63,
+    "action_counts": {
+      "keep": 321,
+      "bg_denoise": 108,
+      "full_rebuild": 20,
+      "stroke_repair": 43,
+      "hold": 1
+    },
+    "timings": {
+      "region_scan_s": 0.12,
+      "initial_align_s": 0.544,
+      "glyph_bank_s": 0.0,
+      "investigate_s": 35.829,
+      "total_s": 36.52
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 25,
+      "manual_submit_correct": 18,
+      "manual_submit_harm": 7,
+      "manual_submit_precision": 0.72,
+      "manual_char_correct_of_submitted": 25,
+      "manual_char_accuracy_of_submitted": 1.0,
+      "manual_damage_coverage": 0.7826,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 23,
+      "manual_full_column_submit_correct": 16,
+      "manual_full_column_submit_precision": 0.6957,
+      "manual_full_column_damage_coverage": 0.8421
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 63,
+      "submitted_correct": 36,
+      "submitted_harm": 27,
+      "submit_precision": 0.5714,
+      "correct_submit_coverage": 0.2791
+    }
+  },
+  {
+    "name": "FS159_A2_B60",
+    "stele": "FS159",
+    "arm": "A2",
+    "budget": 60,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cell": 56,
+      "inspect_damage": 4
+    },
+    "realign_count": 3,
+    "alignment_score": 988.91,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 63,
+    "action_counts": {
+      "keep": 315,
+      "bg_denoise": 114,
+      "full_rebuild": 21,
+      "stroke_repair": 42,
+      "hold": 1
+    },
+    "timings": {
+      "region_scan_s": 0.128,
+      "initial_align_s": 0.55,
+      "glyph_bank_s": 0.0,
+      "investigate_s": 63.612,
+      "total_s": 64.318
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 25,
+      "manual_submit_correct": 18,
+      "manual_submit_harm": 7,
+      "manual_submit_precision": 0.72,
+      "manual_char_correct_of_submitted": 25,
+      "manual_char_accuracy_of_submitted": 1.0,
+      "manual_damage_coverage": 0.7826,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 23,
+      "manual_full_column_submit_correct": 16,
+      "manual_full_column_submit_precision": 0.6957,
+      "manual_full_column_damage_coverage": 0.8421
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 63,
+      "submitted_correct": 36,
+      "submitted_harm": 27,
+      "submit_precision": 0.5714,
+      "correct_submit_coverage": 0.2791
+    }
+  },
+  {
+    "name": "FS159_A3_B15",
+    "stele": "FS159",
+    "arm": "A3",
+    "budget": 15,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "inspect_cell": 7,
+      "g4_panel_verify": 8
+    },
+    "realign_count": 1,
+    "alignment_score": 888.23,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 104,
+    "action_counts": {
+      "keep": 340,
+      "bg_denoise": 36,
+      "full_rebuild": 73,
+      "stroke_repair": 31,
+      "hold": 13
+    },
+    "timings": {
+      "region_scan_s": 0.12,
+      "initial_align_s": 0.552,
+      "glyph_bank_s": 4.426,
+      "investigate_s": 14.033,
+      "total_s": 19.168
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 40,
+      "manual_submit_correct": 19,
+      "manual_submit_harm": 21,
+      "manual_submit_precision": 0.475,
+      "manual_char_correct_of_submitted": 40,
+      "manual_char_accuracy_of_submitted": 1.0,
+      "manual_damage_coverage": 0.8261,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 36,
+      "manual_full_column_submit_correct": 17,
+      "manual_full_column_submit_precision": 0.4722,
+      "manual_full_column_damage_coverage": 0.8947
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 104,
+      "submitted_correct": 69,
+      "submitted_harm": 35,
+      "submit_precision": 0.6635,
+      "correct_submit_coverage": 0.5349
+    }
+  },
+  {
+    "name": "FS159_A3_B30",
+    "stele": "FS159",
+    "arm": "A3",
+    "budget": 30,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "inspect_cell": 10,
+      "g4_panel_verify": 20
+    },
+    "realign_count": 2,
+    "alignment_score": 888.23,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 101,
+    "action_counts": {
+      "keep": 340,
+      "bg_denoise": 36,
+      "full_rebuild": 74,
+      "stroke_repair": 27,
+      "hold": 16
+    },
+    "timings": {
+      "region_scan_s": 0.121,
+      "initial_align_s": 0.556,
+      "glyph_bank_s": 4.443,
+      "investigate_s": 26.394,
+      "total_s": 31.543
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 38,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 21,
+      "manual_submit_precision": 0.4474,
+      "manual_char_correct_of_submitted": 38,
+      "manual_char_accuracy_of_submitted": 1.0,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 34,
+      "manual_full_column_submit_correct": 15,
+      "manual_full_column_submit_precision": 0.4412,
+      "manual_full_column_damage_coverage": 0.7895
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 101,
+      "submitted_correct": 68,
+      "submitted_harm": 33,
+      "submit_precision": 0.6733,
+      "correct_submit_coverage": 0.5271
+    }
+  },
+  {
+    "name": "FS159_A3_B60",
+    "stele": "FS159",
+    "arm": "A3",
+    "budget": 60,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cell": 37,
+      "g4_panel_verify": 21,
+      "inspect_damage": 2
+    },
+    "realign_count": 3,
+    "alignment_score": 890.12,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 102,
+    "action_counts": {
+      "keep": 340,
+      "bg_denoise": 36,
+      "full_rebuild": 78,
+      "stroke_repair": 24,
+      "hold": 15
+    },
+    "timings": {
+      "region_scan_s": 0.124,
+      "initial_align_s": 0.558,
+      "glyph_bank_s": 4.44,
+      "investigate_s": 53.786,
+      "total_s": 58.937
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 39,
+      "manual_submit_correct": 18,
+      "manual_submit_harm": 21,
+      "manual_submit_precision": 0.4615,
+      "manual_char_correct_of_submitted": 39,
+      "manual_char_accuracy_of_submitted": 1.0,
+      "manual_damage_coverage": 0.7826,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 35,
+      "manual_full_column_submit_correct": 16,
+      "manual_full_column_submit_precision": 0.4571,
+      "manual_full_column_damage_coverage": 0.8421
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 102,
+      "submitted_correct": 69,
+      "submitted_harm": 33,
+      "submit_precision": 0.6765,
+      "correct_submit_coverage": 0.5349
+    }
+  },
+  {
+    "name": "FS159_A4_B15",
+    "stele": "FS159",
+    "arm": "A4",
+    "budget": 15,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "inspect_cell": 7,
+      "g4_panel_verify": 8
+    },
+    "realign_count": 1,
+    "alignment_score": 888.23,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 328,
+    "action_counts": {
+      "full_rebuild": 248,
+      "hold": 24,
+      "bg_denoise": 36,
+      "keep": 105,
+      "stroke_repair": 80
+    },
+    "timings": {
+      "region_scan_s": 0.12,
+      "initial_align_s": 0.546,
+      "glyph_bank_s": 4.527,
+      "investigate_s": 13.393,
+      "total_s": 18.628
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 58,
+      "manual_submit_correct": 19,
+      "manual_submit_harm": 39,
+      "manual_submit_precision": 0.3276,
+      "manual_char_correct_of_submitted": 56,
+      "manual_char_accuracy_of_submitted": 0.9655,
+      "manual_damage_coverage": 0.8261,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 52,
+      "manual_full_column_submit_correct": 17,
+      "manual_full_column_submit_precision": 0.3269,
+      "manual_full_column_damage_coverage": 0.8947
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 328,
+      "submitted_correct": 78,
+      "submitted_harm": 250,
+      "submit_precision": 0.2378,
+      "correct_submit_coverage": 0.6047
+    }
+  },
+  {
+    "name": "FS159_A4_B30",
+    "stele": "FS159",
+    "arm": "A4",
+    "budget": 30,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "inspect_cell": 10,
+      "g4_panel_verify": 20
+    },
+    "realign_count": 2,
+    "alignment_score": 888.23,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 325,
+    "action_counts": {
+      "full_rebuild": 248,
+      "hold": 27,
+      "bg_denoise": 36,
+      "stroke_repair": 77,
+      "keep": 105
+    },
+    "timings": {
+      "region_scan_s": 0.119,
+      "initial_align_s": 0.554,
+      "glyph_bank_s": 4.454,
+      "investigate_s": 23.823,
+      "total_s": 28.982
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 56,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 39,
+      "manual_submit_precision": 0.3036,
+      "manual_char_correct_of_submitted": 54,
+      "manual_char_accuracy_of_submitted": 0.9643,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 50,
+      "manual_full_column_submit_correct": 15,
+      "manual_full_column_submit_precision": 0.3,
+      "manual_full_column_damage_coverage": 0.7895
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 325,
+      "submitted_correct": 77,
+      "submitted_harm": 248,
+      "submit_precision": 0.2369,
+      "correct_submit_coverage": 0.5969
+    }
+  },
+  {
+    "name": "FS159_A4_B60",
+    "stele": "FS159",
+    "arm": "A4",
+    "budget": 60,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cell": 37,
+      "g4_panel_verify": 21,
+      "inspect_damage": 2
+    },
+    "realign_count": 3,
+    "alignment_score": 890.12,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 324,
+    "action_counts": {
+      "hold": 28,
+      "stroke_repair": 76,
+      "bg_denoise": 36,
+      "keep": 105,
+      "full_rebuild": 248
+    },
+    "timings": {
+      "region_scan_s": 0.12,
+      "initial_align_s": 0.563,
+      "glyph_bank_s": 4.503,
+      "investigate_s": 55.781,
+      "total_s": 60.999
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 56,
+      "manual_submit_correct": 18,
+      "manual_submit_harm": 38,
+      "manual_submit_precision": 0.3214,
+      "manual_char_correct_of_submitted": 55,
+      "manual_char_accuracy_of_submitted": 0.9821,
+      "manual_damage_coverage": 0.7826,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 50,
+      "manual_full_column_submit_correct": 16,
+      "manual_full_column_submit_precision": 0.32,
+      "manual_full_column_damage_coverage": 0.8421
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 324,
+      "submitted_correct": 78,
+      "submitted_harm": 246,
+      "submit_precision": 0.2407,
+      "correct_submit_coverage": 0.6047
+    }
+  },
+  {
+    "name": "FS159_A4_B120",
+    "stele": "FS159",
+    "arm": "A4",
+    "budget": 120,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 120,
+    "explore_calls": 30,
+    "tool_counts": {
+      "inspect_cell": 55,
+      "g4_panel_verify": 40,
+      "inspect_damage": 25
+    },
+    "realign_count": 3,
+    "alignment_score": 892.2,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 334,
+    "action_counts": {
+      "hold": 27,
+      "stroke_repair": 98,
+      "bg_denoise": 27,
+      "keep": 105,
+      "full_rebuild": 236
+    },
+    "timings": {
+      "region_scan_s": 0.119,
+      "initial_align_s": 0.551,
+      "glyph_bank_s": 4.422,
+      "investigate_s": 97.384,
+      "total_s": 102.507
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 61,
+      "manual_submit_correct": 19,
+      "manual_submit_harm": 42,
+      "manual_submit_precision": 0.3115,
+      "manual_char_correct_of_submitted": 60,
+      "manual_char_accuracy_of_submitted": 0.9836,
+      "manual_damage_coverage": 0.8261,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 53,
+      "manual_full_column_submit_correct": 16,
+      "manual_full_column_submit_precision": 0.3019,
+      "manual_full_column_damage_coverage": 0.8421
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 334,
+      "submitted_correct": 87,
+      "submitted_harm": 247,
+      "submit_precision": 0.2605,
+      "correct_submit_coverage": 0.6744
+    }
+  },
+  {
+    "name": "FS159_A5_B15",
+    "stele": "FS159",
+    "arm": "A5",
+    "budget": 15,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "inspect_cell": 7,
+      "g4_panel_verify": 5,
+      "inspect_cells_batch": 3
+    },
+    "realign_count": 2,
+    "alignment_score": 891.28,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 327,
+    "action_counts": {
+      "full_rebuild": 239,
+      "hold": 25,
+      "stroke_repair": 88,
+      "bg_denoise": 36,
+      "keep": 105
+    },
+    "timings": {
+      "region_scan_s": 0.246,
+      "initial_align_s": 0.551,
+      "glyph_bank_s": 4.453,
+      "investigate_s": 31.666,
+      "total_s": 36.948
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 57,
+      "manual_submit_correct": 19,
+      "manual_submit_harm": 38,
+      "manual_submit_precision": 0.3333,
+      "manual_char_correct_of_submitted": 56,
+      "manual_char_accuracy_of_submitted": 0.9825,
+      "manual_damage_coverage": 0.8261,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 51,
+      "manual_full_column_submit_correct": 17,
+      "manual_full_column_submit_precision": 0.3333,
+      "manual_full_column_damage_coverage": 0.8947
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 327,
+      "submitted_correct": 78,
+      "submitted_harm": 249,
+      "submit_precision": 0.2385,
+      "correct_submit_coverage": 0.6047
+    }
+  },
+  {
+    "name": "FS159_A5_B30",
+    "stele": "FS159",
+    "arm": "A5",
+    "budget": 30,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "inspect_cell": 9,
+      "g4_panel_verify": 14,
+      "inspect_cells_batch": 7
+    },
+    "realign_count": 3,
+    "alignment_score": 905.35,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 325,
+    "action_counts": {
+      "full_rebuild": 221,
+      "hold": 28,
+      "stroke_repair": 104,
+      "bg_denoise": 35,
+      "keep": 105
+    },
+    "timings": {
+      "region_scan_s": 0.232,
+      "initial_align_s": 0.568,
+      "glyph_bank_s": 4.469,
+      "investigate_s": 57.29,
+      "total_s": 62.591
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 56,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 39,
+      "manual_submit_precision": 0.3036,
+      "manual_char_correct_of_submitted": 55,
+      "manual_char_accuracy_of_submitted": 0.9821,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 50,
+      "manual_full_column_submit_correct": 15,
+      "manual_full_column_submit_precision": 0.3,
+      "manual_full_column_damage_coverage": 0.7895
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 325,
+      "submitted_correct": 78,
+      "submitted_harm": 247,
+      "submit_precision": 0.24,
+      "correct_submit_coverage": 0.6047
+    }
+  },
+  {
+    "name": "FS159_A5_B60",
+    "stele": "FS159",
+    "arm": "A5",
+    "budget": 60,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cells_batch": 10,
+      "inspect_cell": 30,
+      "g4_panel_verify": 18,
+      "inspect_damage": 2
+    },
+    "realign_count": 3,
+    "alignment_score": 914.47,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 321,
+    "action_counts": {
+      "hold": 31,
+      "stroke_repair": 118,
+      "bg_denoise": 36,
+      "keep": 105,
+      "full_rebuild": 203
+    },
+    "timings": {
+      "region_scan_s": 0.231,
+      "initial_align_s": 0.558,
+      "glyph_bank_s": 4.444,
+      "investigate_s": 86.78,
+      "total_s": 92.046
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 55,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 38,
+      "manual_submit_precision": 0.3091,
+      "manual_char_correct_of_submitted": 54,
+      "manual_char_accuracy_of_submitted": 0.9818,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 49,
+      "manual_full_column_submit_correct": 15,
+      "manual_full_column_submit_precision": 0.3061,
+      "manual_full_column_damage_coverage": 0.7895
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 321,
+      "submitted_correct": 77,
+      "submitted_harm": 244,
+      "submit_precision": 0.2399,
+      "correct_submit_coverage": 0.5969
+    }
+  },
+  {
+    "name": "FS159_A5_B120",
+    "stele": "FS159",
+    "arm": "A5",
+    "budget": 120,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 120,
+    "explore_calls": 30,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "inspect_cell": 48,
+      "g4_panel_verify": 35,
+      "inspect_damage": 25
+    },
+    "realign_count": 3,
+    "alignment_score": 925.84,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 331,
+    "action_counts": {
+      "hold": 29,
+      "stroke_repair": 150,
+      "bg_denoise": 28,
+      "keep": 105,
+      "full_rebuild": 181
+    },
+    "timings": {
+      "region_scan_s": 0.232,
+      "initial_align_s": 0.555,
+      "glyph_bank_s": 4.438,
+      "investigate_s": 135.413,
+      "total_s": 140.671
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 60,
+      "manual_submit_correct": 19,
+      "manual_submit_harm": 41,
+      "manual_submit_precision": 0.3167,
+      "manual_char_correct_of_submitted": 59,
+      "manual_char_accuracy_of_submitted": 0.9833,
+      "manual_damage_coverage": 0.8261,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 52,
+      "manual_full_column_submit_correct": 16,
+      "manual_full_column_submit_precision": 0.3077,
+      "manual_full_column_damage_coverage": 0.8421
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 331,
+      "submitted_correct": 86,
+      "submitted_harm": 245,
+      "submit_precision": 0.2598,
+      "correct_submit_coverage": 0.6667
+    }
+  },
+  {
+    "name": "FS159_A6_B15",
+    "stele": "FS159",
+    "arm": "A6",
+    "budget": 15,
+    "dgl_role": "none",
+    "dgl_mode": "none",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cells_batch": 8,
+      "g4_panel_verify": 7
+    },
+    "realign_count": 2,
+    "alignment_score": 877.87,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 327,
+    "action_counts": {
+      "hold": 42,
+      "stroke_repair": 77,
+      "bg_denoise": 35,
+      "keep": 89,
+      "full_rebuild": 250
+    },
+    "timings": {
+      "region_scan_s": 0.23,
+      "initial_align_s": 0.549,
+      "glyph_bank_s": 5.436,
+      "investigate_s": 38.034,
+      "total_s": 44.281
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 53,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 36,
+      "manual_submit_precision": 0.3208,
+      "manual_char_correct_of_submitted": 52,
+      "manual_char_accuracy_of_submitted": 0.9811,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 46,
+      "manual_full_column_submit_correct": 14,
+      "manual_full_column_submit_precision": 0.3043,
+      "manual_full_column_damage_coverage": 0.7368
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 327,
+      "submitted_correct": 74,
+      "submitted_harm": 253,
+      "submit_precision": 0.2263,
+      "correct_submit_coverage": 0.5736
+    }
+  },
+  {
+    "name": "FS159_A6_B30",
+    "stele": "FS159",
+    "arm": "A6",
+    "budget": 30,
+    "dgl_role": "none",
+    "dgl_mode": "none",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 30,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "g4_panel_verify": 18
+    },
+    "realign_count": 3,
+    "alignment_score": 888.02,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 328,
+    "action_counts": {
+      "hold": 40,
+      "stroke_repair": 93,
+      "bg_denoise": 35,
+      "keep": 90,
+      "full_rebuild": 235
+    },
+    "timings": {
+      "region_scan_s": 0.232,
+      "initial_align_s": 0.549,
+      "glyph_bank_s": 5.387,
+      "investigate_s": 61.16,
+      "total_s": 67.361
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 53,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 36,
+      "manual_submit_precision": 0.3208,
+      "manual_char_correct_of_submitted": 52,
+      "manual_char_accuracy_of_submitted": 0.9811,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 46,
+      "manual_full_column_submit_correct": 14,
+      "manual_full_column_submit_precision": 0.3043,
+      "manual_full_column_damage_coverage": 0.7368
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 328,
+      "submitted_correct": 74,
+      "submitted_harm": 254,
+      "submit_precision": 0.2256,
+      "correct_submit_coverage": 0.5736
+    }
+  },
+  {
+    "name": "FS159_A6_B60",
+    "stele": "FS159",
+    "arm": "A6",
+    "budget": 60,
+    "dgl_role": "none",
+    "dgl_mode": "none",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 60,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "g4_panel_verify": 28,
+      "inspect_cell": 20
+    },
+    "realign_count": 3,
+    "alignment_score": 893.1,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 325,
+    "action_counts": {
+      "hold": 43,
+      "stroke_repair": 97,
+      "bg_denoise": 35,
+      "keep": 90,
+      "full_rebuild": 228
+    },
+    "timings": {
+      "region_scan_s": 0.231,
+      "initial_align_s": 0.562,
+      "glyph_bank_s": 5.389,
+      "investigate_s": 91.998,
+      "total_s": 98.212
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 52,
+      "manual_submit_correct": 16,
+      "manual_submit_harm": 36,
+      "manual_submit_precision": 0.3077,
+      "manual_char_correct_of_submitted": 51,
+      "manual_char_accuracy_of_submitted": 0.9808,
+      "manual_damage_coverage": 0.6957,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 45,
+      "manual_full_column_submit_correct": 13,
+      "manual_full_column_submit_precision": 0.2889,
+      "manual_full_column_damage_coverage": 0.6842
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 325,
+      "submitted_correct": 73,
+      "submitted_harm": 252,
+      "submit_precision": 0.2246,
+      "correct_submit_coverage": 0.5659
+    }
+  },
+  {
+    "name": "FS159_A6_B120",
+    "stele": "FS159",
+    "arm": "A6",
+    "budget": 120,
+    "dgl_role": "none",
+    "dgl_mode": "none",
+    "dgl_triggered": false,
+    "vlm_calls_used": 120,
+    "explore_calls": 120,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "g4_panel_verify": 29,
+      "inspect_cell": 79
+    },
+    "realign_count": 3,
+    "alignment_score": 914.91,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 331,
+    "action_counts": {
+      "hold": 40,
+      "stroke_repair": 136,
+      "bg_denoise": 32,
+      "keep": 90,
+      "full_rebuild": 195
+    },
+    "timings": {
+      "region_scan_s": 0.23,
+      "initial_align_s": 0.547,
+      "glyph_bank_s": 5.393,
+      "investigate_s": 150.66,
+      "total_s": 156.864
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 54,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 37,
+      "manual_submit_precision": 0.3148,
+      "manual_char_correct_of_submitted": 53,
+      "manual_char_accuracy_of_submitted": 0.9815,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 47,
+      "manual_full_column_submit_correct": 14,
+      "manual_full_column_submit_precision": 0.2979,
+      "manual_full_column_damage_coverage": 0.7368
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 331,
+      "submitted_correct": 78,
+      "submitted_harm": 253,
+      "submit_precision": 0.2356,
+      "correct_submit_coverage": 0.6047
+    }
+  },
+  {
+    "name": "FS159_A7_B15",
+    "stele": "FS159",
+    "arm": "A7",
+    "budget": 15,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "assist",
+    "dgl_triggered": true,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "inspect_cell": 7,
+      "g4_panel_verify": 5,
+      "inspect_cells_batch": 3
+    },
+    "realign_count": 2,
+    "alignment_score": 891.37,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 327,
+    "action_counts": {
+      "full_rebuild": 239,
+      "hold": 25,
+      "stroke_repair": 88,
+      "bg_denoise": 36,
+      "keep": 105
+    },
+    "timings": {
+      "region_scan_s": 0.231,
+      "initial_align_s": 0.552,
+      "glyph_bank_s": 4.443,
+      "investigate_s": 31.537,
+      "total_s": 36.794
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 57,
+      "manual_submit_correct": 19,
+      "manual_submit_harm": 38,
+      "manual_submit_precision": 0.3333,
+      "manual_char_correct_of_submitted": 56,
+      "manual_char_accuracy_of_submitted": 0.9825,
+      "manual_damage_coverage": 0.8261,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 51,
+      "manual_full_column_submit_correct": 17,
+      "manual_full_column_submit_precision": 0.3333,
+      "manual_full_column_damage_coverage": 0.8947
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 327,
+      "submitted_correct": 78,
+      "submitted_harm": 249,
+      "submit_precision": 0.2385,
+      "correct_submit_coverage": 0.6047
+    }
+  },
+  {
+    "name": "FS159_A7_B30",
+    "stele": "FS159",
+    "arm": "A7",
+    "budget": 30,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "assist",
+    "dgl_triggered": true,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "inspect_cell": 9,
+      "g4_panel_verify": 14,
+      "inspect_cells_batch": 7
+    },
+    "realign_count": 3,
+    "alignment_score": 905.3,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 325,
+    "action_counts": {
+      "full_rebuild": 220,
+      "hold": 27,
+      "stroke_repair": 105,
+      "bg_denoise": 36,
+      "keep": 105
+    },
+    "timings": {
+      "region_scan_s": 0.23,
+      "initial_align_s": 0.547,
+      "glyph_bank_s": 4.439,
+      "investigate_s": 57.817,
+      "total_s": 63.065
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 56,
+      "manual_submit_correct": 18,
+      "manual_submit_harm": 38,
+      "manual_submit_precision": 0.3214,
+      "manual_char_correct_of_submitted": 55,
+      "manual_char_accuracy_of_submitted": 0.9821,
+      "manual_damage_coverage": 0.7826,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 50,
+      "manual_full_column_submit_correct": 16,
+      "manual_full_column_submit_precision": 0.32,
+      "manual_full_column_damage_coverage": 0.8421
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 325,
+      "submitted_correct": 78,
+      "submitted_harm": 247,
+      "submit_precision": 0.24,
+      "correct_submit_coverage": 0.6047
+    }
+  },
+  {
+    "name": "FS159_A7_B60",
+    "stele": "FS159",
+    "arm": "A7",
+    "budget": 60,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "assist",
+    "dgl_triggered": true,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cells_batch": 10,
+      "inspect_cell": 30,
+      "g4_panel_verify": 18,
+      "inspect_damage": 2
+    },
+    "realign_count": 3,
+    "alignment_score": 914.65,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 321,
+    "action_counts": {
+      "hold": 31,
+      "stroke_repair": 117,
+      "bg_denoise": 36,
+      "keep": 105,
+      "full_rebuild": 204
+    },
+    "timings": {
+      "region_scan_s": 0.233,
+      "initial_align_s": 0.549,
+      "glyph_bank_s": 4.431,
+      "investigate_s": 87.073,
+      "total_s": 92.319
+    },
+    "manual_eval": {
+      "manual_gt_cells": 78,
+      "manual_damaged_cells": 23,
+      "manual_submitted": 55,
+      "manual_submit_correct": 17,
+      "manual_submit_harm": 38,
+      "manual_submit_precision": 0.3091,
+      "manual_char_correct_of_submitted": 54,
+      "manual_char_accuracy_of_submitted": 0.9818,
+      "manual_damage_coverage": 0.7391,
+      "manual_full_column_cells": 68,
+      "manual_full_column_damaged": 19,
+      "manual_full_column_submitted": 49,
+      "manual_full_column_submit_correct": 15,
+      "manual_full_column_submit_precision": 0.3061,
+      "manual_full_column_damage_coverage": 0.7895
+    },
+    "hsr_eval": {
+      "reference_boxes": 129,
+      "grid_cells": 493,
+      "reference_box_localized": 129,
+      "reference_localized_recall": 1.0,
+      "reference_char_accuracy_on_localized": 0.8605,
+      "submitted": 321,
+      "submitted_correct": 77,
+      "submitted_harm": 244,
+      "submit_precision": 0.2399,
+      "correct_submit_coverage": 0.5969
+    }
+  },
+  {
+    "name": "FS138_A2_B15",
+    "stele": "FS138",
+    "arm": "A2",
+    "budget": 15,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "inspect_cell": 15
+    },
+    "realign_count": 2,
+    "alignment_score": 1052.28,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 39,
+    "action_counts": {
+      "keep": 368,
+      "bg_denoise": 85,
+      "stroke_repair": 31,
+      "hold": 1,
+      "full_rebuild": 8
+    },
+    "timings": {
+      "region_scan_s": 0.126,
+      "initial_align_s": 0.626,
+      "glyph_bank_s": 0.0,
+      "investigate_s": 18.33,
+      "total_s": 19.109
+    }
+  },
+  {
+    "name": "FS138_A2_B30",
+    "stele": "FS138",
+    "arm": "A2",
+    "budget": 30,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "inspect_cell": 30
+    },
+    "realign_count": 3,
+    "alignment_score": 1052.28,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 38,
+    "action_counts": {
+      "keep": 367,
+      "bg_denoise": 87,
+      "stroke_repair": 28,
+      "hold": 1,
+      "full_rebuild": 10
+    },
+    "timings": {
+      "region_scan_s": 0.126,
+      "initial_align_s": 0.56,
+      "glyph_bank_s": 0.0,
+      "investigate_s": 35.982,
+      "total_s": 36.696
+    }
+  },
+  {
+    "name": "FS138_A2_B60",
+    "stele": "FS138",
+    "arm": "A2",
+    "budget": 60,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cell": 41,
+      "inspect_damage": 19
+    },
+    "realign_count": 3,
+    "alignment_score": 1073.4,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 38,
+    "action_counts": {
+      "keep": 363,
+      "bg_denoise": 91,
+      "stroke_repair": 27,
+      "hold": 1,
+      "full_rebuild": 11
+    },
+    "timings": {
+      "region_scan_s": 0.125,
+      "initial_align_s": 0.591,
+      "glyph_bank_s": 0.0,
+      "investigate_s": 58.71,
+      "total_s": 59.455
+    }
+  },
+  {
+    "name": "FS138_A3_B15",
+    "stele": "FS138",
+    "arm": "A3",
+    "budget": 15,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "g4_panel_verify": 8,
+      "inspect_cell": 7
+    },
+    "realign_count": 2,
+    "alignment_score": 954.41,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 63,
+    "action_counts": {
+      "keep": 386,
+      "bg_denoise": 34,
+      "hold": 10,
+      "full_rebuild": 32,
+      "stroke_repair": 31
+    },
+    "timings": {
+      "region_scan_s": 0.123,
+      "initial_align_s": 0.582,
+      "glyph_bank_s": 6.203,
+      "investigate_s": 13.416,
+      "total_s": 20.353
+    }
+  },
+  {
+    "name": "FS138_A3_B30",
+    "stele": "FS138",
+    "arm": "A3",
+    "budget": 30,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "g4_panel_verify": 12,
+      "inspect_cell": 17,
+      "inspect_damage": 1
+    },
+    "realign_count": 3,
+    "alignment_score": 957.21,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 61,
+    "action_counts": {
+      "keep": 386,
+      "bg_denoise": 35,
+      "hold": 11,
+      "full_rebuild": 35,
+      "stroke_repair": 26
+    },
+    "timings": {
+      "region_scan_s": 0.123,
+      "initial_align_s": 0.549,
+      "glyph_bank_s": 6.164,
+      "investigate_s": 27.274,
+      "total_s": 34.139
+    }
+  },
+  {
+    "name": "FS138_A3_B60",
+    "stele": "FS138",
+    "arm": "A3",
+    "budget": 60,
+    "dgl_role": "gate_and",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "g4_panel_verify": 14,
+      "inspect_cell": 25,
+      "inspect_damage": 21
+    },
+    "realign_count": 3,
+    "alignment_score": 961.9,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 62,
+    "action_counts": {
+      "keep": 386,
+      "bg_denoise": 35,
+      "hold": 10,
+      "full_rebuild": 35,
+      "stroke_repair": 27
+    },
+    "timings": {
+      "region_scan_s": 0.125,
+      "initial_align_s": 0.563,
+      "glyph_bank_s": 6.163,
+      "investigate_s": 48.715,
+      "total_s": 55.596
+    }
+  },
+  {
+    "name": "FS138_A4_B15",
+    "stele": "FS138",
+    "arm": "A4",
+    "budget": 15,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "g4_panel_verify": 8,
+      "inspect_cell": 7
+    },
+    "realign_count": 2,
+    "alignment_score": 954.41,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 312,
+    "action_counts": {
+      "full_rebuild": 169,
+      "hold": 40,
+      "bg_denoise": 34,
+      "stroke_repair": 143,
+      "keep": 107
+    },
+    "timings": {
+      "region_scan_s": 0.126,
+      "initial_align_s": 0.567,
+      "glyph_bank_s": 6.115,
+      "investigate_s": 13.824,
+      "total_s": 20.664
+    }
+  },
+  {
+    "name": "FS138_A4_B30",
+    "stele": "FS138",
+    "arm": "A4",
+    "budget": 30,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "g4_panel_verify": 12,
+      "inspect_cell": 17,
+      "inspect_damage": 1
+    },
+    "realign_count": 3,
+    "alignment_score": 957.21,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 313,
+    "action_counts": {
+      "full_rebuild": 173,
+      "hold": 38,
+      "bg_denoise": 35,
+      "stroke_repair": 140,
+      "keep": 107
+    },
+    "timings": {
+      "region_scan_s": 0.122,
+      "initial_align_s": 0.55,
+      "glyph_bank_s": 6.127,
+      "investigate_s": 29.297,
+      "total_s": 36.129
+    }
+  },
+  {
+    "name": "FS138_A4_B60",
+    "stele": "FS138",
+    "arm": "A4",
+    "budget": 60,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "g4_panel_verify": 14,
+      "inspect_cell": 25,
+      "inspect_damage": 21
+    },
+    "realign_count": 3,
+    "alignment_score": 961.9,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 321,
+    "action_counts": {
+      "full_rebuild": 175,
+      "hold": 40,
+      "bg_denoise": 26,
+      "stroke_repair": 146,
+      "keep": 106
+    },
+    "timings": {
+      "region_scan_s": 0.123,
+      "initial_align_s": 0.552,
+      "glyph_bank_s": 6.146,
+      "investigate_s": 58.114,
+      "total_s": 64.968
+    }
+  },
+  {
+    "name": "FS138_A5_B15",
+    "stele": "FS138",
+    "arm": "A5",
+    "budget": 15,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 3,
+    "tool_counts": {
+      "inspect_cell": 7,
+      "g4_panel_verify": 5,
+      "inspect_cells_batch": 3
+    },
+    "realign_count": 2,
+    "alignment_score": 960.63,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 309,
+    "action_counts": {
+      "full_rebuild": 166,
+      "hold": 43,
+      "bg_denoise": 34,
+      "stroke_repair": 143,
+      "keep": 107
+    },
+    "timings": {
+      "region_scan_s": 0.255,
+      "initial_align_s": 0.555,
+      "glyph_bank_s": 6.178,
+      "investigate_s": 34.67,
+      "total_s": 41.693
+    }
+  },
+  {
+    "name": "FS138_A5_B30",
+    "stele": "FS138",
+    "arm": "A5",
+    "budget": 30,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 7,
+    "tool_counts": {
+      "inspect_cell": 17,
+      "g4_panel_verify": 5,
+      "inspect_cells_batch": 7,
+      "inspect_damage": 1
+    },
+    "realign_count": 3,
+    "alignment_score": 969.02,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 309,
+    "action_counts": {
+      "full_rebuild": 147,
+      "hold": 42,
+      "bg_denoise": 35,
+      "stroke_repair": 162,
+      "keep": 107
+    },
+    "timings": {
+      "region_scan_s": 0.242,
+      "initial_align_s": 0.533,
+      "glyph_bank_s": 6.144,
+      "investigate_s": 60.46,
+      "total_s": 67.411
+    }
+  },
+  {
+    "name": "FS138_A5_B60",
+    "stele": "FS138",
+    "arm": "A5",
+    "budget": 60,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "always",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cells_batch": 10,
+      "g4_panel_verify": 8,
+      "inspect_cell": 21,
+      "inspect_damage": 21
+    },
+    "realign_count": 3,
+    "alignment_score": 979.8,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 318,
+    "action_counts": {
+      "full_rebuild": 139,
+      "hold": 43,
+      "bg_denoise": 26,
+      "stroke_repair": 179,
+      "keep": 106
+    },
+    "timings": {
+      "region_scan_s": 0.237,
+      "initial_align_s": 0.533,
+      "glyph_bank_s": 6.191,
+      "investigate_s": 185.218,
+      "total_s": 192.211
+    }
+  },
+  {
+    "name": "FS138_A6_B15",
+    "stele": "FS138",
+    "arm": "A6",
+    "budget": 15,
+    "dgl_role": "none",
+    "dgl_mode": "none",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cells_batch": 8,
+      "g4_panel_verify": 7
+    },
+    "realign_count": 2,
+    "alignment_score": 963.51,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 308,
+    "action_counts": {
+      "full_rebuild": 157,
+      "hold": 39,
+      "bg_denoise": 35,
+      "stroke_repair": 151,
+      "keep": 111
+    },
+    "timings": {
+      "region_scan_s": 0.249,
+      "initial_align_s": 0.533,
+      "glyph_bank_s": 6.499,
+      "investigate_s": 62.792,
+      "total_s": 70.105
+    }
+  },
+  {
+    "name": "FS138_A6_B30",
+    "stele": "FS138",
+    "arm": "A6",
+    "budget": 30,
+    "dgl_role": "none",
+    "dgl_mode": "none",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 30,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "g4_panel_verify": 11,
+      "inspect_cell": 7
+    },
+    "realign_count": 3,
+    "alignment_score": 965.77,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 311,
+    "action_counts": {
+      "full_rebuild": 141,
+      "hold": 38,
+      "bg_denoise": 33,
+      "stroke_repair": 170,
+      "keep": 111
+    },
+    "timings": {
+      "region_scan_s": 0.235,
+      "initial_align_s": 0.537,
+      "glyph_bank_s": 6.529,
+      "investigate_s": 84.952,
+      "total_s": 92.285
+    }
+  },
+  {
+    "name": "FS138_A6_B60",
+    "stele": "FS138",
+    "arm": "A6",
+    "budget": 60,
+    "dgl_role": "none",
+    "dgl_mode": "none",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 60,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "g4_panel_verify": 13,
+      "inspect_cell": 35
+    },
+    "realign_count": 3,
+    "alignment_score": 968.58,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 314,
+    "action_counts": {
+      "full_rebuild": 137,
+      "hold": 37,
+      "bg_denoise": 33,
+      "stroke_repair": 177,
+      "keep": 109
+    },
+    "timings": {
+      "region_scan_s": 0.251,
+      "initial_align_s": 0.53,
+      "glyph_bank_s": 6.523,
+      "investigate_s": 146.174,
+      "total_s": 153.511
+    }
+  },
+  {
+    "name": "FS138_A7_B15",
+    "stele": "FS138",
+    "arm": "A7",
+    "budget": 15,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "assist",
+    "dgl_triggered": false,
+    "vlm_calls_used": 15,
+    "explore_calls": 15,
+    "tool_counts": {
+      "inspect_cells_batch": 8,
+      "g4_panel_verify": 7
+    },
+    "realign_count": 2,
+    "alignment_score": 963.51,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 308,
+    "action_counts": {
+      "full_rebuild": 158,
+      "hold": 39,
+      "bg_denoise": 35,
+      "stroke_repair": 150,
+      "keep": 111
+    },
+    "timings": {
+      "region_scan_s": 0.247,
+      "initial_align_s": 0.54,
+      "glyph_bank_s": 6.54,
+      "investigate_s": 45.329,
+      "total_s": 52.69
+    }
+  },
+  {
+    "name": "FS138_A7_B30",
+    "stele": "FS138",
+    "arm": "A7",
+    "budget": 30,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "assist",
+    "dgl_triggered": false,
+    "vlm_calls_used": 30,
+    "explore_calls": 30,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "g4_panel_verify": 11,
+      "inspect_cell": 7
+    },
+    "realign_count": 3,
+    "alignment_score": 965.68,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 311,
+    "action_counts": {
+      "full_rebuild": 141,
+      "hold": 38,
+      "bg_denoise": 33,
+      "stroke_repair": 170,
+      "keep": 111
+    },
+    "timings": {
+      "region_scan_s": 0.237,
+      "initial_align_s": 0.538,
+      "glyph_bank_s": 6.557,
+      "investigate_s": 63.604,
+      "total_s": 70.968
+    }
+  },
+  {
+    "name": "FS138_A7_B60",
+    "stele": "FS138",
+    "arm": "A7",
+    "budget": 60,
+    "dgl_role": "inspect_only",
+    "dgl_mode": "assist",
+    "dgl_triggered": false,
+    "vlm_calls_used": 60,
+    "explore_calls": 60,
+    "tool_counts": {
+      "inspect_cells_batch": 12,
+      "g4_panel_verify": 13,
+      "inspect_cell": 35
+    },
+    "realign_count": 3,
+    "alignment_score": 969.42,
+    "alignment_doc": "guanfo287",
+    "rejected_ooc": false,
+    "submit_count": 314,
+    "action_counts": {
+      "full_rebuild": 138,
+      "hold": 37,
+      "bg_denoise": 33,
+      "stroke_repair": 176,
+      "keep": 109
+    },
+    "timings": {
+      "region_scan_s": 0.256,
+      "initial_align_s": 0.577,
+      "glyph_bank_s": 6.743,
+      "investigate_s": 95.782,
+      "total_s": 103.391
+    }
+  }
+]

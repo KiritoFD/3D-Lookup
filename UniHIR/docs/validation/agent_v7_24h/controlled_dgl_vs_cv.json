@@ -1,0 +1,210 @@
+{
+  "pages": [
+    {
+      "id": "FS159_neg_control",
+      "kind": "neg",
+      "dgl_base_px": 268963,
+      "cv_base_px": 271139
+    },
+    {
+      "id": "FS159_stroke_missing_12",
+      "n": 12,
+      "dgl_rec": 0.0,
+      "cv_rec": 0.0,
+      "union_rec": 0.0,
+      "cv_rescue": 0,
+      "dgl_iou": 0.0,
+      "dgl_f1": 0.0,
+      "cv_iou": 0.0,
+      "cv_f1": 0.0
+    },
+    {
+      "id": "FS159_stroke_missing_24",
+      "n": 24,
+      "dgl_rec": 0.0,
+      "cv_rec": 0.0,
+      "union_rec": 0.0,
+      "cv_rescue": 0,
+      "dgl_iou": 0.0,
+      "dgl_f1": 0.0,
+      "cv_iou": 0.0,
+      "cv_f1": 0.0
+    },
+    {
+      "id": "FS159_occlusion_12",
+      "n": 12,
+      "dgl_rec": 1.0,
+      "cv_rec": 1.0,
+      "union_rec": 1.0,
+      "cv_rescue": 0,
+      "dgl_iou": 0.3621,
+      "dgl_f1": 0.5317,
+      "cv_iou": 0.4846,
+      "cv_f1": 0.6528
+    },
+    {
+      "id": "FS159_blur_12",
+      "n": 12,
+      "dgl_rec": 1.0,
+      "cv_rec": 0.0,
+      "union_rec": 1.0,
+      "cv_rescue": 0,
+      "dgl_iou": 0.4994,
+      "dgl_f1": 0.6661,
+      "cv_iou": 0.0002,
+      "cv_f1": 0.0003
+    },
+    {
+      "id": "FS159_mixed_16",
+      "n": 16,
+      "dgl_rec": 0.4375,
+      "cv_rec": 0.4375,
+      "union_rec": 0.4375,
+      "cv_rescue": 0,
+      "dgl_iou": 0.1701,
+      "dgl_f1": 0.2907,
+      "cv_iou": 0.1717,
+      "cv_f1": 0.2931
+    },
+    {
+      "id": "FS159_mixed_28",
+      "n": 28,
+      "dgl_rec": 0.5,
+      "cv_rec": 0.5,
+      "union_rec": 0.5,
+      "cv_rescue": 0,
+      "dgl_iou": 0.1976,
+      "dgl_f1": 0.33,
+      "cv_iou": 0.2015,
+      "cv_f1": 0.3355
+    },
+    {
+      "id": "FS138_neg_control",
+      "kind": "neg",
+      "dgl_base_px": 217363,
+      "cv_base_px": 210442
+    },
+    {
+      "id": "FS138_stroke_missing_12",
+      "n": 12,
+      "dgl_rec": 0.0,
+      "cv_rec": 0.0,
+      "union_rec": 0.0,
+      "cv_rescue": 0,
+      "dgl_iou": 0.0,
+      "dgl_f1": 0.0,
+      "cv_iou": 0.0,
+      "cv_f1": 0.0
+    },
+    {
+      "id": "FS138_stroke_missing_24",
+      "n": 24,
+      "dgl_rec": 0.0417,
+      "cv_rec": 0.0,
+      "union_rec": 0.0417,
+      "cv_rescue": 0,
+      "dgl_iou": 0.036,
+      "dgl_f1": 0.0695,
+      "cv_iou": 0.0,
+      "cv_f1": 0.0
+    },
+    {
+      "id": "FS138_occlusion_12",
+      "n": 12,
+      "dgl_rec": 1.0,
+      "cv_rec": 1.0,
+      "union_rec": 1.0,
+      "cv_rescue": 0,
+      "dgl_iou": 0.4322,
+      "dgl_f1": 0.6035,
+      "cv_iou": 0.5406,
+      "cv_f1": 0.7018
+    },
+    {
+      "id": "FS138_blur_12",
+      "n": 12,
+      "dgl_rec": 0.9167,
+      "cv_rec": 0.0,
+      "union_rec": 0.9167,
+      "cv_rescue": 0,
+      "dgl_iou": 0.6182,
+      "dgl_f1": 0.764,
+      "cv_iou": 0.0025,
+      "cv_f1": 0.005
+    },
+    {
+      "id": "FS138_mixed_16",
+      "n": 16,
+      "dgl_rec": 0.5625,
+      "cv_rec": 0.5625,
+      "union_rec": 0.5625,
+      "cv_rescue": 0,
+      "dgl_iou": 0.2611,
+      "dgl_f1": 0.4141,
+      "cv_iou": 0.2562,
+      "cv_f1": 0.4079
+    },
+    {
+      "id": "FS138_mixed_28",
+      "n": 28,
+      "dgl_rec": 0.5714,
+      "cv_rec": 0.3214,
+      "union_rec": 0.5714,
+      "cv_rescue": 0,
+      "dgl_iou": 0.3822,
+      "dgl_f1": 0.553,
+      "cv_iou": 0.135,
+      "cv_f1": 0.238
+    }
+  ],
+  "stability": [
+    {
+      "stele": "FS159",
+      "steps": 20,
+      "seed": 42,
+      "base_px": 268963,
+      "cur_px": 268918,
+      "iou_vs_s50_sd42": 0.9772
+    },
+    {
+      "stele": "FS159",
+      "steps": 30,
+      "seed": 42,
+      "base_px": 268963,
+      "cur_px": 268961,
+      "iou_vs_s50_sd42": 0.988
+    },
+    {
+      "stele": "FS159",
+      "steps": 50,
+      "seed": 123,
+      "base_px": 268963,
+      "cur_px": 276240,
+      "iou_vs_s50_sd42": 0.9398
+    },
+    {
+      "stele": "FS138",
+      "steps": 20,
+      "seed": 42,
+      "base_px": 217363,
+      "cur_px": 217113,
+      "iou_vs_s50_sd42": 0.9833
+    },
+    {
+      "stele": "FS138",
+      "steps": 30,
+      "seed": 42,
+      "base_px": 217363,
+      "cur_px": 217205,
+      "iou_vs_s50_sd42": 0.9906
+    },
+    {
+      "stele": "FS138",
+      "steps": 50,
+      "seed": 123,
+      "base_px": 217363,
+      "cur_px": 217814,
+      "iou_vs_s50_sd42": 0.9756
+    }
+  ]
+}
