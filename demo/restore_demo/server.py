@@ -1336,6 +1336,33 @@ def _agent_swap_lr_glyph_pick(
     return f"BIAS({p1},{p2})"
 
 
+def _agent_swap_lr_glyph_pick_majority(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    bb_a: list[int],
+    bb_b: list[int],
+    ch_hint: str,
+    *,
+    attempts: int = 3,
+) -> str:
+    """Majority vote over repeated swap-invariant picks (judge sampling variance guard).
+
+    Each attempt is itself a full `(A,B)` + `(B,A)` swap pair. Only a strict majority
+    (≥2 of 3) of `A` verdicts moves the glyph; this keeps zero-position-bias semantics
+    while tolerating one stochastic flip (observed live on FS159 C16_R16, Dec 2026).
+    """
+    verdicts: list[str] = []
+    for _ in range(attempts):
+        verdicts.append(_agent_swap_lr_glyph_pick(endpoint, model, api_key, img, bb_a, bb_b, ch_hint))
+        if verdicts.count("A") >= 2:
+            return "A"
+        if verdicts.count("B") >= 2:
+            return "B"
+    return verdicts[-1] if verdicts else "TIE"
+
+
     return placed
 
 
@@ -1890,7 +1917,7 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
             t_ak = q27_cfg["api_key"] if q27_online else bcfg["api_key"]
             shifted_v9 = reanchor_shifted_tail_alignment_v9(
                 cells, img, v8_mats, v8_stats,
-                vlm_swap_pick_fn=lambda im, ba, bb, ch: _agent_swap_lr_glyph_pick(t_ep, t_md, t_ak, im, ba, bb, ch),
+                vlm_swap_pick_fn=lambda im, ba, bb, ch: _agent_swap_lr_glyph_pick_majority(t_ep, t_md, t_ak, im, ba, bb, ch),
             )
             if shifted_v9:
                 s_txt = ", ".join(f"{x['from']}->{x['to']}({x['ch']})" for x in shifted_v9)

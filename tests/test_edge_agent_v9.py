@@ -162,6 +162,34 @@ def test_chalk_robust_elastic_y_fs159():
     assert _count_overlaps(g["cells"]) == 0
 
 
+def test_colophon_audit_protects_consecutive_chalk_run():
+    # Regression: '主陳' consecutive chalk-flagged glyphs must not punch a hole in '施主陳國別駕'
+    from benchmarks.stele_joint_eval.edge_agent_v8 import audit_placed_edge_boxes_cv
+    gray = np.full((300, 80), 30.0, dtype=np.float32)
+    gray[60:170, 10:70] = 190.0  # flat bright chalk band for 主/陳 with tiny std
+    gray[15:48, 20:52] = 210.0  # 施 strokes
+    gray[180:213, 20:52] = 210.0  # 國 strokes
+    mats = {
+        "outer_paper": np.zeros((300, 80), dtype=bool),
+        "chalk_damage": np.zeros((300, 80), dtype=bool),
+        "carved_ink": np.zeros((300, 80), dtype=bool),
+    }
+    mats["chalk_damage"][60:170, 10:70] = True
+    mats["carved_ink"][60:170, 10:70] = False
+    mats["carved_ink"][70:160, 10:22] = True  # ~20% stroke coverage inside chalk boxes
+    mats["carved_ink"][15:48, 20:52] = True
+    mats["carved_ink"][180:213, 20:52] = True
+    stats = {"pitch_y": 55.0, "bg_p30": 40.0, "dyn": 160.0, "dark_thr": 60.0, "ink_thr": 120.0}
+    placed = [
+        {"ch": "施", "bbox_px": [10, 5, 62, 58]},
+        {"ch": "主", "bbox_px": [10, 60, 62, 113]},
+        {"ch": "陳", "bbox_px": [10, 115, 62, 168]},
+        {"ch": "國", "bbox_px": [10, 170, 62, 223]},
+    ]
+    kept, dropped = audit_placed_edge_boxes_cv(placed, gray, mats, stats, "colophon")
+    assert [k["ch"] for k in kept] == ["施", "主", "陳", "國"], f"kept={[k['ch'] for k in kept]} dropped={dropped}"
+
+
 def test_m4_stele_chalk_safe_mask_protects_unsubmitted_chalk():
     from benchmarks.stele_joint_eval.edge_agent_v8 import build_adaptive_m4_stele_mask
     src = Image.new("RGB", (200, 200), (15, 15, 15))

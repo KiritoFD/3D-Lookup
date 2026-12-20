@@ -1486,20 +1486,34 @@ def audit_placed_edge_boxes_cv(
         p_out["_drop_reason"] = reason
         annotated.append(p_out)
 
-    # Interior protection: never drop a weathered glyph sandwiched tightly between two valid
-    # neighbors in the same vertical phrase (unless it sits on outer white paper!).
+    # Interior protection: never drop weathered glyphs sandwiched tightly between two valid
+    # neighbors in the same vertical phrase (unless they sit on outer white paper!). Protects
+    # RUNS of up to 2 consecutive chalk-flagged glyphs (e.g. '主陳' in '施[主陳]國別駕') when
+    # every glyph in the run still carries real carved strokes (stroke_f >= 0.07) — flat-chalk
+    # hallucination runs have near-zero stroke and stay rejected.
     n = len(annotated)
     py = max(12.0, stats["pitch_y"])
     keep_flags = [a["_drop_reason"] is None for a in annotated]
-    for i, a in enumerate(annotated):
-        if keep_flags[i] or a["_drop_reason"] == "on_outer_paper":
-            continue
-        if 0 < i < n - 1 and keep_flags[i - 1] and keep_flags[i + 1]:
-            gap_prev = a["bbox_px"][1] - annotated[i - 1]["bbox_px"][3]
-            gap_next = annotated[i + 1]["bbox_px"][1] - a["bbox_px"][3]
-            if gap_prev <= py * 0.60 and gap_next <= py * 0.60:
+
+    def _gap_between(i: int, j: int) -> float:
+        return float(annotated[j]["bbox_px"][1]) - float(annotated[i]["bbox_px"][3])
+
+    changed = True
+    while changed:
+        changed = False
+        for i, a in enumerate(annotated):
+            if keep_flags[i] or a["_drop_reason"] == "on_outer_paper":
+                continue
+            if float(a.get("cv_stroke_frac") or 0.0) < 0.07:
+                continue
+            p_idx = next((k for k in range(i - 1, -1, -1) if keep_flags[k]), None)
+            n_idx = next((k for k in range(i + 1, n) if keep_flags[k]), None)
+            if p_idx is None or n_idx is None or (n_idx - p_idx) > 3:
+                continue
+            if all(_gap_between(k, k + 1) <= py * 0.65 for k in range(p_idx, n_idx)):
                 keep_flags[i] = True
                 a["interior_protected"] = True
+                changed = True
 
     kept: list[dict[str, Any]] = []
     dropped: list[dict[str, Any]] = []

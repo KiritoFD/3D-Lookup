@@ -8,6 +8,7 @@ Endpoints:
   GET  /health            -> readiness, uptime, residency, load_s
   POST /api/dgl           -> DGL Draft damage map & mask (PNG base64)
   POST /api/pipeline_ar   -> Render condition + Full AR + M0 / M2 / M4 / M4_stele + metrics
+  POST /api/caption       -> BAGEL understanding-expert text generation (caption_only; reuses this resident model)
 """
 
 from __future__ import annotations
@@ -224,6 +225,25 @@ def make_handler(st: UniHIRState):
                         },
                         "wall_s": wall_s,
                     })
+                    return
+
+                if self.path == "/api/caption":
+                    img = _b64_to_img(body["image_b64"], "RGB")
+                    prompt = str(body.get("prompt") or "")
+                    max_length = int(body.get("max_length", 512))
+                    do_sample = bool(body.get("do_sample", False))
+                    temperature = float(body.get("temperature", 0.0))
+                    t0 = time.perf_counter()
+                    with st.gpu_lock:
+                        internal = st.invert_image(img)
+                        text = st.inf.caption_only(
+                            internal, prompt,
+                            max_length=max_length, do_sample=do_sample, temperature=temperature,
+                        )
+                        st.jobs_completed += 1
+                    wall_s = round(time.perf_counter() - t0, 2)
+                    print(f"[unihir_svc] /api/caption {img.size} maxlen={max_length} ({wall_s}s, chars={len(text)})", flush=True)
+                    self._send_json({"text": text, "wall_s": wall_s})
                     return
 
                 self._send_json({"error": "not found"}, 404)
