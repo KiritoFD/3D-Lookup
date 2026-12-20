@@ -155,9 +155,10 @@ def test_chalk_robust_elastic_y_fs159():
     # No interior body cell should bow to 67px across the R14-R16 white-chalk band!
     c15 = sorted([c for c in g["cells"] if c["column"] == 15], key=lambda c: int(c["row"]))
     heights = [c["bbox_px"][3] - c["bbox_px"][1] for c in c15]
-    assert max(heights) <= 62, f"FS159 C15 bowed over chalk band: max_h={max(heights)}, heights={heights}"
-    # C15_R17 ('中') should stay centered around the carved glyph rather than pushed down to y=984!
-    assert c15[-1]["bbox_px"][1] <= 926, f"FS159 C15_R17 pushed into bottom chalk: {c15[-1]['bbox_px']}"
+    assert max(heights) <= 58, f"FS159 C15 bowed over chalk band: max_h={max(heights)}, heights={heights}"
+    # C15_R17 ('中') must stay tightly centered on the carved glyph (cy ~933..942, NOT pushed down to 946..958!).
+    cy_17 = 0.5 * (c15[-1]["bbox_px"][1] + c15[-1]["bbox_px"][3])
+    assert 924.0 <= cy_17 <= 942.0, f"FS159 C15_R17 '中' cy drifted off real glyph: cy={cy_17}, box={c15[-1]['bbox_px']}"
     assert _count_overlaps(g["cells"]) == 0
 
 

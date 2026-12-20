@@ -678,18 +678,23 @@ def locate_grid_v8(
                     for r in range(n_rows)
                 ]
                 col_y_centers[i] = interp_y
-            # Prevent a chalk-band strip from locally bowing rows by >±18% vs global pitch_y
-            # (fixes FS159 R13-R16 vertical stretch to 67px that pushed C15_R17 '中' into bottom chalk!)
+            # Prevent a chalk-band strip from locally bowing rows by >±12% vs global pitch_y
+            # (fixes FS159 R13-R16 vertical stretch to 67px that pushed C15_R17 '中' into bottom chalk!).
+            # Anchor each column's row centers smoothly toward the global uniform lattice `uy` so
+            # cumulative bottom drift never exceeds ~0.22 * pitch_y (fixes FS159 C15_R17 cy 946 -> 933!).
+            max_cum_drift = pitch_y * 0.20
             for i in range(n_cols):
                 yl = col_y_centers[i]
                 for r in range(n_rows):
-                    yl[r] = round(0.65 * yl[r] + 0.35 * uy[r], 2)
+                    blended = 0.60 * yl[r] + 0.40 * uy[r]
+                    delta = max(-max_cum_drift, min(max_cum_drift, blended - uy[r]))
+                    yl[r] = round(uy[r] + delta, 2)
                 for r in range(1, n_rows):
                     gap = yl[r] - yl[r - 1]
-                    if gap > pitch_y * 1.12:
-                        yl[r] = round(yl[r - 1] + pitch_y * 1.12, 2)
-                    elif gap < pitch_y * 0.88:
-                        yl[r] = round(yl[r - 1] + pitch_y * 0.88, 2)
+                    if gap > pitch_y * 1.08:
+                        yl[r] = round(yl[r - 1] + pitch_y * 1.08, 2)
+                    elif gap < pitch_y * 0.92:
+                        yl[r] = round(yl[r - 1] + pitch_y * 0.92, 2)
 
     # 3. Non-overlapping column base x-bounds from midpoints
     x_bounds: list[tuple[int, int]] = []

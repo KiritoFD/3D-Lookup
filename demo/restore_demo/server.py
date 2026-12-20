@@ -1293,13 +1293,23 @@ def _agent_swap_lr_glyph_pick(
     bb_b: list[int],
     ch_hint: str,
 ) -> str:
-    """Swap-invariant L/R VLM judge: returns 'A' iff bb_a wins both orders, 'B' iff bb_b wins both."""
+    """Swap-invariant L/R VLM judge: returns 'A' iff bb_a wins both orders, 'B' iff bb_b wins both.
+
+    Uses tight `pad=0` crops of the exact candidate boxes (NO vertical padding!) so adjacent
+    rows like FS159 C16_R16 vs C16_R17 do not bleed the same glyph into both panels and cause
+    position bias (`BIAS(L,L)`).
+    """
     from PIL import ImageDraw
 
-    za, _ = zoom_region_view(img, bb_a, zoom=2.8, pad_ratio=0.35, show_box=True, autocontrast_cutoff=0.2, label="A")
-    zb, _ = zoom_region_view(img, bb_b, zoom=2.8, pad_ratio=0.35, show_box=True, autocontrast_cutoff=0.2, label="B")
-    pa = za.crop((0, 0, za.width // 2, za.height))
-    pb = zb.crop((0, 0, zb.width // 2, zb.height))
+    def _crop_cell(bb: list[int]) -> Image.Image:
+        x0, y0, x1, y1 = [int(v) for v in bb]
+        crop = img.crop((max(0, x0), max(0, y0), min(img.width, x1), min(img.height, y1))).convert("RGB")
+        zw = max(64, int(round(crop.width * 2.8)))
+        zh = max(64, int(round(crop.height * 2.8)))
+        return crop.resize((zw, zh), Image.Resampling.LANCZOS)
+
+    pa = _crop_cell(bb_a)
+    pb = _crop_cell(bb_b)
 
     def _pair(p1: Image.Image, p2: Image.Image) -> Image.Image:
         h = max(p1.height, p2.height) + 24
@@ -1312,8 +1322,7 @@ def _agent_swap_lr_glyph_pick(
         return out
 
     q = (
-        f"左右两图 L 和 R 是同一拓片列相邻的两个字格。其中一个字格真正刻有繁体字「{ch_hint}」，另一个是空白/石损/或错位残块。\n"
-        f"哪个字格**更清晰、更符合「{ch_hint}」的真实雕刻笔画结构**？"
+        f"左右两图 L 和 R 是同一拓片列相邻的两个字格。哪个字格**更清晰地刻有繁体字「{ch_hint}」**？"
         '只输出JSON：{"choice":"L|R","reason":"简短理由"}'
     )
     r1 = _safe_chat_json(endpoint, model, q, _pair(pa, pb), max_tokens=120, api_key=api_key)
@@ -2092,6 +2101,7 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                             if aud_actions:
                                 _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 框自检微调：{aud_actions}"})
                         if placed:
+                            enforce_colophon_collinearity_v9(placed, pitch_y=float(v8_stats["pitch_y"]), image_width=img.width)
                             enforce_non_overlapping_vertical_boxes_v9(placed)
                         for p in placed:
                             cid = p["cell_id"]
