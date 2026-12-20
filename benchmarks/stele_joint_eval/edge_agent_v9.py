@@ -590,6 +590,105 @@ def enforce_colophon_collinearity_v9(
     return ordered
 
 
+def enforce_non_overlapping_vertical_boxes_v9(
+    placed: list[dict[str, Any]],
+) -> int:
+    """Split any vertically overlapping adjacent boxes in a single edge column at their midpoint."""
+    if len(placed) < 2:
+        return 0
+    ordered = sorted(placed, key=lambda p: (int(p["bbox_px"][1]), int(p["bbox_px"][3])))
+    fixed = 0
+    for i in range(len(ordered) - 1):
+        b1 = ordered[i]["bbox_px"]
+        b2 = ordered[i + 1]["bbox_px"]
+        # Only split when boxes also overlap horizontally
+        if min(b1[2], b2[2]) <= max(b1[0], b2[0]):
+            continue
+        if b1[3] > b2[1]:
+            mid = (int(b1[3]) + int(b2[1])) // 2
+            if mid > b1[1] and b2[3] > mid:
+                b1[3] = mid
+                b2[1] = mid
+                fixed += 1
+    return fixed
+
+
+# ---------------------------------------------------------------------------
+# 5b. Bottom-Row Misaligned Character Re-anchor (Fixes FS159 C16_R16 '釋'!)
+# ---------------------------------------------------------------------------
+
+def reanchor_shifted_tail_alignment_v9(
+    cells: list[dict[str, Any]],
+    img: Image.Image,
+    mats: dict[str, np.ndarray],
+    stats: dict[str, float],
+    *,
+    vlm_swap_pick_fn: Callable[[Image.Image, list[int], list[int], str], str],
+    max_col_end_gap: int = 1,
+) -> list[dict[str, Any]]:
+    """Detect & fix bottom-of-column 1-row alignment shifts onto blank/chalk stone.
+
+    Pattern caught on FS159 C16:
+      - `C16_R16` has `alignment=None` (misread '理', sitting over the REAL carved '釋'!)
+      - `C16_R17` has `alignment='釋'` (sitting over blank chalky damage below '釋'!)
+    When `c_prev` is unaligned right above a last-row aligned cell `c_last` whose `visual_char`
+    is empty/missing (pure reconstruction), ask a **swap-invariant L/R VLM judge** which box
+    actually holds `ch`. Only move `ch` up to `c_prev` when BOTH L/R orders agree!
+    """
+    by_col: dict[int, list[dict[str, Any]]] = {}
+    for c in cells:
+        by_col.setdefault(int(c["column"]), []).append(c)
+    moved: list[dict[str, Any]] = []
+    gray = np.asarray(img.convert("L"), dtype=np.float32)
+
+    for col_id in sorted(by_col):
+        col = sorted(by_col[col_id], key=lambda c: int(c["row"]))
+        if len(col) < 2:
+            continue
+        last_idx = len(col) - 1
+        c_last = col[last_idx]
+        c_prev = col[last_idx - 1]
+        if (int(c_last["row"]) - int(c_prev["row"])) > max_col_end_gap:
+            continue
+        last_al = c_last.get("alignment") or {}
+        last_ch = str(last_al.get("source_character") or last_al.get("character") or "").strip()
+        if not last_ch:
+            continue
+        if (c_prev.get("alignment") or {}).get("character"):
+            continue
+        last_vis = str(c_last.get("visual_char") or "").strip()
+        # Only inspect when the bottom slot has NO real visual confirmation (blind read empty/placeholder)
+        if last_vis not in ("", "□", "?", "口"):
+            continue
+        bb_prev = [int(v) for v in c_prev["bbox_px"]]
+        bb_last = [int(v) for v in c_last["bbox_px"]]
+        # Skip if prev slot is pure white outer paper or pitch-black empty stone
+        if float(mats["outer_paper"][bb_prev[1]:bb_prev[3], bb_prev[0]:bb_prev[2]].mean()) > 0.45:
+            continue
+        pg_prev = gray[bb_prev[1]:max(bb_prev[1] + 1, bb_prev[3]), bb_prev[0]:max(bb_prev[0] + 1, bb_prev[2])]
+        if float((pg_prev <= stats["dark_thr"]).mean()) > 0.85 and float(mats["carved_ink"][bb_prev[1]:bb_prev[3], bb_prev[0]:bb_prev[2]].mean()) < 0.04:
+            continue
+        # Swap-invariant L/R judgment: "A" = c_prev wins both orders, "B" = c_last wins both orders
+        verdict = vlm_swap_pick_fn(img, bb_prev, bb_last, last_ch)
+        if verdict == "A":
+            new_al = dict(last_al)
+            new_al["alignment_method"] = "reanchor_shifted_tail_v9"
+            new_al["shifted_from"] = c_last["cell_id"]
+            c_prev["alignment"] = new_al
+            c_prev["text_hypotheses"] = list(c_last.get("text_hypotheses") or [])
+            c_prev["evidence_type"] = None
+            c_last["alignment"] = None
+            c_last["text_hypotheses"] = []
+            c_last["evidence_type"] = "no_alignment"
+            moved.append({
+                "from": c_last["cell_id"],
+                "to": c_prev["cell_id"],
+                "ch": last_ch,
+                "prev_vis": c_prev.get("visual_char"),
+            })
+    return moved
+
+
 # ---------------------------------------------------------------------------
 # 6. Uniform Glyph Box Aspect Clamp (Fixes Stretched 63px R10 Boxes!)
 # ---------------------------------------------------------------------------

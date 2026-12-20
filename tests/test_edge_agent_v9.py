@@ -15,9 +15,11 @@ from benchmarks.stele_joint_eval.edge_agent_v9 import (
     clamp_uniform_glyph_boxes_v9,
     enforce_colophon_collinearity_v9,
     enforce_non_overlapping_cols,
+    enforce_non_overlapping_vertical_boxes_v9,
     extract_json_tolerant,
     filter_terminal_extrapolation_v9,
     find_terminal_extrapolations_v9,
+    reanchor_shifted_tail_alignment_v9,
     snap_title_boxes_to_ink_v9,
 )
 
@@ -182,3 +184,45 @@ def test_bridge_never_corrupts_clean_repeated_buddhist_text():
     bridged = bridge_anchored_gaps_v9(cells, doc, doc_id="d1")
     assert bridged == []
     assert "".join(c["alignment"]["character"] for c in cells) == seg
+
+
+def test_vertical_non_overlap_and_shifted_tail_reanchor():
+    # 1. C29 vertical 2-4px overlaps must split cleanly to 0 overlap
+    placed = [
+        {"ch": "施", "bbox_px": [34, 218, 86, 272]},
+        {"ch": "主", "bbox_px": [33, 268, 85, 322]},
+        {"ch": "陳", "bbox_px": [34, 318, 86, 372]},
+        {"ch": "別", "bbox_px": [34, 434, 86, 488]},
+        {"ch": "駕", "bbox_px": [34, 486, 86, 540]},
+    ]
+    fixed = enforce_non_overlapping_vertical_boxes_v9(placed)
+    assert fixed == 3
+    for i in range(len(placed) - 1):
+        assert placed[i]["bbox_px"][3] <= placed[i + 1]["bbox_px"][1]
+
+    # 2. FS159 C16 pattern: R16 unaligned ('理'), R17 empty visual with reconstructed '釋'
+    cells = [
+        {"cell_id": "C16_R15", "column": 16, "row": 15, "bbox_px": [10, 10, 60, 60], "visual_char": "哉", "alignment": {"character": "哉", "source_character": "哉"}},
+        {"cell_id": "C16_R16", "column": 16, "row": 16, "bbox_px": [10, 60, 60, 110], "visual_char": "理", "alignment": None, "evidence_type": "no_alignment"},
+        {"cell_id": "C16_R17", "column": 16, "row": 17, "bbox_px": [10, 110, 60, 160], "visual_char": None, "alignment": {"character": "釋", "source_character": "釋"}, "text_hypotheses": [{"character": "釋"}]},
+    ]
+    im = Image.new("RGB", (80, 180), (100, 100, 100))
+    mats = {"outer_paper": np.zeros((180, 80), dtype=bool), "carved_ink": np.ones((180, 80), dtype=bool)}
+    stats = {"dark_thr": 40.0}
+
+    # If swap-invariant judge picks B (R17 holds char), NOTHING moves
+    moved_b = reanchor_shifted_tail_alignment_v9(cells, im, mats, stats, vlm_swap_pick_fn=lambda *a: "B")
+    assert moved_b == [] and cells[2]["alignment"]["character"] == "釋"
+
+    # If swap-invariant judge picks A (R16 holds real carved '釋'), move it cleanly from R17 -> R16!
+    moved_a = reanchor_shifted_tail_alignment_v9(cells, im, mats, stats, vlm_swap_pick_fn=lambda *a: "A")
+    assert len(moved_a) == 1 and moved_a[0]["from"] == "C16_R17" and moved_a[0]["to"] == "C16_R16"
+    assert cells[1]["alignment"]["character"] == "釋" and cells[1]["evidence_type"] is None
+    assert cells[2]["alignment"] is None and cells[2]["evidence_type"] == "no_alignment"
+
+    # If bottom slot actually has a visual char (e.g. FS138 C22_R17 '歡'), never touch it!
+    cells2 = [
+        {"cell_id": "C22_R16", "column": 22, "row": 16, "bbox_px": [10, 10, 60, 60], "visual_char": "歡", "alignment": {"character": "歡"}},
+        {"cell_id": "C22_R17", "column": 22, "row": 17, "bbox_px": [10, 60, 60, 110], "visual_char": "歡", "alignment": None},
+    ]
+    assert reanchor_shifted_tail_alignment_v9(cells2, im, mats, stats, vlm_swap_pick_fn=lambda *a: "A") == []

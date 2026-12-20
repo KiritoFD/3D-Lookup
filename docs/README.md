@@ -58,7 +58,7 @@ docs/
 | **边缘落款原则** | **OCR 优先，推断兜底**。用无压字左栏行号刻度 `_gutter_tick_strip()` 返回真实 `start_row..end_row`，`FS159 C29` **`施主陳國別駕`** 6/6 正压原字中心（`[85, 370..683]`） | [agents/evidence-and-ooc.md](agents/evidence-and-ooc.md) |
 | **VLM 选型** | 修对网格与配方后，`3090 Qwen4-35B-A3B` 在 `FS138` 打平 `Qwen3.8-27B`，在 `FS159` 上整体更快且 `C01/C29` 完整；无需在 `4094` GPU2 常驻 `27B` | [vlm/README.md](vlm/README.md) |
 | **前端裁切 Bug** | 旧 CSS `.canvas-box { max-height: 100%; overflow: hidden; }` 在宽屏裁掉底边 `44px`，压扁 SVG 导致 `R17` 偏高 1 行；改为 `fitCanvas()` 等比锁定后像素级重合 | [deploy/demo-server-4094.md](deploy/demo-server-4094.md) |
-| **GPU 资源红线** | `4094` 仅 **GPU3** 常驻 UniHIR，**GPU2 保持空闲（`15 MiB`）**，GPU0/1 为外部任务严禁触碰；`3090` 保留 `DiT-serving-S4` 与 `~2.3 GiB` 安全余量 | [deploy/README.md](deploy/README.md) |
+| **GPU 资源红线** | `4094` **GPU3** 常驻 UniHIR（初始 `~16.4 GiB`，24 轮缓存稳态 `~22.6 GiB`），**GPU2** 常驻 `Qwen3.8-27B`（`~18.6 GiB`，空间复核裁判 + `title` 重识），GPU0/1 为外部任务严禁触碰；`3090` 保留 `DiT-serving-S4` 与 `~2.3 GiB` 安全余量 | [deploy/README.md](deploy/README.md) |
 
 ---
 

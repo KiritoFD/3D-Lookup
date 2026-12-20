@@ -83,8 +83,10 @@ from benchmarks.stele_joint_eval.edge_agent_v9 import (  # noqa: E402
     bridge_anchored_gaps_v9,
     clamp_uniform_glyph_boxes_v9,
     enforce_colophon_collinearity_v9,
+    enforce_non_overlapping_vertical_boxes_v9,
     extract_json_tolerant,
     filter_terminal_extrapolation_v9,
+    reanchor_shifted_tail_alignment_v9,
     snap_title_boxes_to_ink_v9,
 )
 from benchmarks.stele_joint_eval.edge_ooc_reasoner import infer_doc_juan_context  # noqa: E402
@@ -809,6 +811,7 @@ def _place_ooc_groups_on_real_ink(
                 raw_placed.extend(g_placed)
             kept_p, _dropped_p = audit_placed_edge_boxes_cv(raw_placed, v8_gray, v8_mats, v8_stats, role)
             enforce_colophon_collinearity_v9(kept_p, pitch_y=py_v8, image_width=img.width)
+            enforce_non_overlapping_vertical_boxes_v9(kept_p)
             for seq_idx, p in enumerate(kept_p, start=1):
                 gbb = p["bbox_px"]
                 cy = 0.5 * (gbb[1] + gbb[3])
@@ -973,7 +976,7 @@ def _render_ooc_role_gated(
             endpoint, model,
             f"这是经题/卷号/叶号列（左原图，右增强图）。盲识初读：「{blind_text}」。\n"
             f"正文匹配锚点：经名《{title_str}》，真实卷号「{j_lbl}」（不含译者信息）。\n"
-            "请严格只按图中**实际雕刻的字数与字格**恢复繁体字符，保留末尾真实叶号/编号（如「二」或「二器」）。\n"
+            "请严格只按图中**实际雕刻的字数与字格**恢复繁体字符，并**务必逐格向下检查至空白之前，不要漏掉隔开一段距离的独立叶号数字（如「二」）或尾字（如「器」）**！\n"
             "严禁多写或补入图中并不存在的「經」「卷」「第」「十」「初」等字（如实际只有 8 个字就只输出 8 个字；绝不能输出超过 12 个字！）。\n"
             '只输出单个JSON：{"groups":[{"text":"...","chars":[{"ch":"字","tier":"ooc_ocr_confirmed|ooc_history_constrained|ooc_speculative_guess","top_k":[]}]}]}',
             strip, max_tokens=520, api_key=api_key,
@@ -1248,6 +1251,141 @@ def _agent_self_audit_edge_boxes(
     except Exception:
         return placed, []
     return apply_discrete_shift_audit(placed, audit_res.get("items") or [], gray, mats, stats, role=role)
+
+
+def _agent_swap_lr_glyph_pick(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    bb_a: list[int],
+    bb_b: list[int],
+    ch_hint: str,
+) -> str:
+    """Swap-invariant L/R VLM judge: returns 'A' iff bb_a wins both orders, 'B' iff bb_b wins both."""
+    from PIL import ImageDraw
+
+    za, _ = zoom_region_view(img, bb_a, zoom=2.8, pad_ratio=0.35, show_box=True, autocontrast_cutoff=0.2, label="A")
+    zb, _ = zoom_region_view(img, bb_b, zoom=2.8, pad_ratio=0.35, show_box=True, autocontrast_cutoff=0.2, label="B")
+    pa = za.crop((0, 0, za.width // 2, za.height))
+    pb = zb.crop((0, 0, zb.width // 2, zb.height))
+
+    def _pair(p1: Image.Image, p2: Image.Image) -> Image.Image:
+        h = max(p1.height, p2.height) + 24
+        out = Image.new("RGB", (p1.width + p2.width + 12, h), (20, 20, 20))
+        d = ImageDraw.Draw(out)
+        d.text((p1.width // 2 - 4, 4), "L", fill=(255, 220, 80))
+        d.text((p1.width + 12 + p2.width // 2 - 4, 4), "R", fill=(255, 220, 80))
+        out.paste(p1, (0, 24))
+        out.paste(p2, (p1.width + 12, 24))
+        return out
+
+    q = (
+        f"左右两图 L 和 R 是同一拓片列相邻的两个字格。其中一个字格真正刻有繁体字「{ch_hint}」，另一个是空白/石损/或错位残块。\n"
+        f"哪个字格**更清晰、更符合「{ch_hint}」的真实雕刻笔画结构**？"
+        '只输出JSON：{"choice":"L|R","reason":"简短理由"}'
+    )
+    r1 = _safe_chat_json(endpoint, model, q, _pair(pa, pb), max_tokens=120, api_key=api_key)
+    r2 = _safe_chat_json(endpoint, model, q, _pair(pb, pa), max_tokens=120, api_key=api_key)
+    p1 = str(r1.get("choice") or "").strip().upper()
+    p2 = str(r2.get("choice") or "").strip().upper()
+    if p1 == "L" and p2 == "R":
+        return "A"
+    if p1 == "R" and p2 == "L":
+        return "B"
+    return f"BIAS({p1},{p2})"
+
+
+def _agent_scan_isolated_title_leaf_glyph(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    col_cells: list[dict[str, Any]],
+    placed: list[dict[str, Any]],
+    gray: np.ndarray,
+    mats: dict[str, np.ndarray],
+    stats: dict[str, float],
+) -> dict[str, Any] | None:
+    """Recover a single missed isolated leaf-number glyph (e.g. FS138 C01 '二') below the title phrase.
+
+    Strictly checks only rows separated by >=1 empty row below the last placed title glyph,
+    with low chalk damage and strong real carved stroke density, verified by 3x blind zoom
+    (with high confidence >= 0.85 and single traditional char).
+    """
+    if not placed or not col_cells:
+        return None
+    # Only run when the title phrase looks like title+juan without a separate leaf number already placed
+    last_row = max(int(p["row"]) for p in placed)
+    cands = [c for c in col_cells if int(c["row"]) >= last_row + 2]
+    if not cands:
+        return None
+    best_c = None
+    best_score = 0.0
+    for c in cands:
+        x0, y0, x1, y1 = [int(v) for v in c["bbox_px"]]
+        p = gray[max(0, y0 + 3):max(y0 + 4, y1 - 3), max(0, x0 + 3):max(x0 + 4, x1 - 3)]
+        if p.size < 25:
+            continue
+        paper = float(mats["outer_paper"][y0:y1, x0:x1].mean())
+        chalk = float(mats["chalk_damage"][y0:y1, x0:x1].mean()) if "chalk_damage" in mats else float((p > 165).mean())
+        stroke = float(mats["carved_ink"][y0:y1, x0:x1].mean())
+        dk = float((p < 90).mean())
+        fg = float(np.percentile(p, 95))
+        # Reject blank white paper, heavy white chalk spall (like FS138 C01_R13..R14!), and dark blank stone
+        if paper > 0.35 or chalk > 0.38 or dk < 0.25 or fg < 180.0 or stroke < 0.22:
+            continue
+        # Rank real carved isolated glyphs by carved stroke strength minus chalk noise
+        sc = stroke * (1.0 - chalk)
+        if sc > best_score:
+            best_score = sc
+            best_c = c
+    if best_c is None:
+        return None
+    bb = [int(v) for v in best_c["bbox_px"]]
+    # Already covered?
+    if any(min(p["bbox_px"][3], bb[3]) - max(p["bbox_px"][1], bb[1]) > 8 for p in placed):
+        return None
+    zi, _ = zoom_region_view(
+        img, bb, zoom=3.0, pad_ratio=0.55, show_box=True, autocontrast_cutoff=0.2, label=best_c["cell_id"],
+    )
+    try:
+        rr = _safe_chat_json(
+            endpoint, model,
+            "这是古籍碑刻经题列下方某一个孤立字格的 3× 局部放大图（左未遮挡原图，右温和增强带绿框）。\n"
+            "请只依据**左侧未遮挡原图**绿框位置：是否确实刻有一个清晰的叶号或编号单字（如「一/二/三/四/器」等）？\n"
+            "- 若只有空白石面或随机白斑噪点，必须返回 `has_char: false`。\n"
+            '只输出单个JSON：{"has_char":false,"ch":"","conf":0.0,"reason":"..."}',
+            zi, max_tokens=160, api_key=api_key,
+        )
+    except Exception:
+        return None
+    if not rr.get("has_char"):
+        return None
+    ch = str(rr.get("ch") or "").strip()
+    conf = float(rr.get("conf", 0) or 0)
+    if len(ch) != 1 or ch in ("□", "口", "?") or conf < 0.85:
+        return None
+    ch = prefer_traditional_glyph([ch], allow_unambiguous_s2t=True) or ch
+    cx = (bb[0] + bb[2]) // 2
+    cy = (bb[1] + bb[3]) // 2
+    hs = int(min(bb[2] - bb[0], bb[3] - bb[1]) * 0.44)
+    gbb = [max(0, cx - hs), max(0, cy - hs), min(img.width, cx + hs), min(img.height, cy + hs)]
+    cand_item = {
+        "cell": best_c,
+        "cell_id": best_c["cell_id"],
+        "column": int(best_c["column"]),
+        "row": int(best_c["row"]),
+        "bbox_px": gbb,
+        "ch": ch,
+        "tier": "ooc_zoom_recovered",
+        "top_k": [],
+        "role": "title",
+        "evidence_type": "submit_ooc_title",
+    }
+    snap_list = list(placed) + [cand_item]
+    snap_title_boxes_to_ink_v9(snap_list, gray, mats, stats, max_shift_y=36)
+    return cand_item
 
 
 # ---------------------------------------------------------------------------
@@ -1600,6 +1738,19 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     d_txt = ", ".join(f"{x['cell_id']}({x['ch']}:{x['reason']})" for x in term_dropped)
                     _emit(job, "log", {"msg": f"Edge v9 终端空白拦截：移除越界外推 {d_txt}"})
 
+            # Edge Agent v9.3: fix bottom-of-column 1-row alignment shifts onto blank/chalk stone
+            # (e.g. FS159 C16: '釋' misaligned to chalky R17 while real carved '釋' sits in R16!)
+            t_ep = q27_cfg["endpoint"] if q27_online else bcfg["endpoint"]
+            t_md = q27_cfg["model"] if q27_online else bcfg["model"]
+            t_ak = q27_cfg["api_key"] if q27_online else bcfg["api_key"]
+            shifted_v9 = reanchor_shifted_tail_alignment_v9(
+                cells, img, v8_mats, v8_stats,
+                vlm_swap_pick_fn=lambda im, ba, bb, ch: _agent_swap_lr_glyph_pick(t_ep, t_md, t_ak, im, ba, bb, ch),
+            )
+            if shifted_v9:
+                s_txt = ", ".join(f"{x['from']}->{x['to']}({x['ch']})" for x in shifted_v9)
+                _emit(job, "log", {"msg": f"Edge v9.3 末行错位重锚：{s_txt}"})
+
             # Zero-hardcode title hijack guard: scan up to 2 outermost columns on each side!
             title_str = str(juan_ctx.get("title") or "")
             max_col_id = max(int(c["column"]) for c in cells)
@@ -1781,6 +1932,16 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                                 placed.append(tail_cand)
                                 enforce_colophon_collinearity_v9(placed, pitch_y=float(v8_stats["pitch_y"]), image_width=img.width)
                                 _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 局部放大 3× 补回末字：「{tail_cand['ch']}」[{tail_cand['tier']}] {tail_cand['bbox_px']}"})
+                        elif role == "title" and placed:
+                            t_ep = q27_cfg["endpoint"] if q27_online else bcfg["endpoint"]
+                            t_md = q27_cfg["model"] if q27_online else bcfg["model"]
+                            t_ak = q27_cfg["api_key"] if q27_online else bcfg["api_key"]
+                            leaf_cand = _agent_scan_isolated_title_leaf_glyph(
+                                t_ep, t_md, t_ak, img, c_list, placed, gray, v8_mats, v8_stats,
+                            )
+                            if leaf_cand is not None:
+                                placed.append(leaf_cand)
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 局部放大 3× 补回孤立叶号：「{leaf_cand['ch']}」({leaf_cand['cell_id']}) {leaf_cand['bbox_px']}"})
                         # Agent per-glyph discrete box self-audit & shift tool (zero raw pixel regression)
                         if placed:
                             placed, aud_actions = _agent_self_audit_edge_boxes(
@@ -1789,6 +1950,8 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                             )
                             if aud_actions:
                                 _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 框自检微调：{aud_actions}"})
+                        if placed:
+                            enforce_non_overlapping_vertical_boxes_v9(placed)
                         for p in placed:
                             cid = p["cell_id"]
                             if cid in existing_slot_ids:

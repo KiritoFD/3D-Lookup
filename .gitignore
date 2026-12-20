@@ -11,3 +11,23 @@ data/
 # aider scratch
 .aider*
 **/_merged_chunks.jsonl
+# Large raw historical validation artifacts (reports stay tracked under docs/ and UniHIR/docs/)
+UniHIR/docs/validation/agent_v7_24h/full_ar_v7/
+UniHIR/docs/validation/full_pipeline_16h/full_ar_optimization/
+UniHIR/docs/validation/full_pipeline_16h/full_pipeline_matrix/
+UniHIR/docs/validation/full_pipeline_16h/holdout/dgl_FS138/dgl_mask.png
+UniHIR/docs/validation/full_pipeline_16h/holdout/fs138_ar/
+UniHIR/docs/validation/full_pipeline_16h/holdout/synth_ar/
+UniHIR/docs/validation/full_pipeline_16h/local_comparison/
+UniHIR/docs/validation/full_pipeline_16h/native_baseline/B_agent39_flash_2048_50/
+UniHIR/docs/validation/full_pipeline_16h/native_baseline/B_native128_flash_2048_50/
+UniHIR/docs/validation/hdr28k/font_compare.png
+UniHIR/docs/validation/hdr28k/glyph_font_check.png
+UniHIR/docs/validation/hdr28k/glyphe_sheet_character_missing_01.png
+UniHIR/docs/validation/hdr28k/orig_vs_content_glyph.png
+UniHIR/docs/validation/hdr28k/overlay_font.png
+UniHIR/docs/validation/hdr28k/reverse_templates_20.json
+UniHIR/docs/validation/hdr28k/ruo_compare.png
+UniHIR/docs/validation/hdr28k/ruo_fonts.png
+UniHIR/docs/validation/hdr28k/samples20/
+UniHIR/docs/validation/hdr28k/target_vs_font.png
