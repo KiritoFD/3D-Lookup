@@ -31,7 +31,8 @@ docs/
 │   ├── edge-ooc-rollouts.md           #   边缘 OOC S1–S6 策略迭代与去毒结论
 │   ├── edge-agent-v8.md               #   Edge Agent v8 通用边缘升级与全量实机报告
 │   ├── agent-tools-tuning.md          #   局部放大与自调框工具看图、读轨迹调优报告
-│   └── edge-agent-v9.md               #   Edge Agent v9 目视驱动结构攻坚与终版三联验收
+│   ├── edge-agent-v9.md               #   Edge Agent v9/v9.3 目视驱动结构攻坚与终版三联验收
+│   └── edge-agent-v94-chalk.md        #   Edge Agent v9.4 白斑抗干扰网格、零泄漏掩码与跨列尾段桥接
 ├── assets/                            # 自举图片资产（全部为压缩优化后的相对路径资源）
 │   ├── fs138/                         #   卷六对比图、condition、M4_stele
 │   ├── fs159/                         #   卷九网格诊断、弹性纠偏、27B vs Qwen4、最终成品

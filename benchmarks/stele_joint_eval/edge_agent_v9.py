@@ -341,6 +341,142 @@ def bridge_anchored_gaps_v9(
     return bridged
 
 
+def bridge_cross_col_tails_v9(
+    cells: list[dict[str, Any]],
+    doc_text: str,
+    *,
+    doc_id: str | None = None,
+    max_gap: int = 10,
+) -> list[dict[str, Any]]:
+    """Recover unaligned tail runs right after an aligned anchor inside a column when the next
+    column's aligned head OR raw visual head locks a UNIQUE canonical span (`pre_ctx` + gap + `post_ctx`).
+
+    Handles TWO real bottom-chalk failure modes (strictly unique match `len(hits) == 1` only!):
+      1. `C27` bottom chalk broken, `C28` already aligned (`願世尊...`).
+      2. `C27` bottom chalk broken AND `C28` completely unaligned because of `>=6` chalk cells
+         breaking SW continuity (FS159 `d08a6d3d82`: `C28` vis = `願世孽加我威神` -> matches canonical
+         `願世尊加我威神` uniquely, recovering BOTH `C27 R12..R17 昔本生因緣唯` AND `C28 R01..R07`!).
+    """
+    if not cells or not doc_text:
+        return []
+    clean_s, _ = _build_clean_sutra_map(doc_text)
+    if not clean_s:
+        return []
+    by_col: dict[int, list[dict[str, Any]]] = {}
+    for c in cells:
+        by_col.setdefault(int(c["column"]), []).append(c)
+    col_ids = sorted(by_col)
+    filled: list[dict[str, Any]] = []
+
+    def _fill_cell(gc: dict[str, Any], ch_fill: str, method: str) -> None:
+        trad_fill = prefer_traditional_glyph([ch_fill], allow_unambiguous_s2t=True) or ch_fill
+        gc["alignment"] = {
+            "character": trad_fill,
+            "source_character": trad_fill,
+            "doc_id": doc_id,
+            "alignment_method": method,
+            "unique": True,
+            "score": 1.0,
+        }
+        gc["evidence_type"] = None
+        gc["text_hypotheses"] = [{"character": trad_fill, "source_character": trad_fill, "score": 1.0, "source": method}]
+        filled.append({"cell_id": gc["cell_id"], "ch": trad_fill, "vis": gc.get("visual_char")})
+
+    for ci_idx, col_id in enumerate(col_ids):
+        if ci_idx + 1 >= len(col_ids):
+            continue
+        cur_col = sorted(by_col[col_id], key=lambda x: int(x["row"]))
+        nxt_col = sorted(by_col[col_ids[ci_idx + 1]], key=lambda x: int(x["row"]))
+        last_aln_i = max((k for k, c in enumerate(cur_col) if (c.get("alignment") or {}).get("character")), default=-1)
+        if last_aln_i < 0 or last_aln_i >= len(cur_col) - 1:
+            continue
+        gap_cells = cur_col[last_aln_i + 1:]
+        if len(gap_cells) > max_gap:
+            continue
+        pre_ctx = "".join(
+            str((cur_col[k].get("alignment") or {}).get("source_character") or (cur_col[k].get("alignment") or {}).get("character") or "")
+            for k in range(max(0, last_aln_i - 2), last_aln_i + 1)
+        )
+        if len(pre_ctx) < 2:
+            continue
+
+        # Also handle Case 0: last_aln_i is separated from clean_s by an unaligned cell right before it,
+        # OR pre_ctx's chars match clean_s under variant normalization (_sim / char_match_score).
+        def _find_ctx(ctx: str, start: int = 0) -> int:
+            # Prefer exact find, fall back to char_match_score variant-insensitive scan
+            p_ex = clean_s.find(ctx, start)
+            if p_ex >= 0:
+                return p_ex
+            m = len(ctx)
+            for p_i in range(start, len(clean_s) - m + 1):
+                if all(char_match_score(clean_s[p_i + d], ctx[d]) >= 0.85 for d in range(m)):
+                    return p_i
+            return -1
+
+        # Case 1: Next column has aligned anchor near its head
+        anchor_next = next((c for c in nxt_col[:3] if (c.get("alignment") or {}).get("character")), None)
+        if anchor_next is not None:
+            nxt_pos = nxt_col.index(anchor_next)
+            post_ctx = "".join(
+                str((nxt_col[k].get("alignment") or {}).get("source_character") or (nxt_col[k].get("alignment") or {}).get("character") or "")
+                for k in range(nxt_pos, min(len(nxt_col), nxt_pos + 3))
+            )
+            if len(post_ctx) >= 2:
+                n_total_gap = len(gap_cells) + nxt_pos
+                hits: list[int] = []
+                pos_s = 0
+                while True:
+                    idx_p = _find_ctx(pre_ctx, pos_s)
+                    if idx_p < 0:
+                        break
+                    idx_n = idx_p + len(pre_ctx) + n_total_gap
+                    if idx_n + len(post_ctx) <= len(clean_s) and all(
+                        char_match_score(clean_s[idx_n + d], post_ctx[d]) >= 0.85 for d in range(len(post_ctx))
+                    ):
+                        hits.append(idx_p + len(pre_ctx))
+                    pos_s = idx_p + 1
+                if len(hits) == 1:
+                    st_ci = hits[0]
+                    for off, gc in enumerate(gap_cells):
+                        _fill_cell(gc, clean_s[st_ci + off], "cross_col_tail_bridge_v94")
+            continue
+
+        # Case 2: Next column is unaligned (e.g. broken off by >=6 chalk cells in cur_col!),
+        # but starts with >=4 readable visual chars matching the canonical continuation with >=70% accuracy!
+        if any((c.get("alignment") or {}).get("character") for c in nxt_col):
+            continue
+        vis_head: list[tuple[int, str]] = []
+        for k, c in enumerate(nxt_col):
+            vc = str(c.get("visual_char") or "").strip()
+            if vc and vc not in ("□", "?", "口", "·"):
+                vis_head.append((k, vc))
+            elif vis_head:
+                break
+        if len(vis_head) < 4:
+            continue
+        hits_v: list[int] = []
+        pos_s = 0
+        while True:
+            idx_p = _find_ctx(pre_ctx, pos_s)
+            if idx_p < 0:
+                break
+            st_ci = idx_p + len(pre_ctx)
+            nxt_st = st_ci + len(gap_cells)
+            if nxt_st + vis_head[-1][0] + 1 <= len(clean_s):
+                ok = sum(1 for rk, vc in vis_head if char_match_score(clean_s[nxt_st + rk], vc) >= 0.85)
+                if ok >= max(4, int(math.ceil(len(vis_head) * 0.70))):
+                    hits_v.append(st_ci)
+            pos_s = idx_p + 1
+        if len(hits_v) == 1:
+            st_ci = hits_v[0]
+            for off, gc in enumerate(gap_cells):
+                _fill_cell(gc, clean_s[st_ci + off], "cross_col_unaligned_head_bridge_v94")
+            nxt_st = st_ci + len(gap_cells)
+            for rk, _ in vis_head:
+                _fill_cell(nxt_col[rk], clean_s[nxt_st + rk], "cross_col_unaligned_head_bridge_v94")
+    return filled
+
+
 # ---------------------------------------------------------------------------
 # 3. End-of-Inscription Extrapolation Gate (Stops Fake '佛告' on Blank Stone!)
 # ---------------------------------------------------------------------------
@@ -464,15 +600,19 @@ def snap_title_boxes_to_ink_v9(
 
     Why? Multi-group title columns like FS138 C01 ('觀佛三昧海經六' + gap + '二') often have
     a non-grid-aligned leaf number ('二') sitting ~25px off the uniform cell center, producing
-    a ghostly double-'二' in Full AR! Snapping strictly isolated glyphs (`gap >= 0.45 * pitch_y`
-    to neighbor!) to the local 1D carved-ink peak aligns '二' dead-center on its real strokes
-    without disturbing tight contiguous phrases like '觀佛三昧海經六'.
+    a ghostly double-'二' in Full AR! Snapping strictly isolated glyphs (`gap >= 0.40 * pitch_y`
+    to neighbor!) to the local 1D carved-ink peak — WITH an explicit dark-stone-vs-chalk penalty
+    so wide horizontal glyphs like '二' lock onto real dark-backed strokes instead of bright
+    spalled chalk directly below (e.g. FS138 C01_R12 y=692 -> NOT y=724 chalk!) — aligns '二'
+    dead-center without disturbing tight contiguous phrases.
     """
     if not placed:
         return placed, []
     h, w = gray.shape
     py = float(stats["pitch_y"])
     ink = mats["carved_ink"].astype(np.float32)
+    chalk = mats["chalk_damage"].astype(np.float32) if "chalk_damage" in mats else np.zeros_like(ink)
+    dark_mask = (gray <= float(stats["dark_thr"])).astype(np.float32)
     ordered = sorted(placed, key=lambda p: 0.5 * (p["bbox_px"][1] + p["bbox_px"][3]))
     adjustments: list[dict[str, Any]] = []
 
@@ -496,19 +636,35 @@ def snap_title_boxes_to_ink_v9(
         if sy1 <= sy0:
             continue
 
-        # Smooth 1D energy profile within column x-band (handles short horizontal glyphs like '二'!)
-        # For '二' (wide flat horizontal strokes), also boost horizontal gradient magnitude `|gy|`!
+        # Smooth 1D energy profile within column x-band:
+        # Boost |gy| for horizontal glyphs like '二', AND strictly exclude chalk-damage regions
+        # so the box never slides downward off a real glyph into adjacent bright chalk spall!
         gy = np.abs(np.diff(gray, axis=0, prepend=gray[:1, :]))
-        edge_map = ink * 0.6 + ((gy > float(stats["gx_thr"])).astype(np.float32) * (gray >= float(stats["ink_thr"])).astype(np.float32)) * 0.4
+        valid_fg = ((gray >= float(stats["ink_thr"])) & (chalk < 0.5)).astype(np.float32)
+        edge_map = ink * 0.55 + ((gy > float(stats["gx_thr"])).astype(np.float32) * valid_fg) * 0.45
 
         def _score_y(ty0: int, tx0: int) -> float:
             patch = edge_map[ty0:ty0 + bh, tx0:tx0 + bw]
-            # Reward centered vertical energy while penalizing border strokes
             c0, c1 = int(bh * 0.14), max(int(bh * 0.14) + 1, int(bh * 0.86))
             inner = float(patch[c0:c1, :].mean())
             total = float(patch.mean())
-            dist_pen = 0.0025 * abs((ty0 + 0.5 * bh) - cy)
-            return inner + 0.30 * total - dist_pen
+            # Reward real dark-stone background framing strokes; penalize bright flat chalk intrusion!
+            chk_f = float(chalk[ty0:ty0 + bh, tx0:tx0 + bw].mean())
+            dk_f = float(dark_mask[ty0:ty0 + bh, tx0:tx0 + bw].mean())
+            # Balance penalty: strong vertical stroke peaks framed by >=0.25 dark stone win over chalk.
+            chalk_pen = 0.28 * max(0.0, chk_f - 0.18)
+            no_dark_pen = 0.20 * max(0.0, 0.28 - dk_f)
+            # Stronger vertical centering penalty on |gy| stroke centroid so '二' doesn't sit near bottom edge!
+            row_e = patch.mean(axis=1)
+            e_sum = float(row_e.sum())
+            if e_sum > 1e-4:
+                ys = np.arange(bh, dtype=np.float32)
+                y_cent = float((ys * row_e).sum() / e_sum)
+                cent_pen = 0.004 * abs(y_cent - 0.5 * (bh - 1))
+            else:
+                cent_pen = 0.0
+            dist_pen = 0.0018 * abs((ty0 + 0.5 * bh) - cy)
+            return inner + 0.30 * total - chalk_pen - no_dark_pen - cent_pen - dist_pen
 
         # Bound horizontal drift so snapped title glyphs stay collinear with the rest of the column
         col_max_dx = 6 if abs(max_shift_x) > 6 else max_shift_x
@@ -522,7 +678,7 @@ def snap_title_boxes_to_ink_v9(
                     best_s = sc
                     best_y = ty0
                     best_x = tx0
-        if (best_y != bb[1] or best_x != bb[0]) and best_s > orig_s * 1.10:
+        if (best_y != bb[1] or best_x != bb[0]) and best_s > orig_s * 1.06:
             dy = best_y - bb[1]
             dx = best_x - bb[0]
             p["bbox_px"] = [best_x, best_y, best_x + bw, best_y + bh]

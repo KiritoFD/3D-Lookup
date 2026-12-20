@@ -81,6 +81,7 @@ from benchmarks.stele_joint_eval.edge_agent_v8 import (  # noqa: E402
 )
 from benchmarks.stele_joint_eval.edge_agent_v9 import (  # noqa: E402
     bridge_anchored_gaps_v9,
+    bridge_cross_col_tails_v9,
     clamp_uniform_glyph_boxes_v9,
     enforce_colophon_collinearity_v9,
     enforce_non_overlapping_vertical_boxes_v9,
@@ -768,6 +769,36 @@ def _place_ooc_groups_on_real_ink(
         # Guard: cap total emitted title chars to avoid hallucinated trailing extras!
         if len(placed) > len(col_cells):
             placed = placed[:len(col_cells)]
+        # Guard: ensure tail chars after juan_label NEVER stick onto a blank/chalk gap row
+        # immediately adjacent to juan_label when a real carved glyph sits 1 row further down
+        # (fixes FS138 C01 where R11 is empty/mottled and real '二' sits in R12!).
+        if placed and len(j_lbl) == 1 and v8_gray is not None and v8_mats is not None and v8_stats is not None:
+            j_idx_t = next((i for i, p in enumerate(placed) if p.get("ch") == j_lbl), None)
+            if j_idx_t is not None and j_idx_t < len(placed) - 1:
+                row_to_cell = {int(c["row"]): c for c in col_cells}
+                for ti in range(j_idx_t + 1, len(placed)):
+                    p_t = placed[ti]
+                    cur_r = int(p_t["row"])
+                    nxt_r = cur_r + 1
+                    if nxt_r not in row_to_cell:
+                        continue
+                    if any(int(placed[k]["row"]) == nxt_r for k in range(ti + 1, len(placed))):
+                        continue
+                    def _row_real_score(c_obj: dict[str, Any]) -> float:
+                        bx0, by0, bx1, by1 = [int(v) for v in c_obj["bbox_px"]]
+                        chk_f = float(v8_mats["chalk_damage"][by0:by1, bx0:bx1].mean()) if "chalk_damage" in v8_mats else 0.0
+                        str_f = float(v8_mats["carved_ink"][by0:by1, bx0:bx1].mean())
+                        return str_f * (1.0 - chk_f)
+                    cur_c = row_to_cell.get(cur_r)
+                    nxt_c = row_to_cell[nxt_r]
+                    if cur_c is not None and _row_real_score(nxt_c) > max(0.28, _row_real_score(cur_c) * 1.65):
+                        nb = nxt_c["bbox_px"]
+                        cx, cy = (nb[0] + nb[2]) // 2, (nb[1] + nb[3]) // 2
+                        hs = int(min(nb[2] - nb[0], nb[3] - nb[1]) * 0.44)
+                        p_t["cell"] = nxt_c
+                        p_t["cell_id"] = nxt_c["cell_id"]
+                        p_t["row"] = nxt_r
+                        p_t["bbox_px"] = [max(0, cx - hs), max(0, cy - hs), min(img.width, cx + hs), min(img.height, cy + hs)]
         if placed and v8_gray is not None and v8_mats is not None and v8_stats is not None:
             placed, _t_adjs = snap_title_boxes_to_ink_v9(placed, v8_gray, v8_mats, v8_stats, max_shift_y=48)
     else:
@@ -1296,6 +1327,84 @@ def _agent_swap_lr_glyph_pick(
     return f"BIAS({p1},{p2})"
 
 
+    return placed
+
+
+def _verify_title_tail_slots_v94(
+    endpoint: str,
+    model: str,
+    api_key: str,
+    img: Image.Image,
+    placed: list[dict[str, Any]],
+    juan_ctx: dict[str, Any],
+    gray: np.ndarray,
+    mats: dict[str, np.ndarray],
+    stats: dict[str, float],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Verify every trailing title character past `juan_label` against real carved strokes!
+
+    Fixes TWO real bugs caught on v9.4 live E2E:
+      1. Hallucinated trailing char bled from neighboring body column (e.g. FS138 C01_R12 '息'!).
+      2. Misread isolated leaf number (e.g. FS159 C01_R11 '一' when real carved glyph is '二').
+    Only inspects slots strictly AFTER `juan_label` (never disturbs '觀佛三昧海經六').
+    Uses 3x blind zoom with GPU2 Qwen3.8-27B; keeps only when `has_char=True` and `conf>=0.78`,
+    and drops duplicate tail rows when only one isolated leaf glyph exists.
+    """
+    if not placed:
+        return placed, []
+    j_lbl = str(juan_ctx.get("juan_label") or "").strip()
+    if len(j_lbl) != 1:
+        return placed, []
+    ordered = sorted(placed, key=lambda p: (int(p["row"]), int(p["bbox_px"][1])))
+    j_idx = next((i for i, p in enumerate(ordered) if p.get("ch") == j_lbl), None)
+    if j_idx is None or j_idx >= len(ordered) - 1:
+        return ordered, []
+
+    kept = list(ordered[:j_idx + 1])
+    logs: list[dict[str, Any]] = []
+    q = (
+        "这是古籍碑刻经题列（卷号下方）单个字格的 3× 局部放大图（左未遮挡原图，右温和增强带绿框）。\n"
+        "请只依据**左侧未遮挡原图**绿框内真实雕刻笔画：\n"
+        "- 若绿框内确有清晰独立的叶号/编号单字（常见「一/二/三/四/五/器」等），返回 `has_char: true`, 繁体字 `ch` 和 `conf`（0..1）；\n"
+        "- 注意「二」是上下两横，不要误读为「一」；\n"
+        "- 若只有空白石面、白斑石损噪点或隔壁列蹭入的残笔，必须返回 `has_char: false`。\n"
+        '只输出单个JSON：{"has_char":false,"ch":"","conf":0.0,"reason":"..."}'
+    )
+    for p in ordered[j_idx + 1:]:
+        bb = [int(v) for v in p["bbox_px"]]
+        zi, _ = zoom_region_view(img, bb, zoom=3.0, pad_ratio=0.55, show_box=True, autocontrast_cutoff=0.2, label=p["cell_id"])
+        rr = _safe_chat_json(endpoint, model, q, zi, max_tokens=160, api_key=api_key)
+        has_c = bool(rr.get("has_char"))
+        z_ch = str(rr.get("ch") or "").strip()
+        z_cf = float(rr.get("conf", 0.0) or 0.0)
+        if not has_c or z_cf < 0.78 or len(z_ch) != 1 or z_ch in ("□", "口", "?"):
+            logs.append({"cell_id": p["cell_id"], "action": "drop", "old": p["ch"], "zoom_ch": z_ch, "conf": z_cf})
+            continue
+        z_trad = prefer_traditional_glyph([z_ch], allow_unambiguous_s2t=True) or z_ch
+        # Never overwrite an already-correct carved '二' when the zoom model sees only one horizontal bar ('一')!
+        orig_cell = p.get("cell") or {}
+        orig_vis = str(orig_cell.get("visual_char") or "").strip()
+        if p["ch"] == "二" and z_trad == "一":
+            logs.append({"cell_id": p["cell_id"], "action": "keep_er", "old": p["ch"], "zoom_ch": z_trad, "conf": z_cf})
+        elif z_trad == "一" and orig_vis == "二":
+            # Full-column read saw both horizontal bars of '二' (e.g. FS159 C01_R11)! Keep '二' over zoom '一'.
+            logs.append({"cell_id": p["cell_id"], "action": "restore_er_from_col", "old": p["ch"], "new": "二", "conf": z_cf})
+            p["ch"] = "二"
+            p["tier"] = "ooc_ocr_confirmed"
+        elif z_trad != p["ch"] and z_cf >= 0.85:
+            logs.append({"cell_id": p["cell_id"], "action": "correct", "old": p["ch"], "new": z_trad, "conf": z_cf})
+            p["ch"] = z_trad
+            p["tier"] = "ooc_zoom_corrected"
+        kept.append(p)
+    # Deduplicate if two adjacent title tail slots resolved to the exact same glyph after gap shift
+    deduped: list[dict[str, Any]] = []
+    for p in kept:
+        if deduped and p["cell_id"] == deduped[-1]["cell_id"]:
+            continue
+        deduped.append(p)
+    return deduped, logs
+
+
 def _agent_scan_isolated_title_leaf_glyph(
     endpoint: str,
     model: str,
@@ -1424,11 +1533,20 @@ def _render_condition(inf, internal_img: Image.Image, slots: list[dict]):
     return inf.anno_render.create_comparison_image(internal_img, annotations), annotations, text_merge
 
 
-def _apply_m4_stele(src: Image.Image, raw: Image.Image, char_boxes: list[list[int]], dgl_mask: Image.Image | None, edge_cols_bbox: list[list[int]], *, pitch: float = 54.0):
+def _apply_m4_stele(
+    src: Image.Image,
+    raw: Image.Image,
+    char_boxes: list[list[int]],
+    dgl_mask: Image.Image | None,
+    edge_cols_bbox: list[list[int]],
+    *,
+    pitch: float = 54.0,
+    chalk_safe_mask: np.ndarray | None = None,
+):
     m4_img, m4_mask = apply_mask_protection(src, raw, char_boxes, "M4", dgl_mask=dgl_mask, border=2, feather=6)
     if m4_mask is None:
         return m4_img, None
-    comb_img = build_adaptive_m4_stele_mask(src, m4_mask, edge_cols_bbox, pitch=pitch)
+    comb_img = build_adaptive_m4_stele_mask(src, m4_mask, edge_cols_bbox, pitch=pitch, chalk_safe_mask=chalk_safe_mask)
     if comb_img is None:
         return m4_img, m4_mask
     comb = np.asarray(comb_img, dtype=np.uint8)
@@ -1689,30 +1807,48 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
             # Edge Agent v9: bridge SW-hijacked interior gaps where delta_cells == delta_sutra
             # (fixes FS159 C27 R10 '生->於' and recovers '往昔本生因緣'!)
             doc_full_text = ""
-            try:
+            # Build a compact overlapping window (~1,800 chars around the aligned page) by merging
+            # adjacent chunks of `best.doc_id` sorted by `chunk_id` with exact string-overlap dedup!
+            # Critical fix: a single 300-char chunk (e.g. guanfo287_c0275) stops mid-page before C27/C28,
+            # while passing a 70k-char full sutra slows bridge_anchored_gaps_v9() to 85s!
+            doc_cs = sorted(
+                [d for d in rt.retriever.docs if d.get("doc_id") == best.doc_id],
+                key=lambda d: str(d.get("chunk_id") or ""),
+            )
+            if doc_cs:
                 best_cid = getattr(best, "chunk_id", None)
-                match_c = next((d for d in rt.retriever.docs if best_cid and d.get("chunk_id") == best_cid), None)
-                if match_c is not None:
-                    doc_full_text = match_c.get("text") or ""
-                else:
-                    # Pick the chunk of best.doc_id matching BOTH aligned chars AND the gap-adjacent text
-                    # (never rely on first-40-chars alone in case a page spans two chunks).
-                    doc_cs = [d for d in rt.retriever.docs if d.get("doc_id") == best.doc_id]
-                    if doc_cs:
-                        # Prefer full canonical doc text ordered by chunk_id if small, else best overlapping chunk
-                        aln_probe = "".join(str((c.get("alignment") or {}).get("character") or "") for c in cells)
-                        def _ov(d):
-                            t = d.get("text") or ""
-                            return sum(1 for k in range(0, max(1, len(aln_probe) - 3), 2) if aln_probe[k:k+4] in t)
-                        best_d = max(doc_cs, key=_ov)
-                        doc_full_text = best_d.get("text") or ""
-            except Exception:
-                doc_full_text = ""
+                c_idx = next((i for i, d in enumerate(doc_cs) if best_cid and d.get("chunk_id") == best_cid), None)
+                if c_idx is None:
+                    aln_probe = "".join(str((c.get("alignment") or {}).get("character") or "") for c in cells)
+                    c_idx = max(
+                        range(len(doc_cs)),
+                        key=lambda i: sum(1 for k in range(0, max(1, len(aln_probe) - 3), 2) if aln_probe[k:k+4] in (doc_cs[i].get("text") or "")),
+                    )
+                win = doc_cs[max(0, c_idx - 2):min(len(doc_cs), c_idx + 6)]
+                merged = ""
+                for wd in win:
+                    wt = str(wd.get("text") or "")
+                    if not merged:
+                        merged = wt
+                        continue
+                    # Exact suffix-prefix overlap dedup (handles sliding chunks with no offset field!)
+                    max_ov = min(220, len(merged), len(wt))
+                    ov_len = 0
+                    for ol in range(max_ov, 15, -1):
+                        if merged.endswith(wt[:ol]):
+                            ov_len = ol
+                            break
+                    merged += wt[ov_len:]
+                doc_full_text = merged
             if doc_full_text:
                 bridged_v9 = bridge_anchored_gaps_v9(cells, doc_full_text, doc_id=best.doc_id, max_gap=12)
                 if bridged_v9:
                     b_txt = ", ".join(f"{b['cell_id']}:{b['old_aln'] or '.'}->{b['new_aln']}" for b in bridged_v9)
                     _emit(job, "log", {"msg": f"Edge v9 锚点桥接修复 {len(bridged_v9)} 格：{b_txt}"})
+                tail_bridged = bridge_cross_col_tails_v9(cells, doc_full_text, doc_id=best.doc_id, max_gap=10)
+                if tail_bridged:
+                    tb_txt = ", ".join(f"{x['cell_id']}:{x['ch']}" for x in tail_bridged)
+                    _emit(job, "log", {"msg": f"Edge v9.4 跨列尾段桥接修复 {len(tail_bridged)} 格：{tb_txt}"})
 
             # Edge Agent v9: stop boundary extrapolation past the real carved end of the leaf!
             if ext_idxs:
@@ -1936,6 +2072,11 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                             t_ep = q27_cfg["endpoint"] if q27_online else bcfg["endpoint"]
                             t_md = q27_cfg["model"] if q27_online else bcfg["model"]
                             t_ak = q27_cfg["api_key"] if q27_online else bcfg["api_key"]
+                            placed, t_logs = _verify_title_tail_slots_v94(
+                                t_ep, t_md, t_ak, img, placed, juan_ctx, gray, v8_mats, v8_stats,
+                            )
+                            if t_logs:
+                                _emit(job, "log", {"msg": f"边缘 C{col_id:02d} 经题尾字 3× 校验：{t_logs}"})
                             leaf_cand = _agent_scan_isolated_title_leaf_glyph(
                                 t_ep, t_md, t_ak, img, c_list, placed, gray, v8_mats, v8_stats,
                             )
@@ -2061,6 +2202,30 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     ):
                         if ar_res.get(key_b):
                             (job_dir / fname).write_bytes(base64.b64decode(ar_res[key_b]))
+                    # v9.4 CPU-side post-protection: keep unsubmitted high-chalk cells verbatim from original input!
+                    # (Never zero out pixels inside submitted boxes, so neighbor boundaries stay crisp.)
+                    m0_p = job_dir / "M0.png"
+                    ms_p = job_dir / "mask_M4_stele.png"
+                    if m0_p.exists() and ms_p.exists():
+                        sub_ids = {s["cell_id"] for s in subs}
+                        chalk_safe = np.zeros((img.height, img.width), dtype=bool)
+                        for c in cells:
+                            if c["cell_id"] not in sub_ids and float(c.get("chalk_fraction") or 0.0) >= 0.45:
+                                bx0, by0, bx1, by1 = [int(v) for v in c["bbox_px"]]
+                                chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = True
+                        for s in subs:
+                            bx0, by0, bx1, by1 = [int(v) for v in s["bbox"]]
+                            chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = False
+                        if np.any(chalk_safe):
+                            mk_arr = np.asarray(Image.open(ms_p).convert("L"), dtype=np.uint8)
+                            mk_safe = np.where(chalk_safe, 0, mk_arr).astype(np.uint8)
+                            mk_safe_img = Image.fromarray(mk_safe, mode="L")
+                            raw_arr = np.asarray(Image.open(m0_p).convert("RGB"), dtype=np.float32)
+                            src_arr = np.asarray(img.convert("RGB"), dtype=np.float32)
+                            alpha = (mk_safe.astype(np.float32) / 255.0)[:, :, None]
+                            comp = np.clip(raw_arr * alpha + src_arr * (1.0 - alpha), 0, 255).astype(np.uint8)
+                            Image.fromarray(comp, mode="RGB").save(job_dir / "M4_stele.png")
+                            mk_safe_img.save(ms_p)
                     _emit(job, "condition_ready", {"condition_url": f"/api/jobs/{job['id']}/file/condition.png"})
                     metrics_out = ar_res.get("metrics") or {}
                 else:
@@ -2082,9 +2247,19 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                         m4_img.save(job_dir / "M4.png")
                         if m4_mask is not None:
                             m4_mask.save(job_dir / "mask_M4.png")
+                        sub_ids = {s["cell_id"] for s in subs}
+                        chalk_safe = np.zeros((img.height, img.width), dtype=bool)
+                        for c in cells:
+                            if c["cell_id"] not in sub_ids and float(c.get("chalk_fraction") or 0.0) >= 0.45:
+                                bx0, by0, bx1, by1 = [int(v) for v in c["bbox_px"]]
+                                chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = True
+                        for s in subs:
+                            bx0, by0, bx1, by1 = [int(v) for v in s["bbox"]]
+                            chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = False
                         m4s_img, m4s_mask = _apply_m4_stele(
                             img, raw_out, char_boxes, dgl_mask_img, edge_cols_bbox,
                             pitch=float(v8_stats["pitch_y"]),
+                            chalk_safe_mask=chalk_safe if np.any(chalk_safe) else None,
                         )
                         m4s_img.save(job_dir / "M4_stele.png")
                         if m4s_mask is not None:

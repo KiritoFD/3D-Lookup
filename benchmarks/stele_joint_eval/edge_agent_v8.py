@@ -242,8 +242,15 @@ def build_adaptive_m4_stele_mask(
     base_m4_mask: Image.Image | None,
     edge_cols_bbox: list[list[int]],
     pitch: float,
+    *,
+    chalk_safe_mask: np.ndarray | None = None,
 ) -> Image.Image | None:
-    """Resolution-independent M4_stele mask preserving true edge-connected white paper border."""
+    """Resolution-independent M4_stele mask preserving true edge-connected white paper border.
+
+    When `chalk_safe_mask` (bool H×W, True = pixels belonging to unsubmitted high-chalk cells)
+    is provided, restricts unsubmitted edge-zone softening so M4_stele does NOT repaint/blur
+    intact original strokes or white chalk blotches on unsubmitted columns!
+    """
     if base_m4_mask is None:
         return None
     w, h = src.size
@@ -260,9 +267,14 @@ def build_adaptive_m4_stele_mask(
     for x0, y0, x1, y1 in edge_cols_bbox:
         edge_zone[max(0, y0):min(h, y1), max(0, x0):min(w, x1)] = 255
     allowed_edge = np.minimum(edge_zone, stele_face_arr)
+    if chalk_safe_mask is not None:
+        allowed_edge = np.where(chalk_safe_mask, 0, allowed_edge)
     blur_r = max(3.0, min(10.0, pitch * 0.10))
     edge_soft = np.asarray(Image.fromarray(allowed_edge, mode="L").filter(ImageFilter.GaussianBlur(radius=blur_r)), dtype=np.uint8)
     comb = np.maximum(np.asarray(base_m4_mask, dtype=np.uint8), edge_soft)
+    if chalk_safe_mask is not None:
+        # Never let base M4 feather spill into unsubmitted intact/high-chalk neighbor cells
+        comb = np.where(chalk_safe_mask, 0, comb)
     return Image.fromarray(comb, mode="L")
 
 
@@ -470,11 +482,17 @@ def _row_band_y_profile(
     sub_g = gray[:, x0:x1]
     sub_paper = mats["outer_paper"][:, x0:x1]
     sub_chalk = mats["chalk_damage"][:, x0:x1]
-    fg = (sub_g >= stats["ink_thr"]) & (~sub_paper)
-    weight = np.where(sub_chalk, 0.35, 1.0).astype(np.float32)
-    yp = (fg.astype(np.float32) * weight).sum(axis=1)
-    valid = sub_paper.mean(axis=1) < 0.75
-    yp = np.where(valid, yp, 0.0)
+    # Use carved stroke contrast (NOT raw bright chalk!) so large white-chalk blotches
+    # across R14-R16 cannot masquerade as fake row peaks and pull the y lattice downward!
+    fg = (sub_g >= stats["ink_thr"]) & (~sub_paper) & (~sub_chalk)
+    sub_gy = mats["gy"][:, x0:x1]
+    sub_gx = mats["gx"][:, x0:x1]
+    stroke_w = np.clip((sub_gx + sub_gy) / max(10.0, stats["grad_p90"] * 0.70), 0.25, 1.25)
+    yp = (fg.astype(np.float32) * stroke_w).sum(axis=1)
+    # Also downweight entire rows dominated by flat chalk damage or white paper
+    row_chalk_frac = sub_chalk.mean(axis=1)
+    valid = (sub_paper.mean(axis=1) < 0.75) & (row_chalk_frac < 0.85)
+    yp = np.where(valid, yp * np.clip(1.0 - 0.75 * row_chalk_frac, 0.20, 1.0), 0.0)
     ysm = _hanning_smooth(yp, max(5, int(round(pitch_y * 0.28))))
     bw = max(11, int(round(pitch_y * 1.10)) | 1)
     base = np.convolve(ysm, np.ones(bw, dtype=np.float32) / bw, mode="same")
@@ -660,6 +678,18 @@ def locate_grid_v8(
                     for r in range(n_rows)
                 ]
                 col_y_centers[i] = interp_y
+            # Prevent a chalk-band strip from locally bowing rows by >±18% vs global pitch_y
+            # (fixes FS159 R13-R16 vertical stretch to 67px that pushed C15_R17 '中' into bottom chalk!)
+            for i in range(n_cols):
+                yl = col_y_centers[i]
+                for r in range(n_rows):
+                    yl[r] = round(0.65 * yl[r] + 0.35 * uy[r], 2)
+                for r in range(1, n_rows):
+                    gap = yl[r] - yl[r - 1]
+                    if gap > pitch_y * 1.12:
+                        yl[r] = round(yl[r - 1] + pitch_y * 1.12, 2)
+                    elif gap < pitch_y * 0.88:
+                        yl[r] = round(yl[r - 1] + pitch_y * 0.88, 2)
 
     # 3. Non-overlapping column base x-bounds from midpoints
     x_bounds: list[tuple[int, int]] = []

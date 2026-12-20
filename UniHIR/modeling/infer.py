@@ -417,8 +417,8 @@ class AnnotationRenderer:
                 except:
                     text_width, text_height = box_width // 2, box_height // 2
             
-            text_x = x1 + (box_width - text_width) // 2
-            text_y = y1 + (box_height - text_height) // 2
+            text_x = x1 + (box_width - text_width) // 2 - bbox[0]
+            text_y = y1 + (box_height - text_height) // 2 - bbox[1]
             
             text_alpha = 200
             text_color_with_alpha = (*self.text_color, text_alpha)

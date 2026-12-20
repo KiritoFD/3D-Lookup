@@ -139,14 +139,94 @@ def test_title_dp_snap_fs138_c01_er():
     gray = np.asarray(im.convert("L"), dtype=np.float32)
     placed = [
         {"ch": "六", "cell_id": "C01_R10", "bbox_px": [1731, 555, 1787, 611]},
-        {"ch": "二", "cell_id": "C01_R11", "bbox_px": [1732, 618, 1784, 670]},
+        {"ch": "二", "cell_id": "C01_R12", "bbox_px": [1736, 676, 1780, 720]},
     ]
-    # Add gap by setting 六 above 二
-    placed[0]["bbox_px"] = [1731, 555, 1787, 600]
-    placed[1]["bbox_px"] = [1732, 628, 1784, 680]
     upd, adjs = snap_title_boxes_to_ink_v9(placed, gray, g["materials"], g["stats"])
-    # '二' real carved ink sits around y~660..700 -> snapping must move it DOWN (or stay firmly on real ink!)
-    assert upd[1]["bbox_px"][1] >= 628
+    cy = 0.5 * (upd[1]["bbox_px"][1] + upd[1]["bbox_px"][3])
+    # Real carved strokes of '二' on FS138 C01 sit centered around y=674..700 (NOT dragged into y>724 chalk!).
+    assert 668.0 <= cy <= 700.0, f"FS138 C01 '二' drifted off real strokes onto chalk: {upd[1]['bbox_px']}"
+
+
+def test_chalk_robust_elastic_y_fs159():
+    p = REPO / "UniHIR" / "examples" / "FS_12_159_2.jpg"
+    if not p.exists():
+        return
+    g = locate_grid_v8(p, elastic_x=True, elastic_y_strip=True, refine_col_tilt=True)
+    # No interior body cell should bow to 67px across the R14-R16 white-chalk band!
+    c15 = sorted([c for c in g["cells"] if c["column"] == 15], key=lambda c: int(c["row"]))
+    heights = [c["bbox_px"][3] - c["bbox_px"][1] for c in c15]
+    assert max(heights) <= 62, f"FS159 C15 bowed over chalk band: max_h={max(heights)}, heights={heights}"
+    # C15_R17 ('中') should stay centered around the carved glyph rather than pushed down to y=984!
+    assert c15[-1]["bbox_px"][1] <= 926, f"FS159 C15_R17 pushed into bottom chalk: {c15[-1]['bbox_px']}"
+    assert _count_overlaps(g["cells"]) == 0
+
+
+def test_m4_stele_chalk_safe_mask_protects_unsubmitted_chalk():
+    from benchmarks.stele_joint_eval.edge_agent_v8 import build_adaptive_m4_stele_mask
+    src = Image.new("RGB", (200, 200), (15, 15, 15))
+    base_mask = Image.new("L", (200, 200), 220)
+    chalk_safe = np.zeros((200, 200), dtype=bool)
+    chalk_safe[50:120, 60:130] = True
+    out = build_adaptive_m4_stele_mask(src, base_mask, [[0, 0, 200, 200]], pitch=50.0, chalk_safe_mask=chalk_safe)
+    arr = np.asarray(out)
+    assert arr[50:120, 60:130].max() == 0
+    assert arr[10:40, 10:40].max() >= 200
+
+
+def test_infer_vertical_centering_subtracts_bbox_y0():
+    # Regression guard for UniHIR/modeling/infer.py centering bug where '二' sat 8px low in its box!
+    infer_txt = (REPO / "UniHIR" / "modeling" / "infer.py").read_text(encoding="utf-8")
+    assert "text_x = x1 + (box_width - text_width) // 2 - bbox[0]" in infer_txt
+    assert "text_y = y1 + (box_height - text_height) // 2 - bbox[1]" in infer_txt
+
+
+def test_cross_col_tail_bridge_fs159_and_ambiguous_guard():
+    from benchmarks.stele_joint_eval.edge_agent_v9 import bridge_cross_col_tails_v9
+    doc = "佛言世尊我今自欲說於往昔本生因緣唯願世尊加我威神"
+    cells = [
+        {"cell_id": "C27_R09", "column": 27, "row": 9, "alignment": {"character": "說", "source_character": "說"}},
+        {"cell_id": "C27_R10", "column": 27, "row": 10, "alignment": {"character": "於", "source_character": "於"}},
+        {"cell_id": "C27_R11", "column": 27, "row": 11, "alignment": {"character": "往", "source_character": "往"}},
+        {"cell_id": "C27_R12", "column": 27, "row": 12, "visual_char": "昔", "alignment": None},
+        {"cell_id": "C27_R13", "column": 27, "row": 13, "visual_char": "夫", "alignment": None},
+        {"cell_id": "C27_R14", "column": 27, "row": 14, "visual_char": "士", "alignment": None},
+        {"cell_id": "C27_R15", "column": 27, "row": 15, "visual_char": "周", "alignment": None},
+        {"cell_id": "C27_R16", "column": 27, "row": 16, "visual_char": "親", "alignment": None},
+        {"cell_id": "C27_R17", "column": 27, "row": 17, "visual_char": "誰", "alignment": None},
+        {"cell_id": "C28_R01", "column": 28, "row": 1, "alignment": {"character": "願", "source_character": "願"}},
+        {"cell_id": "C28_R02", "column": 28, "row": 2, "alignment": {"character": "世", "source_character": "世"}},
+        {"cell_id": "C28_R03", "column": 28, "row": 3, "alignment": {"character": "尊", "source_character": "尊"}},
+    ]
+    filled = bridge_cross_col_tails_v9(cells, doc, doc_id="guanfo287")
+    assert [f["ch"] for f in filled] == list("昔本生因緣唯")
+    # Repeated ambiguous sutra must NOT fill!
+    cells_amb = [dict(c, alignment=(dict(c["alignment"]) if c["alignment"] else None)) for c in cells]
+    assert bridge_cross_col_tails_v9(cells_amb, doc + doc, doc_id="guanfo287") == []
+
+    # Case 2: Next column C28 is completely UNALIGNED (broken off by >=6 chalk cells),
+    # but starts with readable visual chars '願世孽加我威神' matching '願世尊加我威神' uniquely!
+    cells_c28_un = [
+        {"cell_id": "C27_R09", "column": 27, "row": 9, "alignment": {"character": "說", "source_character": "說"}},
+        {"cell_id": "C27_R10", "column": 27, "row": 10, "alignment": {"character": "於", "source_character": "於"}},
+        {"cell_id": "C27_R11", "column": 27, "row": 11, "alignment": {"character": "往", "source_character": "往"}},
+        {"cell_id": "C27_R12", "column": 27, "row": 12, "visual_char": "昔", "alignment": None},
+        {"cell_id": "C27_R13", "column": 27, "row": 13, "visual_char": "夫", "alignment": None},
+        {"cell_id": "C27_R14", "column": 27, "row": 14, "visual_char": "士", "alignment": None},
+        {"cell_id": "C27_R15", "column": 27, "row": 15, "visual_char": "周", "alignment": None},
+        {"cell_id": "C27_R16", "column": 27, "row": 16, "visual_char": "親", "alignment": None},
+        {"cell_id": "C27_R17", "column": 27, "row": 17, "visual_char": "誰", "alignment": None},
+        {"cell_id": "C28_R01", "column": 28, "row": 1, "visual_char": "願", "alignment": None},
+        {"cell_id": "C28_R02", "column": 28, "row": 2, "visual_char": "世", "alignment": None},
+        {"cell_id": "C28_R03", "column": 28, "row": 3, "visual_char": "孽", "alignment": None},
+        {"cell_id": "C28_R04", "column": 28, "row": 4, "visual_char": "加", "alignment": None},
+        {"cell_id": "C28_R05", "column": 28, "row": 5, "visual_char": "我", "alignment": None},
+        {"cell_id": "C28_R06", "column": 28, "row": 6, "visual_char": "威", "alignment": None},
+        {"cell_id": "C28_R07", "column": 28, "row": 7, "visual_char": "神", "alignment": None},
+        {"cell_id": "C28_R08", "column": 28, "row": 8, "visual_char": None, "alignment": None},
+    ]
+    filled2 = bridge_cross_col_tails_v9(cells_c28_un, doc, doc_id="guanfo287")
+    assert "".join(f["ch"] for f in filled2) == "昔本生因緣唯願世尊加我威神"
+    assert cells_c28_un[-1]["alignment"] is None  # blank R08 past '神' stays untouched!
 
 
 def test_colophon_collinearity_and_box_clamp_and_json():
