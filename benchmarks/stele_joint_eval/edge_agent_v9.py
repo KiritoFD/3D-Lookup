@@ -933,3 +933,127 @@ def extract_json_tolerant(raw_text: str) -> dict[str, Any] | None:
         return obj if isinstance(obj, dict) else None
     except Exception:
         return None
+
+
+# ---------------------------------------------------------------------------
+# 8. Character Grounding: anchor-centric spatial identity (Route B)
+# ---------------------------------------------------------------------------
+
+def build_character_grounding(
+    cells: list[dict[str, Any]],
+    mats: dict[str, np.ndarray],
+    stats: dict[str, float],
+    *,
+    fuse_w: float = 0.5,
+    expand: float = 1.1,
+    min_frac: float = 0.8,
+    max_shift_ratio: float = 0.3,
+    image_size: tuple[int, int] | None = None,
+) -> list[dict[str, Any]]:
+    """Build per-character grounding records from lattice cells + local ink evidence.
+
+    Philosophy change (Character Grounding phase): the lattice no longer *cuts* the page;
+    it proposes candidate centres. Each character keeps a stable spatial identity
+    (`cell_id` + `anchor_xy`) even when its ink is mostly destroyed — the glyph box
+    must cover the character's *expected* region (neighbourhood scale), not shrink
+    onto the surviving 20% of strokes. Adjacent glyph boxes may overlap; generation
+    regions are controlled separately by `damage_frac`/`damage_bbox`.
+
+    Weights: anchor = (1-fuse_w)*lattice_centre + fuse_w*ink_centroid (clamped to
+    max_shift_ratio * pitch from lattice centre); size = fuse(ink-tight size,
+    neighbourhood median size) floored at min_frac * neighbourhood median, * expand.
+    geometry_conf combines ink support and centre drift.
+    """
+    if not cells:
+        return []
+    px = float(stats.get("pitch_x") or 56.0)
+    py = float(stats.get("pitch_y") or 56.0)
+    ink = mats["carved_ink"]
+    chalk = mats.get("chalk_damage")
+
+    # neighbourhood median tight sizes per column (robust to weathered outliers)
+    per_cell: dict[str, dict[str, Any]] = {}
+    col_tight: dict[int, list[tuple[float, float]]] = {}
+    for c in cells:
+        x0, y0, x1, y1 = [int(v) for v in c["bbox_px"]]
+        sub = ink[y0:y1, x0:x1]
+        ys, xs = np.where(sub)
+        if len(xs) >= 8:
+            tx0, tx1 = float(x0 + np.percentile(xs, 2)), float(x0 + np.percentile(xs, 98))
+            ty0, ty1 = float(y0 + np.percentile(ys, 2)), float(y0 + np.percentile(ys, 98))
+            icx = float(x0 + xs.mean()); icy = float(y0 + ys.mean())
+            tw, th = max(6.0, tx1 - tx0), max(6.0, ty1 - ty0)
+        else:
+            tx0 = ty0 = tx1 = ty1 = None
+            icx = icy = None
+            tw = th = None
+        per_cell[c["cell_id"]] = {
+            "cell": c, "ink_c": (icx, icy), "tight": (tx0, ty0, tx1, ty1), "tight_wh": (tw, th),
+            "stroke_frac": float(sub.mean()) if sub.size else 0.0,
+        }
+        if tw is not None:
+            col_tight.setdefault(int(c["column"]), []).append((tw, th))
+    col_med = {
+        col: (float(np.median([w for w, _ in v])), float(np.median([h for _, h in v])))
+        for col, v in col_tight.items() if v
+    }
+    glob_med = (
+        float(np.median([w for v in col_tight.values() for w, _ in v])) if col_tight else px,
+        float(np.median([h for v in col_tight.values() for _, h in v])) if col_tight else py,
+    )
+    W = int(image_size[0]) if image_size else ink.shape[1]
+    H = int(image_size[1]) if image_size else ink.shape[0]
+
+    out: list[dict[str, Any]] = []
+    for c in cells:
+        x0, y0, x1, y1 = [int(v) for v in c["bbox_px"]]
+        lcx, lcy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+        info = per_cell[c["cell_id"]]
+        med_w, med_h = col_med.get(int(c["column"]), glob_med)
+        if info["ink_c"] is not None and info["ink_c"][0] is not None:
+            icx, icy = info["ink_c"]
+            dx = max(-max_shift_ratio * px, min(max_shift_ratio * px, icx - lcx))
+            dy = max(-max_shift_ratio * py, min(max_shift_ratio * py, icy - lcy))
+            ax, ay = lcx + fuse_w * dx, lcy + fuse_w * dy
+            tw, th = info["tight_wh"]
+            fw = (1.0 - fuse_w) * med_w + fuse_w * tw
+            fh = (1.0 - fuse_w) * med_h + fuse_w * th
+        else:
+            ax, ay = lcx, lcy
+            fw, fh = med_w, med_h
+        gw = max(min_frac * med_w, fw * expand)
+        gh = max(min_frac * med_h, fh * expand)
+        glyph = [max(0, int(round(ax - gw / 2))), max(0, int(round(ay - gh / 2))),
+                 min(W, int(round(ax + gw / 2))), min(H, int(round(ay + gh / 2)))]
+        # context box: glyph box expanded by 0.6 pitch on each side (reading context, may cover neighbours)
+        ctx = [max(0, glyph[0] - int(round(px * 0.6))), max(0, glyph[1] - int(round(py * 0.6))),
+               min(W, glyph[2] + int(round(px * 0.6))), min(H, glyph[3] + int(round(py * 0.6)))]
+        # damage evidence inside the glyph box (chalk-damage fraction + bbox)
+        gx0, gy0, gx1, gy1 = glyph
+        if chalk is not None and gx1 > gx0 and gy1 > gy0:
+            sub_ch = chalk[gy0:gy1, gx0:gx1]
+            damage_frac = float(sub_ch.mean()) if sub_ch.size else 0.0
+            dys, dxs = np.where(sub_ch)
+            damage_bbox = None
+            if len(dxs) >= 8 and damage_frac > 0.03:
+                damage_bbox = [int(gx0 + np.percentile(dxs, 3)), int(gy0 + np.percentile(dys, 3)),
+                               int(gx0 + np.percentile(dxs, 97)), int(gy0 + np.percentile(dys, 97))]
+        else:
+            damage_frac, damage_bbox = 0.0, None
+        drift = float(np.hypot(ax - lcx, ay - lcy))
+        support = min(1.0, info["stroke_frac"] * 3.0)
+        conf = float(max(0.05, min(0.98, 0.30 + 0.65 * support - 0.5 * (drift / max(1.0, 0.3 * px)))))
+        out.append({
+            "cell_id": c["cell_id"],
+            "column": int(c["column"]),
+            "row": int(c["row"]),
+            "anchor_xy": [round(float(ax), 2), round(float(ay), 2)],
+            "lattice_xy": [round(float(lcx), 2), round(float(lcy), 2)],
+            "glyph_bbox": glyph,
+            "context_bbox": ctx,
+            "cell_bbox": [x0, y0, x1, y1],
+            "damage_frac": round(damage_frac, 4),
+            "damage_bbox": damage_bbox,
+            "geometry_conf": round(conf, 3),
+        })
+    return out
