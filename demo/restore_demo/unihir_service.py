@@ -9,6 +9,7 @@ Endpoints:
   POST /api/dgl           -> DGL Draft damage map & mask (PNG base64)
   POST /api/pipeline_ar   -> Render condition + Full AR + M0 / M2 / M4 / M4_stele + metrics
   POST /api/caption       -> BAGEL understanding-expert text generation (caption_only; reuses this resident model)
+  POST /api/analysis      -> Native UniHIR DGL+HSR analysis only (analysis_only, stop_before_ar; reuses this resident model)
 """
 
 from __future__ import annotations
@@ -244,6 +245,27 @@ def make_handler(st: UniHIRState):
                     wall_s = round(time.perf_counter() - t0, 2)
                     print(f"[unihir_svc] /api/caption {img.size} maxlen={max_length} ({wall_s}s, chars={len(text)})", flush=True)
                     self._send_json({"text": text, "wall_s": wall_s})
+                    return
+
+                if self.path == "/api/analysis":
+                    img = _b64_to_img(body["image_b64"], "RGB")
+                    steps = int(body.get("num_timesteps", 50))
+                    reflections = int(body.get("reflection_count", 6))
+                    t0 = time.perf_counter()
+                    with st.gpu_lock:
+                        internal = st.invert_image(img)
+                        out = st.inf.analysis_only(
+                            internal, reflection_count=reflections, num_timesteps=steps,
+                        )
+                        st.jobs_completed += 1
+                    wall_s = round(time.perf_counter() - t0, 2)
+                    print(f"[unihir_svc] /api/analysis {img.size} steps={steps} refl={reflections} ({wall_s}s)", flush=True)
+                    self._send_json({
+                        "text_step1": out.get("text_step1") or "",
+                        "text_step2": out.get("text_step2") or "",
+                        "text_merge": out.get("text_merge") or "",
+                        "wall_s": wall_s,
+                    })
                     return
 
                 self._send_json({"error": "not found"}, 404)
