@@ -33,7 +33,8 @@ docs/
 │   ├── agent-tools-tuning.md          #   局部放大与自调框工具看图、读轨迹调优报告
 │   ├── edge-agent-v9.md               #   Edge Agent v9/v9.3 目视驱动结构攻坚与终版三联验收
 │   ├── edge-agent-v94-chalk.md        #   Edge Agent v9.4 白斑抗干扰网格、零泄漏掩码与跨列尾段桥接
-│   └── bagel-hsr-tools.md             #   HSR 版 BAGEL 接入工具离线对比实验（生成图 vs 纯文本循环）
+│   ├── bagel-hsr-tools.md             #   HSR 版 BAGEL 接入工具离线对比实验（生成图 vs 纯文本循环）
+│   └── frontend-vlm-benchmark.md      #   前段 VLM 公平评测（GT/四指标/四变体）与设计贡献归因
 ├── assets/                            # 自举图片资产（全部为压缩优化后的相对路径资源）
 │   ├── fs138/                         #   卷六对比图、condition、M4_stele
 │   ├── fs159/                         #   卷九网格诊断、弹性纠偏、27B vs Qwen4、最终成品
