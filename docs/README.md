@@ -36,6 +36,7 @@ docs/
 │   ├── bagel-hsr-tools.md             #   HSR 版 BAGEL 接入工具离线对比实验（生成图 vs 纯文本循环）
 │   ├── frontend-vlm-benchmark.md      #   前段 VLM 公平评测（GT/四指标/四变体）与设计贡献归因
 │   ├── boxing-and-dgl.md              #   打框专题：原版 DGL 与我们的晶格/紧框对比、专用检测器与困难
+│   ├── stele-damage-simulator.md      #   Stele Damage Simulator v1：TTF 标准字 + 真实损伤特征 + 2.5D 高度场（32k 样本）
 │   └── character-grounding.md         #   Character Grounding 阶段：任务重定义、AutoHDR 尝试、中心定位路线与评测体系
 ├── assets/                            # 自举图片资产（全部为压缩优化后的相对路径资源）
 │   ├── fs138/                         #   卷六对比图、condition、M4_stele
