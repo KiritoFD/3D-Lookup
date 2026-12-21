@@ -50,9 +50,27 @@
 
 ## 5. 评测体系（本阶段口径）
 
-- 一对一匹配（中心距离归一化，最优指派）下报告 Recall/Precision/F1 与 Duplicate/Wrong-Binding；中心误差按 `d=√((dx/px)²+(dy/py)²)` 报告 P50/P90 与 ≤0.15/0.25/0.35 比例；Stroke Coverage 独立于框大小单独报告。
-- 明确禁用同源指标充当检测性能：格框对格框 GT 的召回、fuse=1 对墨迹 GT 的零中心误差均为构造性结果，只作相对比较。
-- 下游验证（下一轮）：固定 Qwen27 整列 plain 读取，比较格框/融合框/检测器框三种的逐格与整列准确率（无检索与有检索分开报告），再决定是否替换生产打框。
+**已实现 `benchmarks/stele_joint_eval/grounding_eval.py`**（定量）与 `make_gt_adjudication_sheet.py` / `render_adjudication_sheet`（视觉鉴定）：
+
+- **定量**：一对一匈牙利匹配（按归一化中心距离 `d=√((dx/px)²+(dy/py)²)`，阈值 0.35 字间距），报告 Recall / Precision / F1、Duplicate Rate、Wrong Binding Rate、中心误差 P50/P90 与 ≤0.15/0.25/0.35 比例、Stroke Coverage、IoU、尺寸比、空白格误报数。
+- **视觉鉴定**：① 独立 GT 抽样表（`FS159_gt_adjudication_sheet.jpg`）：分层抽样（边缘列/高白斑/干净正文/空白格）共 56 格，渲染「黄=格框、青=墨迹框」由人逐格裁定并固化 `gt_boxes_visual.json`（FS159 29 格、FS138 27 格）；② 每个打框器的审计图（`*_audit.jpg`）：按误差降序排列，绿=GT、青=预测、红=漏检/多余，顶部横幅显示全套指标，直接目视漏检/偏移位置。
+- **明确禁用同源指标充当检测性能**：格框对格框 GT 的召回、fuse=1 对墨迹 GT 的零中心误差均为构造性结果，只作相对比较。
+
+**视觉 GT 裁定规则（看图得出）：** 干净格（chalk<0.45 且有字）墨迹紧框贴合准确 → 取紧框；高白斑格（chalk≥0.45）或空白格墨迹紧框缩成残笔小块 → 取晶格格框作为「合理占据区域」。注意该裁定本身让紧框/格框对视觉 GT 占便宜（干净格 GT 就是紧框），跨打框器比较需以 AutoHDR 审计图与自动全页 GT 交叉看。
+
+**AutoHDR 检测器接入（`run_autohdr_det.py`）**：从 `ocr_models.zip` 解压 `det_model/`（跳过 `reg_model` 4.18GB——识别模型对打框非必需；检测器二进制独立可跑，11GB 中约 10.7GB 是 PyInstaller 打包的 torch/paddle 运行库）。官方预处理：反色→灰度→RGB、letterbox 到 2048（stride 2048）、fp16；输出 YOLO `cx,cy,w,h,obj,cls`，单类 `conf=obj`，NMS `conf=0.45/iou=0.2`，`scale_coords` 回原图。检测推理 ~1.5–1.9s/页（GPU0）。
+
+**同口径对比（双页，自动全页 GT 为墨迹紧框；视觉子集为 56 格人工裁定 GT）：**
+
+| 打框器 | FS159 R/P/F1（自动 GT） | FS138 R/P/F1 | 视觉子集 R/P/F1（FS159 / FS138） | dn50（自动） | 覆盖率 |
+| --- | --- | --- | --- | ---: | ---: |
+| 晶格格框（A0） | .993/.967/.980 | .998/.996/.997 | 1.00/1.00/1.00 · 1.00/1.00/1.00 | .038/.043 | 1.000 |
+| 墨迹紧框（A1） | 1.00/.974/.987 | 1.00/.998/.999 | .966/.966/.966 · 1.00/1.00/1.00 | 0/0（同源） | 1.000 |
+| 中心融合 B（默认） | .998/.972/.985 | 1.00/.998/.999 | 1.00/1.00/1.00 · 1.00/1.00/1.00 | .034/.031 | .992/.995 |
+| **AutoHDR 字符检测（A2）** | **.931/.952/.941** | **.976/.929/.952** | **.655/1.00/.792 · .926/.926/.926** | .098/.059 | .909/.944 |
+| **AutoHDR+晶格融合（A6）** | **.971/.925/.948** | **.980/.930/.954** | **1.00/1.00/1.00 · .963/.929/.946** | .095/.058 | .912/.945 |
+
+**看图结论（`FS159_autohdr_audit.jpg`）：** AutoHDR 检测器对清晰字框准、紧、质量高（IoU .66–.70、尺寸比 1.08–1.23），但**高白斑/风化格成片漏检**（FS159 视觉子集 10 个漏检全部集中在 C28_R09–R17、C26_R15、C27_R15 等重白斑区）；融合后晶格把这些位置补回预期锚点（视觉子集 R 从 .655→1.00），但融合框在干净格沿用检测器框，中心误差略大于纯晶格（dn50 .086 vs .013，检测器在 FS159 视觉子集偏差 .20–.28 字间距）。FS138（干净页）AutoHDR 接近晶格（F1 .952 vs .997），漏检同样集中在白斑/模糊格（C03_R08/R07 等）。
 
 ## 6. 验收对照（阶段目标，非已达结论）
 
@@ -64,4 +82,8 @@
 | 重复框比例 ≤1% | 构造性 0（每格一锚点，允许重叠不产生重复身份） |
 | 推理成本显著低于 BAGEL DGL | 融合为 CPU 毫秒级；DGL 需生成步（30 步 ~25s） |
 
-*脚本：`benchmarks/stele_joint_eval/bench_center_boxes.py`（参数搜索）、`exp_yolo_boxing.py`（待包）；AutoHDR 仓库克隆于 `4094:/root/bagel_exp/AutoHDR`。*
+*脚本：`benchmarks/stele_joint_eval/bench_center_boxes.py`（参数搜索）、`grounding_eval.py`（定量+视觉审计）、`make_gt_adjudication_sheet.py` + `build_visual_gt.py`（独立视觉 GT 子集）、`run_autohdr_det.py`（AutoHDR 检测器接入）；AutoHDR 仓库与解压的 `dist/det_model` 位于 `4094:/root/bagel_exp/AutoHDR`。*
+
+![FS159 视觉 GT 裁定抽样表（黄=格框 青=墨迹框）](../assets/exp/FS159_gt_adjudication_sheet.jpg)
+![FS159 AutoHDR 检测器审计图（红=漏检，集中在高白斑格）](../assets/exp/FS159_autohdr_audit.jpg)
+![FS159 AutoHDR+晶格融合审计图（晶格补回白斑锚点）](../assets/exp/FS159_fusion_audit.jpg)
