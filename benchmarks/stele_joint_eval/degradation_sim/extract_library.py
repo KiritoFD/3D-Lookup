@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import io
 import json
+import math
 import random
 import re
 import sys
@@ -22,6 +23,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy.ndimage import binary_fill_holes
 
 sys.path.insert(0, "/root/Test")
 from benchmarks.stele_joint_eval.edge_agent_v8 import locate_grid_v8  # noqa: E402
@@ -191,6 +193,90 @@ def extract_hdr_masks(out_root: Path, train_per_type: int = 300, test_per_type: 
     return {"counts": {k: dict(v) for k, v in counts.items()}, "total": len(rows), "stats": stats}
 
 
+def extract_white_blotches(out_root: Path, seed: int = 42) -> dict:
+    """Extract real white-blotch morphology: hull mask A + internal real texture T (including
+    black residual islands), from FS159/FS138 chalk regions with low clear-stroke contamination."""
+    rows = []
+    stats = []
+    counts = defaultdict(lambda: defaultdict(int))
+    for page_id, path in STELE_PAGES.items():
+        g = locate_grid_v8(path, elastic_x=True, elastic_y_strip=True, refine_col_tilt=True)
+        mats = g["materials"]
+        cd, ci = mats["chalk_damage"], mats["carved_ink"]
+        img = np.asarray(Image.open(path).convert("L"), dtype=np.uint8)
+        H, W = img.shape
+        n, lab, st, _ = cv2.connectedComponentsWithStats((cd > 0).astype(np.uint8), 8)
+        d = out_root / "white_blotch" / page_id
+        d.mkdir(parents=True, exist_ok=True)
+        idx = 0
+        for i in range(1, n):
+            x, y, w, h, area = [int(v) for v in st[i]]
+            if area < 80 or area > 40000:
+                continue
+            comp = (lab == i).astype(np.uint8)
+            # hull closes gaps/bridges and fills holes so real dark islands are included
+            k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+            hull = cv2.morphologyEx(comp, cv2.MORPH_CLOSE, k, iterations=2)
+            hull = binary_fill_holes(hull).astype(np.uint8)
+            hull_area = int(hull.sum())
+            if hull_area > 0.35 * H * W:
+                continue
+            ink_frac = float(ci[hull > 0].mean())
+            if ink_frac > 0.45:
+                continue  # too much clear glyph content; avoid copying real strokes
+            pad = 10
+            x0, y0 = max(0, x - pad), max(0, y - pad)
+            x1, y1 = min(W, x + w + pad), min(H, y + h + pad)
+            A = hull[y0:y1, x0:x1]
+            T = img[y0:y1, x0:x1]
+            if A.shape[0] < 12 or A.shape[1] < 12:
+                continue
+            A_soft = cv2.GaussianBlur((A * 255).astype(np.uint8), (0, 0), sigmaX=1.0, sigmaY=1.0)
+            fn = f"{page_id}_wb_{idx:04d}"
+            Image.fromarray(A_soft, mode="L").save(d / f"{fn}_A.png")
+            Image.fromarray(T, mode="L").save(d / f"{fn}_T.png")
+            # edge roughness: perimeter^2 / (4*pi*area)
+            cnts, _ = cv2.findContours((A > 0).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            per = float(sum(cv2.arcLength(c, True) for c in cnts))
+            rough = (per * per) / max(1.0, 4 * math.pi * float(A.sum()))
+            dark_frac = float((T[A > 0] < 100).mean()) if (A > 0).any() else 0.0
+            bright_mean = float(T[A > 0].mean()) if (A > 0).any() else 0.0
+            bright_std = float(T[A > 0].std()) if (A > 0).any() else 0.0
+            if page_id == "FS159":
+                split = "train"
+            else:
+                split = "val" if int(hashlib.md5(f"{page_id}:{x}:{y}".encode()).hexdigest()[:8], 16) % 2 == 0 else "test"
+            group_id = f"{page_id}:wb:{x//160}:{y//160}"
+            rows.append({
+                "kind": "white_blotch", "page_id": page_id, "id": fn,
+                "A_path": f"white_blotch/{page_id}/{fn}_A.png",
+                "T_path": f"white_blotch/{page_id}/{fn}_T.png",
+                "bbox": [x0, y0, x1, y1], "area": hull_area, "chalk_area": area,
+                "ink_frac": round(ink_frac, 4), "dark_frac": round(dark_frac, 4),
+                "bright_mean": round(bright_mean, 2), "bright_std": round(bright_std, 2),
+                "edge_roughness": round(rough, 3), "split": split, "group_id": group_id,
+            })
+            stats.append(rows[-1])
+            counts[page_id][split] += 1
+            idx += 1
+        print(f"[white_blotch] {page_id}: {idx} shapes", flush=True)
+    with open(out_root / "white_blotch_index.jsonl", "w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    summary = {
+        "counts": {k: dict(v) for k, v in counts.items()},
+        "total": len(rows),
+        "area_median": float(np.median([r["area"] for r in rows])) if rows else 0,
+        "area_p90": float(np.percentile([r["area"] for r in rows], 90)) if rows else 0,
+        "ink_frac_mean": round(float(np.mean([r["ink_frac"] for r in rows])), 4) if rows else 0,
+        "dark_frac_mean": round(float(np.mean([r["dark_frac"] for r in rows])), 4) if rows else 0,
+        "edge_roughness_mean": round(float(np.mean([r["edge_roughness"] for r in rows])), 3) if rows else 0,
+        "bright_std_mean": round(float(np.mean([r["bright_std"] for r in rows])), 2) if rows else 0,
+    }
+    (out_root / "white_blotch_stats.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-root", default="/root/bagel_exp/stele_degradation_sim/library")
@@ -201,8 +287,9 @@ def main() -> None:
     out = Path(args.out_root)
     out.mkdir(parents=True, exist_ok=True)
     s = extract_stele_patches(out, args.seed)
+    wb = extract_white_blotches(out, args.seed)
     h = extract_hdr_masks(out, args.hdr_train_per_type, args.hdr_test_per_type, seed=args.seed)
-    summary = {"stele": s, "hdr": {k: h[k] for k in ("counts", "total")}, "hdr_stats_keys": list(h["stats"])}
+    summary = {"stele": s, "white_blotch": wb, "hdr": {k: h[k] for k in ("counts", "total")}, "hdr_stats_keys": list(h["stats"])}
     (out / "library_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2)[:4000])
 

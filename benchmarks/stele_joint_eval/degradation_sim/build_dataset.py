@@ -85,6 +85,7 @@ def make_pages(split: str, n_pages: int, base_seed: int, texture_mode: str, char
             "page_id": f"{split}_p{i:04d}",
             "split": split,
             "font": font,
+            "charset": fchars,
             "charset_size": len(fchars),
             "texture_mode": texture_mode,
             "texture_seed": _seed(base_seed, split, "tex", i),
@@ -92,49 +93,70 @@ def make_pages(split: str, n_pages: int, base_seed: int, texture_mode: str, char
             "tex_offset": [int(rng.integers(0, 128)), int(rng.integers(0, 128))],
             "b_tone": float(rng.uniform(-5, 5)),
             "w_tone": float(rng.uniform(-10, 10)),
-            "gamma": float(rng.uniform(0.88, 1.12)),
-            "bias": float(rng.uniform(-6, 6)),
-            "grain": float(rng.uniform(2.0, 5.5)),
+            "gamma": float(rng.uniform(0.92, 1.15)),
+            "bias": float(rng.uniform(-7, 2)),
+            "grain": float(rng.uniform(1.8, 4.2)),
             "grain_seed": _seed(base_seed, split, "grain", i),
             "normal_k": float(rng.uniform(10.0, 18.0)),
             # Standard upright TTF glyph only; no rotation/shear/elastic/weight distortion.
             "glyph_style": {"scale": float(rng.uniform(0.80, 0.85))},
             "height_style": {
-                "d0": float(rng.uniform(0.78, 1.08)),
-                "groove_half_ratio": float(rng.uniform(0.52, 0.80)),
-                "profile": str(rng.choice(["V", "U", "mix"])),
-                "v_power": float(rng.uniform(0.85, 1.25)),
-                "rough_amp": float(rng.uniform(0.85, 1.30)),
+                "d0": float(rng.uniform(0.82, 1.12)),
+                "groove_half_ratio": float(rng.uniform(0.46, 0.78)),
+                "profile": str(rng.choice(["V", "U", "chisel", "mix"])),
+                "v_power": float(rng.uniform(0.82, 1.22)),
+                "chisel_angle": float(rng.uniform(0.0, 2.0 * math.pi)),
+                "chisel_asym": float(rng.uniform(0.08, 0.24)),
+                "bedding_angle": float(rng.uniform(-0.35, 0.35)),
+                "rough_amp": float(rng.uniform(0.75, 1.25)),
             },
         }
         pages.append(page)
     return pages
 
 
-def _assign_groups_and_bins(n: int, seed: int) -> list[tuple[str, str]]:
+def _assign_groups_and_bins(n: int, seed: int) -> list[tuple[str, str, str]]:
+    """Return (damage_group, scenario, target_bin) list with exact 3-tier capped quotas.
+
+    Global: intact 5%, light (~10%) 30%, medium (~30%) 35%, severe (~60%, max cap) 30%.
+    Groups: intact 5%, single 65% (A 15 + B 15 + C 15 + D_single 5 + E 15),
+            composite 30% (D_comp 5 + F 25).
+    Scenarios: A=2D severe/3D intact, B=2D severe/3D shallow, C=2D+3D lost,
+               D=3D non-glyph crack, E=other single (light ~10%), F=composite.
+    """
     rng = random.Random(seed)
-    n_intact = int(round(n * 0.10))
-    n_single = int(round(n * 0.60))
-    n_comp = n - n_intact - n_single
-    items = [("intact", "none")] * n_intact + [("single", "")] * n_single + [("composite", "")] * n_comp
-    rng.shuffle(items)
-    # assign severity bins to damaged items with 25/35/20/10 distribution
-    damaged_idx = [i for i, (g, _) in enumerate(items) if g != "intact"]
-    m = len(damaged_idx)
-    n_light = int(round(m * 0.25))
-    n_med = int(round(m * 0.35))
-    n_sev = int(round(m * 0.20))
-    n_ext = m - n_light - n_med - n_sev
-    bins = ["light"] * n_light + ["medium"] * n_med + ["severe"] * n_sev + ["extreme"] * n_ext
-    rng.shuffle(bins)
-    out = []
-    bi = 0
-    for g, b in items:
-        if g == "intact":
-            out.append((g, "none"))
-        else:
-            out.append((g, bins[bi])); bi += 1
-    return out
+    n_intact = int(round(0.05 * n))
+    n_light = int(round(0.30 * n))
+    n_med = int(round(0.35 * n))
+    n_sev = n - n_intact - n_light - n_med
+    nA = int(round(0.15 * n))
+    nB = int(round(0.15 * n))
+    nC = int(round(0.15 * n))
+    nD = int(round(0.10 * n))
+    nD_s = nD // 2
+    nD_c = nD - nD_s
+    nE = n_light - nD
+    # medium + severe pool (65%): A/B/C take 45%, F gets remaining ~20%
+    ms_pool = ["medium"] * n_med + ["severe"] * n_sev
+    rng.shuffle(ms_pool)
+    if len(ms_pool) < nA + nB + nC:
+        raise RuntimeError("not enough medium/severe bins for A/B/C")
+    a_bins = ms_pool[:nA]
+    b_bins = ms_pool[nA:nA + nB]
+    c_bins = ms_pool[nA + nB:nA + nB + nC]
+    f_bins = ms_pool[nA + nB + nC:]
+    records = [("intact", "intact", "none")] * n_intact
+    records += [("single", "A", b) for b in a_bins]
+    records += [("single", "B", b) for b in b_bins]
+    records += [("single", "C", b) for b in c_bins]
+    # light (~10%) pool -> D (10%) + E (20%)
+    records += [("single", "D_single", "light")] * nD_s
+    records += [("composite", "D_comp", "light")] * nD_c
+    records += [("single", "E", "light")] * nE
+    records += [("composite", "F", b) for b in f_bins]
+    assert len(records) == n, (len(records), n)
+    rng.shuffle(records)
+    return records
 
 
 def make_tasks(out_root: Path, library_dir: Path, n_train: int, n_val: int, n_test: int,
@@ -154,7 +176,7 @@ def make_tasks(out_root: Path, library_dir: Path, n_train: int, n_val: int, n_te
         idx = 0
         for res, count in ((128, n128), (256, n256)):
             gb = _assign_groups_and_bins(count, _seed(base_seed, split, "gb", res))
-            for j, (group, bin_name) in enumerate(gb):
+            for j, (group, scenario, bin_name) in enumerate(gb):
                 page = pages[j % len(pages)]
                 fchars = font_charset(page["font"], charset)
                 ch = fchars[int(rng.randrange(len(fchars)))]
@@ -164,7 +186,7 @@ def make_tasks(out_root: Path, library_dir: Path, n_train: int, n_val: int, n_te
                 tasks.append({
                     "sample_id": sid, "split": split, "size": res, "page": page,
                     "char": ch, "ref_char": ref, "damage_group": group, "target_bin": bin_name,
-                    "seed": _seed(base_seed, sid),
+                    "scenario": scenario, "seed": _seed(base_seed, sid),
                 })
                 idx += 1
     (out_root / "pages.json").write_text(json.dumps(pages_all, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -172,6 +194,8 @@ def make_tasks(out_root: Path, library_dir: Path, n_train: int, n_val: int, n_te
 
 
 def _init_worker(library_dir: str, out_root: str, shard_id: int | None = None):
+    import cv2
+    cv2.setNumThreads(1)
     _WORKER["lib"] = Library(Path(library_dir))
     _WORKER["out_root"] = Path(out_root)
     _WORKER["tex_cache"] = {}
@@ -189,11 +213,12 @@ def _worker_run(task: dict):
         key = page["page_id"]
         if key not in _WORKER["tex_cache"]:
             trng = np.random.default_rng(page["texture_seed"])
-            _WORKER["tex_cache"][key] = build_page_textures(lib, task["split"], trng, size=256,
+            # full-page texture size = 512 so P = 2*size crops up to size=256 hit cache directly
+            _WORKER["tex_cache"][key] = build_page_textures(lib, task["split"], trng, size=512,
                                                            texture_mode=page.get("texture_mode", "real"))
         sample = generate_sample(lib, page, task["char"], task["ref_char"], task["split"], task["size"],
                                  task["damage_group"], task["target_bin"], task["sample_id"], task["seed"],
-                                 tex=_WORKER["tex_cache"][key])
+                                 tex=_WORKER["tex_cache"][key], scenario=task.get("scenario", "F_composite"))
         save_sample(out_root, sample)
         meta = sample["metadata"]
         _WORKER["shard"].write(json.dumps(meta, ensure_ascii=False) + "\n")
@@ -227,6 +252,7 @@ def merge_and_summarize(out_root: Path, tasks: list[dict]):
         "by_split_group": {s: dict(Counter(r["damage_group"] for r in by_split.get(s, []))) for s in ("train", "val", "test")},
         "by_split_damage_bin": {s: dict(Counter(r["damage_bin"] for r in by_split.get(s, []))) for s in ("train", "val", "test")},
         "by_split_legibility": {s: dict(Counter(r["severity"]["legibility"] for r in by_split.get(s, []))) for s in ("train", "val", "test")},
+        "by_split_scenario": {s: dict(Counter(r.get("condition_scenario", "unknown") for r in by_split.get(s, []))) for s in ("train", "val", "test")},
         "by_split_depth_level": {s: dict(Counter(r["geometry"]["depth_level"] for r in by_split.get(s, []))) for s in ("train", "val", "test")},
         "by_split_damage_types": {s: dict(Counter(t for r in by_split.get(s, []) for t in r["damage_types"])) for s in ("train", "val", "test")},
         "fonts_by_split": {s: sorted({r["font"] for r in by_split.get(s, [])}) for s in ("train", "val", "test")},
@@ -263,38 +289,6 @@ def main() -> None:
     ctx = mp.get_context("fork")
     errors = []
     done = 0
-    # assign shard ids per worker slot via chunks; use Pool with per-task worker pid shard? simpler: 64 shards by task index modulo
-    # Use Pool.imap_unordered over (task, shard_id) with shard_id = idx % max(1, workers*4) and init shard per worker? 
-    # To avoid per-worker shard collision, let each worker write to its own pid shard via lazy init inside worker.
-    def init_worker(library_dir, out_root):
-        _WORKER["lib"] = Library(Path(library_dir))
-        _WORKER["out_root"] = Path(out_root)
-        _WORKER["tex_cache"] = {}
-        _WORKER["shard"] = None
-        _WORKER["pid"] = os.getpid()
-
-    def worker_run(task):
-        if _WORKER.get("shard") is None:
-            _WORKER["shard"] = open(Path(_WORKER["out_root"]) / "_shards" / f"shard_{os.getpid()}.jsonl", "a", encoding="utf-8")
-        try:
-            lib = _WORKER["lib"]
-            out_root_w = _WORKER["out_root"]
-            page = task["page"]
-            key = page["page_id"]
-            if key not in _WORKER["tex_cache"]:
-                trng = np.random.default_rng(page["texture_seed"])
-                _WORKER["tex_cache"][key] = build_page_textures(lib, task["split"], trng, size=256,
-                                                               texture_mode=page.get("texture_mode", "real"))
-            sample = generate_sample(lib, page, task["char"], task["ref_char"], task["split"], task["size"],
-                                     task["damage_group"], task["target_bin"], task["sample_id"], task["seed"],
-                                     tex=_WORKER["tex_cache"][key])
-            save_sample(out_root_w, sample)
-            _WORKER["shard"].write(json.dumps(sample["metadata"], ensure_ascii=False) + "\n")
-            _WORKER["shard"].flush()
-            return (task["sample_id"], "ok", None)
-        except Exception as e:
-            import traceback
-            return (task["sample_id"], "error", f"{type(e).__name__}: {e}\n{traceback.format_exc()[-600:]}")
     with ctx.Pool(processes=args.workers, initializer=_init_worker, initargs=(args.library, str(out_root))) as pool:
         for sid, status, err in pool.imap_unordered(_worker_run, tasks, chunksize=8):
             done += 1
