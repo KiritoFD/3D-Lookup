@@ -2,7 +2,7 @@
 
 Reads the real detected boxes + VLM ledger (e.g. `v5_dgl_agent_20261218/ledger.json`),
 crops each target slot's ~3x3 character neighborhood (matching run4 training FOV),
-runs fast 3-phase decoupled inference (exact 8-step Turbo denoising with kv_cache),
+runs three-phase Turbo inference with the checkpoint schedule,
 and composites the restored glyphs back onto the full stele image alongside direct
 comparisons against existing UniHIR outputs (`vlm_full.png`, `vlm_local_phase_b.png`).
 """
@@ -16,35 +16,30 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, "/root/bagel_exp/qimg21-pkgs")
-sys.path.insert(0, "/root/Test")
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 import cv2
 import numpy as np
 import torch
 from PIL import Image, ImageDraw
-from diffusers import (
-    AutoencoderKLQwenImage21,
-    FlowMatchEulerDiscreteScheduler,
-    QwenImage21Pipeline,
-    QwenImage21Transformer2DModel,
-)
 
-from benchmarks.stele_joint_eval.degradation_sim.qwen21_lora_cache_v3 import (
-    encode_vae_batch,
-    encode_vl_batch,
-    quantize_qwen3vl_llm,
+from benchmarks.stele_joint_eval.repair_boxes import (
+    SMART_MIN_BLUE,
+    edit_window,
+    plan_repair_boxes,
+    window_weights,
 )
-from benchmarks.stele_joint_eval.degradation_sim.qwen21_lora_utils import (
-    FrozenInt8Linear,
-    apply_lora_to_bf16_transformer,
-    build_stele_prompt,
+from benchmarks.stele_joint_eval.repair_strength import (
+    annotate_strength,
+    bind_joint_strength,
+    strength_condition,
 )
 
 
 def estimate_damage_meta(gray_arr: np.ndarray, bbox: list[int], damage_type: str, char: str,
                          crop_bbox_512: list[float], size: int) -> dict:
     h, w = gray_arr.shape
-    x1, y1, x2, y2 = [int(round(v)) for v in bbox]
+    x1, y1, x2, y2 = [round(v) for v in bbox]
     x1, y1 = max(0, x1), max(0, y1)
     x2, y2 = min(w, x2), min(h, y2)
     patch = gray_arr[y1:y2, x1:x2]
@@ -78,17 +73,17 @@ def estimate_damage_meta(gray_arr: np.ndarray, bbox: list[int], damage_type: str
     }
 
 
-def crop_with_pad(gray_arr: np.ndarray, bbox: list[int], scale: float, size: int):
+def crop_with_pad(gray_arr: np.ndarray, bbox: list[int], scale: float, size: int, *, min_side: int = 0):
     h, w = gray_arr.shape
     x1, y1, x2, y2 = [float(v) for v in bbox]
     bw, bh = max(1.0, x2 - x1), max(1.0, y2 - y1)
     cx, cy = (x1 + x2) * 0.5, (y1 + y2) * 0.5
-    side = int(round(max(bw, bh) * scale))
-    side = max(96, side)
+    side = round(max(bw, bh) * scale)
+    side = max(96, side, min_side)
     if side % 2 == 1:
         side += 1
     half = side // 2
-    gx1, gy1 = int(round(cx)) - half, int(round(cy)) - half
+    gx1, gy1 = round(cx) - half, round(cy) - half
     gx2, gy2 = gx1 + side, gy1 + side
 
     # Replicate-pad if crop crosses page edge so target remains properly framed
@@ -142,12 +137,13 @@ def composite_outputs(base_gray: np.ndarray, slots: list[dict], crops_info: list
     # (B) Neighborhood inner-window weighted blend (covers inter-char chalk near target slots)
     nb_acc = np.zeros((h, w), dtype=np.float32)
     nb_w = np.zeros((h, w), dtype=np.float32)
+    a_nb = np.zeros((h, w), dtype=np.float32)
 
     for s, (gx1, gy1, gx2, gy2, side), rim in zip(slots, crops_info, restored_512):
         patch = np.asarray(rim.convert("L").resize((side, side), Image.Resampling.BILINEAR), dtype=np.float32)
 
         # (A) Target bbox + pad, softly feathered
-        bx1, by1, bx2, by2 = [int(round(v)) for v in s["target_bbox"]]
+        bx1, by1, bx2, by2 = [round(v) for v in s["target_bbox"]]
         ix1, iy1 = max(0, max(gx1, bx1 - box_pad)), max(0, max(gy1, by1 - box_pad))
         ix2, iy2 = min(w, min(gx2, bx2 + box_pad)), min(h, min(gy2, by2 + box_pad))
         if ix2 > ix1 and iy2 > iy1:
@@ -156,24 +152,22 @@ def composite_outputs(base_gray: np.ndarray, slots: list[dict], crops_info: list
             box_acc[iy1:iy2, ix1:ix2] += sub * m
             box_w[iy1:iy2, ix1:ix2] += m
 
-        # (B) Inner 72% of the 3x3 crop, softly feathered
-        margin = int(round(side * 0.14))
-        nx1, ny1 = gx1 + margin, gy1 + margin
-        nx2, ny2 = gx2 - margin, gy2 - margin
-        cx1, cy1, cx2, cy2 = max(0, nx1), max(0, ny1), min(w, nx2), min(h, ny2)
-        if cx2 > cx1 and cy2 > cy1:
-            sub = patch[cy1 - gy1:cy2 - gy1, cx1 - gx1:cx2 - gx1]
-            full_m = make_soft_rect_mask(ny2 - ny1, nx2 - nx1, feather=side * 0.16)
-            m = full_m[cy1 - ny1:cy2 - ny1, cx1 - nx1:cx2 - nx1]
-            nb_acc[cy1:cy2, cx1:cx2] += sub * m
-            nb_w[cy1:cy2, cx1:cx2] += m
+        # Stronger weights near the target keep adjacent crops from ghosting its strokes.
+        left, top, right, bottom = s["edit_bbox"]
+        region = np.s_[top:bottom, left:right]
+        sub = patch[top - gy1:bottom - gy1, left - gx1:right - gx1]
+        m = window_weights(s["target_bbox"], s["edit_bbox"])
+        weight = m ** 4
+        nb_acc[region] += sub * weight
+        nb_w[region] += weight
+        np.maximum(a_nb[region], m, out=a_nb[region])
 
     # Blend normalized weights cleanly against base image (peak weight saturates to 1 inside boxes)
     a_box = np.clip(box_w, 0.0, 1.0)
     out_box = np.where(box_w > 1e-5, (box_acc / np.maximum(box_w, 1e-5)) * a_box + base_f * (1.0 - a_box), base_f)
 
-    a_nb = np.clip(nb_w, 0.0, 1.0)
-    out_nb = np.where(nb_w > 1e-5, (nb_acc / np.maximum(nb_w, 1e-5)) * a_nb + base_f * (1.0 - a_nb), base_f)
+    np.divide(nb_acc, nb_w, out=nb_acc, where=nb_w > 0)
+    out_nb = nb_acc * a_nb + base_f * (1.0 - a_nb)
 
     return (
         np.clip(out_box, 0, 255).round().astype(np.uint8),
@@ -182,6 +176,10 @@ def composite_outputs(base_gray: np.ndarray, slots: list[dict], crops_info: list
 
 
 def maybe_quantize_transformer_int8(transformer: torch.nn.Module, device: torch.device) -> int:
+    from benchmarks.stele_joint_eval.degradation_sim.qwen21_lora_utils import (
+        FrozenInt8Linear,
+    )
+
     n = 0
     for name, child in list(transformer.named_modules()):
         if not isinstance(child, torch.nn.Linear) or child.weight.numel() < 65536:
@@ -201,6 +199,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", default="/root/Test/UniHIR/examples/FS_12_159_2.jpg")
     ap.add_argument("--ledger", default="/root/Test/results/v5_dgl_agent_20261218/ledger.json")
+    ap.add_argument("--dgl-mask", type=Path, help="Replan from a cached DGL mask before inference")
+    ap.add_argument("--gate-mode", choices=("dgl_smart", "as_saved"), default="dgl_smart")
+    ap.add_argument("--min-blue", type=float, default=SMART_MIN_BLUE)
+    ap.add_argument("--separate-vlm-endpoint", dest="vlm_endpoint", help="Optional separate scoring ablation (/v1)")
+    ap.add_argument("--vlm-model")
+    ap.add_argument("--vlm-key-file", type=Path)
     ap.add_argument("--lora-path", default="/root/bagel_exp/qwen21_lora/run4_simkai_v3_512_r16/lora_step_00600.safetensors")
     ap.add_argument("--model-dir", default="/root/models/Qwen-Image-2.1-Turbo")
     ap.add_argument("--unihir-local", default="/root/Test/results/v5_dgl_ar_20261218/vlm_local_phase_b.png")
@@ -209,7 +213,7 @@ def main():
     ap.add_argument("--size", type=int, default=512)
     ap.add_argument("--fov-scale", type=float, default=3.2)
     ap.add_argument("--alpha", type=float, default=16.0)
-    ap.add_argument("--steps", type=int, default=8)
+    ap.add_argument("--steps", type=int, choices=[8], default=8)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--max-slots", type=int, default=0)
     ap.add_argument("--use-observed", action="store_true", help="Prefer observed_character over recovered_character")
@@ -217,6 +221,25 @@ def main():
     ap.add_argument("--vae-bs", type=int, default=4)
     ap.add_argument("--vl-bs", type=int, default=2)
     args = ap.parse_args()
+    if bool(args.vlm_endpoint) != bool(args.vlm_model):
+        ap.error("--separate-vlm-endpoint and --vlm-model must be supplied together")
+
+    from diffusers import (
+        AutoencoderKLQwenImage21,
+        FlowMatchEulerDiscreteScheduler,
+        QwenImage21Pipeline,
+        QwenImage21Transformer2DModel,
+    )
+
+    from benchmarks.stele_joint_eval.degradation_sim.qwen21_lora_cache_v3 import (
+        encode_vae_batch,
+        encode_vl_batch,
+        quantize_qwen3vl_llm,
+    )
+    from benchmarks.stele_joint_eval.degradation_sim.qwen21_lora_utils import (
+        apply_lora_to_bf16_transformer,
+        build_stele_prompt,
+    )
 
     t_all = time.perf_counter()
     out_dir = Path(args.out_dir)
@@ -229,6 +252,23 @@ def main():
     H, W = raw_gray.shape
 
     ledger = json.loads(Path(args.ledger).read_text(encoding="utf-8"))
+    if args.dgl_mask:
+        with Image.open(args.dgl_mask) as mask:
+            plan_repair_boxes(ledger, mask, (W, H), smart=args.gate_mode == "dgl_smart", min_blue=args.min_blue)
+    if args.vlm_endpoint:
+        from benchmarks.stele_joint_eval.run_real_vlm_agent5 import chat_json
+
+        key = args.vlm_key_file.read_text(encoding="utf-8").strip() if args.vlm_key_file else ""
+
+        def read(prompt, image):
+            return chat_json(args.vlm_endpoint, args.vlm_model, prompt, image, max_tokens=550, api_key=key)
+
+        ledger["strength_summary"] = annotate_strength(raw_rgb, ledger["slots"], read, model=args.vlm_model)
+        print("VLM strength:", ledger["strength_summary"], flush=True)
+    elif not ledger.get("strength_summary") or args.dgl_mask:
+        ledger["strength_summary"] = bind_joint_strength(ledger["slots"], model=ledger.get("vlm_model"))
+    if args.dgl_mask or args.vlm_endpoint:
+        (out_dir / "planned_ledger.json").write_text(json.dumps(ledger, ensure_ascii=False), encoding="utf-8")
     slots = []
     for s in ledger.get("slots", []):
         if s.get("disposition") != "submit":
@@ -243,26 +283,46 @@ def main():
             continue
         slots.append({
             "cell_id": s["cell_id"],
-            "target_bbox": [int(round(v)) for v in bb],
-            "cell_bbox": [int(round(v)) for v in (s.get("cell_bbox") or bb)],
+            "target_bbox": [round(v) for v in bb],
+            "edit_bbox": s.get("edit_bbox") or edit_window(bb, (bb[2] - bb[0], bb[3] - bb[1]), (W, H)),
             "damage_type": s.get("damage_type", "partial"),
+            "repair_strength": s.get("repair_strength"),
+            "box_source": s.get("box_source"),
             "char": ch,
-            "obs": obs,
-            "rec": rec,
-            "confidence": float(s.get("confidence", 0.0)),
         })
     if args.max_slots > 0:
         slots = slots[:args.max_slots]
+    if not slots:
+        raise ValueError("No eligible characters in ledger")
     print(f"Loaded {len(slots)} submit slots from {args.ledger} (image={W}x{H})", flush=True)
 
     crops_pil, crops_info, prompts, metas = [], [], [], []
     for s in slots:
-        im, info, cbox = crop_with_pad(raw_gray, s["target_bbox"], scale=args.fov_scale, size=size)
+        left, top, right, bottom = s["edit_bbox"]
+        x0, y0, x1, y1 = s["target_bbox"]
+        if not (0 <= left <= x0 < x1 <= right <= W and 0 <= top <= y0 < y1 <= bottom <= H):
+            raise ValueError(f"Invalid target or edit window for {s['cell_id']}")
+        cx, cy = round((x0 + x1) / 2), round((y0 + y1) / 2)
+        min_side = 2 * max(cx - left, right - cx, cy - top, bottom - cy)
+        im, info, cbox = crop_with_pad(raw_gray, s["target_bbox"], scale=args.fov_scale, size=size, min_side=min_side)
         meta = estimate_damage_meta(raw_gray, s["target_bbox"], s["damage_type"], s["char"], cbox, size)
+        strength = s["repair_strength"]
+        if strength is not None:
+            condition = strength_condition(strength["loss_pct"], blue_target=s["box_source"] in ("blue", "split"))
+            meta["damage_bin"] = condition["damage_bin"]
+            meta["severity"]["effective_stroke_loss_ratio"] = condition["effective_stroke_loss_ratio"]
         crops_pil.append(im)
         crops_info.append(info)
         metas.append(meta)
         prompts.append(build_stele_prompt(meta))
+
+    conditions = [
+        {"cell_id": slot["cell_id"], "glyph_bbox": slot["target_bbox"], "edit_bbox": slot["edit_bbox"],
+         "source": (slot["repair_strength"] or {}).get("source", "image"), "damage_bin": meta["damage_bin"],
+         "loss_ratio": meta["severity"]["effective_stroke_loss_ratio"], "prompt": prompt}
+        for slot, meta, prompt in zip(slots, metas, prompts)
+    ]
+    (out_dir / "conditions.json").write_text(json.dumps(conditions, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # --- Phase 1: Encode VAE + Qwen3-VL (INT8 LLM) ---
     t1 = time.perf_counter()
@@ -311,6 +371,8 @@ def main():
     mi = json.loads((Path(args.model_dir) / "model_index.json").read_text(encoding="utf-8"))
     sigmas = list(mi.get("sample_sigmas") or [1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568])
 
+    if len(sigmas) != args.steps:
+        raise ValueError("Expected the eight-step Turbo schedule")
     n_tok = cond_lats[0].shape[0]
     c_dim = cond_lats[0].shape[1]
     img_shapes = [[(1, lh, lw), (1, lh, lw)]]
@@ -401,12 +463,12 @@ def main():
     u_full = Image.open(args.unihir_full).convert("RGB") if Path(args.unihir_full).exists() else None
 
     # 2x2 full-page compare
-    tw, th = 1200, int(round(1200 * H / W))
+    tw, th = 1200, round(1200 * H / W)
     panels = [
-        ("RAW + 119 VLM boxes (green=partial, orange=erased)", ov),
-        ("Qwen21 run4 LoRA (119 boxes feathered)", Image.fromarray(out_box_u8).convert("RGB")),
-        ("Qwen21 run4 LoRA (119-patch inner blend)", Image.fromarray(out_nb_u8).convert("RGB")),
-        ("UniHIR vlm_local_phase_b (same 119 slots)", u_local if u_local else raw_rgb),
+        (f"RAW + {len(slots)} targets (green=partial, orange=erased)", ov),
+        ("Qwen21 run4 LoRA (boxes)", Image.fromarray(out_box_u8).convert("RGB")),
+        ("Qwen21 run4 LoRA (two-character blend)", Image.fromarray(out_nb_u8).convert("RGB")),
+        ("UniHIR reference" if u_local else "RAW", u_local if u_local else raw_rgb),
     ]
     grid = Image.new("RGB", (tw * 2, (th + 28) * 2), (18, 18, 18))
     gdr = ImageDraw.Draw(grid)
@@ -462,7 +524,7 @@ def main():
         cb = (max(0, bx1 - pad), max(0, by1 - pad), min(W, bx2 + pad), min(H, by2 + pad))
         imgs_row = [
             raw_rgb.crop(cb),
-            Image.fromarray(out_box_u8).convert("RGB").crop(cb),
+            Image.fromarray(out_nb_u8).convert("RGB").crop(cb),
             u_local.resize((W, H)).crop(cb) if u_local else raw_rgb.crop(cb),
             u_full.resize((W, H)).crop(cb) if u_full else raw_rgb.crop(cb),
         ]
@@ -477,6 +539,10 @@ def main():
         "ledger": args.ledger,
         "lora": args.lora_path,
         "n_slots": len(slots),
+        "boxing": ledger.get("boxing"),
+        "vlm_conditions": sum(c["source"] in ("vlm", "joint") for c in conditions),
+        "seed": args.seed,
+        "denoise_steps": len(sigmas),
         "n_erased": sum(1 for s in slots if s["damage_type"] == "erased"),
         "n_partial": sum(1 for s in slots if s["damage_type"] != "erased"),
         "use_int8_transformer": use_int8,

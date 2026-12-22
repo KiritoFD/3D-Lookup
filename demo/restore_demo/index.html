@@ -126,6 +126,7 @@
 
     /* SVG Live Glyph Cells */
     svg#glyphSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #editWindow { pointer-events: none; fill: none; stroke: #fff; stroke-width: 2px; stroke-dasharray: 6 4; }
     .cell-g { cursor: pointer; }
     .cell-g rect { transition: fill .22s ease, stroke .22s ease, stroke-width .15s; }
     .cell-g text {
@@ -288,8 +289,8 @@
         <option value="M0">M0（原生直出）</option>
       </select>
       <select id="gateSel" title="提交修复门控">
-        <option value="dgl_assisted" selected>门控: 原版全修（推荐·对齐四联图）</option>
-        <option value="dgl_smart">门控: 智能均衡（少改完好字）</option>
+        <option value="dgl_smart" selected>门控: 蓝框优先（35%）</option>
+        <option value="dgl_assisted">门控: 原版全修</option>
         <option value="col_or_local_erased">门控: 极严精确</option>
         <option value="dgl_and_col">门控: DGL+列审</option>
       </select>
@@ -547,15 +548,7 @@
         g.setAttribute('data-cid', c.cell_id);
         g.classList.add('cell-g');
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        rect.setAttribute('x', x0 + 1);
-        rect.setAttribute('y', y0 + 1);
-        rect.setAttribute('width', Math.max(2, w - 2));
-        rect.setAttribute('height', Math.max(2, h - 2));
-        rect.setAttribute('rx', 4);
         const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        text.setAttribute('x', (x0 + x1) / 2);
-        text.setAttribute('y', (y0 + y1) / 2);
-        text.setAttribute('font-size', Math.round(Math.min(w, h) * 0.62));
         g.appendChild(rect);
         g.appendChild(text);
         g.addEventListener('click', () => selectCell(c.cell_id));
@@ -563,6 +556,14 @@
       }
       const rect = g.querySelector('rect');
       const text = g.querySelector('text');
+      rect.setAttribute('x', x0);
+      rect.setAttribute('y', y0);
+      rect.setAttribute('width', w);
+      rect.setAttribute('height', h);
+      rect.setAttribute('rx', 4);
+      text.setAttribute('x', (x0 + x1) / 2);
+      text.setAttribute('y', (y0 + y1) / 2);
+      text.setAttribute('font-size', Math.round(Math.min(w, h) * 0.62));
       rect.setAttribute('stroke', col.stroke);
       rect.setAttribute('stroke-width', c.disposition === 'submit' || c.ooc_char ? 2.2 : 1.1);
       rect.setAttribute('fill', col.fill);
@@ -600,9 +601,20 @@
       document.querySelectorAll('.cell-g').forEach(el => el.classList.toggle('selected', el.dataset.cid === cid));
       const c = state.cells.get(cid);
       if (!c) return;
+      $('editWindow')?.remove();
+      if (c.edit_bbox) {
+        const [left, top, right, bottom] = c.edit_bbox;
+        const outline = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        outline.id = 'editWindow';
+        outline.setAttribute('x', left);
+        outline.setAttribute('y', top);
+        outline.setAttribute('width', right - left);
+        outline.setAttribute('height', bottom - top);
+        $('glyphSvg').appendChild(outline);
+      }
       $('selId').textContent = cid;
       const obsHtml = (c.observations || []).map(o =>
-        `<div class="obs-item"><strong>${escapeHtml(o.source || '')}</strong>: ${escapeHtml(o.observed_character ?? 'null')} · ${escapeHtml(o.status || '')} (${Number(o.conf||0).toFixed(2)})</div>`
+        `<div class="obs-item"><strong>${escapeHtml(o.source || '')}</strong> · ${escapeHtml(o.observed_character ?? '未识读')} · ${escapeHtml(o.status || '')} (${Number(o.conf||0).toFixed(2)})${Number.isInteger(o.loss_pct) ? ' · 损失 ' + o.loss_pct + '%' : ''}</div>`
       ).join('') || '<div style="color:var(--muted)">暂无观测</div>';
       $('inspector').innerHTML = `
         <div class="kv">
@@ -611,6 +623,9 @@
           <div class="k">文献对齐</div><div><strong>${escapeHtml(c.align_char ?? '—')}</strong> ${c.align_source === 'boundary_extrapolation' ? '<span style="color:var(--violet)">[边界外推]</span>' : ''}</div>
           <div class="k">库外推断</div><div>${c.ooc_char ? `<strong style="color:var(--cyan)">${escapeHtml(c.ooc_char)}</strong> (${escapeHtml(c.ooc_tier || '')})` : '—'} ${c.ooc_top_k?.length ? `TopK: ${escapeHtml(c.ooc_top_k.join('/'))}` : ''}</div>
           <div class="k">最终决策</div><div><strong>${escapeHtml(c.disposition || 'pending')}</strong> → ${escapeHtml(c.recovered_char ?? '—')}</div>
+          <div class="k">字框来源</div><div>${({blue:'DGL 单字', split:'DGL 连片拆分', grid:'原框'})[c.box_source] || '—'}</div>
+          <div class="k">笔画损失</div><div>${c.repair_strength ? '估计 ' + c.repair_strength.loss_pct + '% · 模型条件 ' + Math.round(100 * c.repair_strength.effective_stroke_loss_ratio) + '%' : (c.disposition === 'submit' ? '图像估算' : '—')}</div>
+          <div class="k">回填范围</div><div>${c.edit_bbox ? (c.edit_bbox[2] - c.edit_bbox[0]) + ' × ' + (c.edit_bbox[3] - c.edit_bbox[1]) + ' px' : '—'}</div>
           <div class="k">依据标签</div><div><code>${escapeHtml(c.evidence_type || '—')}</code></div>
         </div>
         <div style="margin-top:8px; color:var(--muted); font-size:11px;">观测历史</div>
@@ -694,7 +709,7 @@
         steps: Number($('stepsSel').value),
         dgl_steps: 30,
         mask_mode: state.activeMask,
-        gate_mode: $('gateSel')?.value || 'dgl_assisted',
+        gate_mode: $('gateSel')?.value || 'dgl_smart',
         enable_ooc: $('oocChk').checked,
         local_budget: 24,
       };
@@ -792,7 +807,12 @@
           updateStats();
           break;
         case 'ledger_ready':
-          ev.cells.forEach(c => { state.cells.set(c.cell_id, c); upsertCellSvg(c, false); });
+          ev.cells.forEach(c => {
+            const updated = { ...state.cells.get(c.cell_id), ...c };
+            state.cells.set(c.cell_id, updated);
+            upsertCellSvg(updated, false);
+          });
+          if (state.selectedId) selectCell(state.selectedId);
           $('stSimp').textContent = ev.simplified_only ?? 0;
           $('dlLedger').href = ev.ledger_url;
           $('dlLedger').classList.remove('disabled');

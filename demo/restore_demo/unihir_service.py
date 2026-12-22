@@ -35,7 +35,7 @@ REPO_ROOT = SERVICE_DIR.parents[1] if (SERVICE_DIR.parents[1] / "benchmarks").ex
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 if str(REPO_ROOT / "UniHIR") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "UniHIR"))
+    sys.path.append(str(REPO_ROOT / "UniHIR"))
 
 from benchmarks.stele_joint_eval.edge_agent_v8 import build_adaptive_m4_stele_mask  # noqa: E402
 from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics  # noqa: E402
@@ -185,7 +185,7 @@ def make_handler(st: UniHIRState):
                                 for r in accepted
                             ]
                             annotations = st.inf.anno_render.parse_pixel_annotations(
-                                ann_items, internal.size, pad=0, adjust_overlap=True,
+                                ann_items, internal.size, pad=0, adjust_overlap=not any(s.get("box_source") for s in slots),
                             )
                             cond_int = st.inf.anno_render.create_comparison_image(internal, annotations)
                         else:

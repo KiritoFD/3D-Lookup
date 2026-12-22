@@ -43,7 +43,7 @@ REPO_ROOT = DEMO_DIR.parents[1] if (DEMO_DIR.parents[1] / "benchmarks").exists()
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 if str(REPO_ROOT / "UniHIR") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "UniHIR"))
+    sys.path.append(str(REPO_ROOT / "UniHIR"))
 
 from benchmarks.stele_joint_eval.agent_grid_tools import (  # noqa: E402
     apply_column_shift,
@@ -91,14 +91,18 @@ from benchmarks.stele_joint_eval.edge_agent_v9 import (  # noqa: E402
     snap_title_boxes_to_ink_v9,
 )
 from benchmarks.stele_joint_eval.edge_ooc_reasoner import infer_doc_juan_context  # noqa: E402
-from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics  # noqa: E402
+from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics, estimate_intact_stroke_mask  # noqa: E402
+from benchmarks.stele_joint_eval.repair_boxes import SMART_MIN_BLUE, plan_repair_boxes, window_weights
+from benchmarks.stele_joint_eval.repair_strength import annotate_strength, bind_joint_strength
 from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever  # noqa: E402
 from benchmarks.stele_joint_eval.run_real_vlm_agent5 import (  # noqa: E402
+    LOSS_GUIDE,
     _add_observation,
     _read_cell,
     _read_column_half,
     _verify_cell_with_candidates,
     chat_json,
+    valid_joint_rows,
 )
 
 
@@ -404,43 +408,17 @@ def _read_plain_column(
     strip = _plain_column_strip(img, col_cells)
     n = len(col_cells)
     prompt = (
-        "这是古籍碑刻拓片单列竖排图（左原图，右增强图）。"
-        f"请严格只依据图中可见笔画从上到下转写繁体单字（共约 {n} 个字格，看不清或空白填 □），严禁背诵或编造。"
-        '严格只输出单个JSON对象：{"text":"..."}'
+        "这是同一列碑刻拓片（左原图，右增强图）。从上到下只读一列，按可见笔画填写繁体单字。"
+        f"共{n}个字格，从1编号，无法识读或空白的格子保留行号，char填null。"
+        "status为intact（完整）、partial（残损）、erased（全毁或空白）。"
+        + LOSS_GUIDE + '只输出JSON {"rows":[{"row":行号,"char":"字或null","status":"状态","conf":0到1,"loss_pct":整数或null}]}'
     )
-    res = _safe_chat_json(endpoint, model, prompt, strip, max_tokens=220, api_key=api_key)
-    raw_txt = str(res.get("text") or "").strip() if isinstance(res, dict) else ""
-    chars = [ch for ch in raw_txt if ch not in " \t\r\n"]
-    # Map sequentially onto the n physical rows (trim overflow / pad missing).
-    obs_list = []
-    for i, c in enumerate(col_cells):
-        ch = chars[i] if i < len(chars) else None
-        if ch in ("□", "口", "〇", "?", "？", "·", "."):
-            is_blank = ch == "□"
-            obs_list.append({
-                "view_id": f"pcol{c['column']:02d}_r{c['row']:02d}",
-                "source": "column_read",
-                "observed_character": None,
-                "status": "erased" if not is_blank else "partial",
-                "conf": 0.2,
-            })
-        elif ch:
-            obs_list.append({
-                "view_id": f"pcol{c['column']:02d}_r{c['row']:02d}",
-                "source": "column_read",
-                "observed_character": ch,
-                "status": "intact",
-                "conf": 0.88,
-            })
-        else:
-            obs_list.append({
-                "view_id": f"pcol{c['column']:02d}_r{c['row']:02d}",
-                "source": "column_read",
-                "observed_character": None,
-                "status": "erased",
-                "conf": 0.0,
-            })
-    return obs_list, raw_txt
+    res = _safe_chat_json(endpoint, model, prompt, strip, max_tokens=80 * n + 64, api_key=api_key)
+    rows = res.get("rows")
+    if not valid_joint_rows(rows, [c["row"] for c in col_cells]):
+        return [], ""
+    rows.sort(key=lambda r: r["row"])
+    return rows, "".join(r.get("char") or "□" for r in rows)
 
 
 def _detect_col_ink_groups(
@@ -1556,39 +1534,40 @@ def _render_condition(inf, internal_img: Image.Image, slots: list[dict]):
     ]
     if not accepted:
         return internal_img.copy(), [], text_merge
-    # With attach_dgl_draft(..., use_tight_glyph_bbox=False), glyph_bbox_px is the full uniform cell box
-    # (never DGL's clipped corner tight_bbox_px such as 21x54!).
     ann_items = [
         (r.glyph_bbox_px[0], r.glyph_bbox_px[1], r.glyph_bbox_px[2], r.glyph_bbox_px[3], r.recovered_character.strip())
         for r in accepted
     ]
     annotations = inf.anno_render.parse_pixel_annotations(
         ann_items,
-        internal_img.size, pad=0, adjust_overlap=True,
+        internal_img.size, pad=0, adjust_overlap=False,
     )
     return inf.anno_render.create_comparison_image(internal_img, annotations), annotations, text_merge
 
 
-def _apply_m4_stele(
-    src: Image.Image,
-    raw: Image.Image,
-    char_boxes: list[list[int]],
-    dgl_mask: Image.Image | None,
-    edge_cols_bbox: list[list[int]],
-    *,
-    pitch: float = 54.0,
-    chalk_safe_mask: np.ndarray | None = None,
-):
-    m4_img, m4_mask = apply_mask_protection(src, raw, char_boxes, "M4", dgl_mask=dgl_mask, border=2, feather=6)
-    if m4_mask is None:
-        return m4_img, None
-    comb_img = build_adaptive_m4_stele_mask(src, m4_mask, edge_cols_bbox, pitch=pitch, chalk_safe_mask=chalk_safe_mask)
-    if comb_img is None:
-        return m4_img, m4_mask
-    comb = np.asarray(comb_img, dtype=np.uint8)
-    alpha = (comb.astype(np.float32) / 255.0)[:, :, None]
-    comp = np.clip(np.asarray(raw, dtype=np.float32) * alpha + np.asarray(src, dtype=np.float32) * (1.0 - alpha), 0, 255).astype(np.uint8)
-    return Image.fromarray(comp, mode="RGB"), comb_img
+def _apply_m4_stele(src, raw, base_mask, cells, subs, outer_paper):
+    """Extend M4 only over the feathered margins of submitted glyphs."""
+    boxes = [s["glyph_bbox"] for s in subs]
+    intact = estimate_intact_stroke_mask(src, boxes)
+    extra = np.zeros((src.height, src.width), dtype=np.float32)
+    protected = np.zeros_like(extra, dtype=bool)
+    submitted = {s["cell_id"] for s in subs}
+    for cell in cells:
+        if cell["cell_id"] not in submitted and float(cell.get("chalk_fraction") or 0) >= 0.45:
+            x0, y0, x1, y1 = cell["bbox_px"]
+            protected[y0:y1, x0:x1] = True
+    for slot in subs:
+        x0, y0, x1, y1 = slot["glyph_bbox"]
+        protected[y0:y1, x0:x1] = False
+        left, top, right, bottom = slot["edit_bbox"]
+        region = extra[top:bottom, left:right]
+        weights = window_weights(slot["glyph_bbox"], slot["edit_bbox"])
+        np.maximum(region, weights, out=region)
+    extra[intact | outer_paper] = 0
+    alpha = np.maximum(np.asarray(base_mask), np.rint(255 * extra).astype(np.uint8))
+    alpha[protected] = 0
+    mask = Image.fromarray(alpha)
+    return Image.composite(raw, src, mask), mask
 
 
 # ---------------------------------------------------------------------------
@@ -1605,7 +1584,7 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
     enable_ooc = bool(cfg.get("enable_ooc", True))
     local_budget = int(cfg.get("local_budget", 24))
     mask_mode = str(cfg.get("mask_mode", "M4_stele"))
-    gate_mode = str(cfg.get("gate_mode", "dgl_assisted"))
+    gate_mode = str(cfg.get("gate_mode", "dgl_smart"))
     if gate_mode not in ("dgl_assisted", "dgl_smart", "col_or_local_erased", "dgl_and_col"):
         gate_mode = "dgl_assisted"
 
@@ -1742,60 +1721,27 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                 c_list = sorted(by_col[col_id], key=lambda x: int(x["row"]))
                 tc0 = time.perf_counter()
                 is_edge_col = col_id in (min(col_keys), max(col_keys))
+                rows = []
                 if bcfg["mode"] == "plain_column" and not is_edge_col:
-                    obs_list, raw_txt = _read_plain_column(bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, c_list)
-                    chars_len = len([ch for ch in raw_txt if ch not in " \t\r\n"])
-                    blank_cnt = sum(1 for ch in raw_txt if ch in "□?口")
-                    # Guard against row-shift or sudden all-blank plain read (e.g. FS159 C28):
-                    # fall back to red-numbered half-column reads for this single column.
-                    if chars_len != len(c_list) or blank_cnt >= max(10, int(len(c_list) * 0.75)):
-                        n = len(c_list)
-                        mid = (n + 1) // 2
-                        try:
-                            for rs, re_ in [(1, mid), (mid + 1, n)]:
-                                rows = _read_column_half(bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge", api_key=bcfg["api_key"])
-                                by_r = {int(r["row"]): r for r in rows if isinstance(r, dict)}
-                                for c in c_list:
-                                    if rs <= c["row"] <= re_ and c["row"] in by_r:
-                                        _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_r[c["row"]])
-                            txt = "".join((c.get("observations") or [{}])[-1].get("observed_character") or "□" for c in c_list)
-                            return col_id, c_list, round(time.perf_counter() - tc0, 2), txt + " [row-aligned]"
-                        except Exception:
-                            pass
-                    for c, obs in zip(c_list, obs_list):
-                        _add_observation(c, obs["view_id"], "column_read", {
-                            "char": obs["observed_character"],
-                            "status": obs["status"],
-                            "conf": obs["conf"],
-                        })
-                    return col_id, c_list, round(time.perf_counter() - tc0, 2), raw_txt
-                elif is_edge_col and bcfg["mode"] == "plain_column":
-                    # Edge columns rarely start at R01! Always use red-numbered half-column grid reads
-                    # so live streaming overlays sit on the EXACT physical rows instead of shifting to R01.
-                    n = len(c_list)
-                    mid = (n + 1) // 2
-                    for rs, re_ in [(1, mid), (mid + 1, n)]:
-                        try:
-                            rows = _read_column_half(bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge", api_key=bcfg["api_key"])
-                            by_r = {int(r["row"]): r for r in rows if isinstance(r, dict)}
-                            for c in c_list:
-                                if rs <= c["row"] <= re_ and c["row"] in by_r:
-                                    _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_r[c["row"]])
-                        except Exception:
-                            pass
-                    txt = "".join((c.get("observations") or [{}])[-1].get("observed_character") or "□" for c in c_list)
-                    return col_id, c_list, round(time.perf_counter() - tc0, 2), txt + " [edge-grid]"
-                else:
-                    n = len(c_list)
-                    mid = (n + 1) // 2
-                    for rs, re_ in [(1, mid), (mid + 1, n)]:
-                        rows = _read_column_half(bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge", api_key=bcfg["api_key"])
-                        by_r = {int(r["row"]): r for r in rows if isinstance(r, dict)}
-                        for c in c_list:
-                            if rs <= c["row"] <= re_ and c["row"] in by_r:
-                                _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_r[c["row"]])
-                    txt = "".join((c.get("observations") or [{}])[-1].get("observed_character") or "□" for c in c_list)
-                    return col_id, c_list, round(time.perf_counter() - tc0, 2), txt
+                    try:
+                        rows, text = _read_plain_column(bcfg["endpoint"], bcfg["model"], bcfg["api_key"], img, c_list)
+                        if text.count("□") >= max(10, int(len(c_list) * 0.75)):
+                            rows = []
+                    except ValueError:
+                        _emit(job, "log", {"msg": f"C{col_id:02d} 整列输出无效，改用带行号半列识读"})
+                if not rows:
+                    mid = (len(c_list) + 1) // 2
+                    for rs, re_ in [(1, mid), (mid + 1, len(c_list))]:
+                        if rs > re_:
+                            continue
+                        rows.extend(_read_column_half(
+                            bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge",
+                            api_key=bcfg["api_key"], joint=True))
+                by_row = {r["row"]: r for r in rows}
+                for c in c_list:
+                    _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_row[c["row"]])
+                text = "".join(c["observations"][-1]["observed_character"] or "□" for c in c_list)
+                return col_id, c_list, round(time.perf_counter() - tc0, 2), text
 
             with ThreadPoolExecutor(max_workers=int(bcfg["workers"])) as ex:
                 futs = [ex.submit(_do_col, cid) for cid in col_keys]
@@ -1970,10 +1916,10 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                 hyp = (cell.get("alignment") or {}).get("character")
                 dgl_flag = bool((cell.get("dgl_draft") or {}).get("damaged"))
                 if (vis and hyp and _sim(vis) != _sim(hyp)) or (dgl_flag and hyp):
-                    raw = _verify_cell_with_candidates(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12)
+                    raw = _verify_cell_with_candidates(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12, joint=True)
                     src = "verify_recheck"
                 else:
-                    raw = _read_cell(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12)
+                    raw = _read_cell(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12, joint=True)
                     src = "local_crop"
                 return cell, src, raw
 
@@ -2001,22 +1947,6 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         update_visual_consensus(cells)
         raw_gate = "dgl_assisted" if gate_mode == "dgl_smart" else gate_mode
         ledger = finalize_ledger(cells, gate_mode=raw_gate, image_size=img.size)
-        if gate_mode == "dgl_smart":
-            # Keep ALL disputed/mismatched/reconstructed repairs (submit_dgl_assisted, submit_text_reconstructed, etc.)
-            # and heavily erased cells, while holding intact already-matching letters so original crisp strokes stay intact!
-            by_cid = {c["cell_id"]: c for c in cells}
-            kept_slots = []
-            for s in ledger["slots"]:
-                if s.get("disposition") == "submit" and s.get("evidence_type") == "submit_visual_text":
-                    c = by_cid.get(s["cell_id"]) or {}
-                    dd = c.get("dgl_draft") or {}
-                    if c.get("visual_status") == "intact" and float(dd.get("blue_fraction", 0.0) or 0.0) < 0.85:
-                        s["disposition"] = "hold"
-                        s["evidence_type"] = "hold_intact_match"
-                        c["disposition"] = "hold"
-                        c["evidence_type"] = "hold_intact_match"
-                kept_slots.append(s)
-            ledger["slots"] = kept_slots
         edge_cols_bbox: list[list[int]] = []
 
         # 6. Role-Gated OOC Reasoning on outside-span columns (ACTUALLY SUBMITS INTO LEDGER SLOTS!)
@@ -2149,7 +2079,7 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                                 "confidence": 0.90 if p["tier"] != "ooc_speculative_guess" else 0.70,
                                 "document_id": None,
                                 "alignment_id": None,
-                                "observations": [],
+                                "observations": list(p["cell"].get("observations") or []),
                             })
                             ooc_submitted_count += 1
                             nc = p["cell"]
@@ -2174,17 +2104,38 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         n_clamped = clamp_uniform_glyph_boxes_v9(ledger["slots"], float(meta["pitch_y"]), img.size, max_h_ratio=1.04)
         if n_clamped:
             _emit(job, "log", {"msg": f"Edge v9 字框等高收敛：{n_clamped} 格超长框已居中裁剪至 ≤{int(round(float(meta['pitch_y']) * 1.04))}px"})
+        boxing = plan_repair_boxes(ledger, dgl_mask_img, img.size, smart=gate_mode == "dgl_smart",
+                                   min_blue=float(cfg.get("min_blue", SMART_MIN_BLUE)))
         subs = [s for s in ledger["slots"] if s["disposition"] == "submit"]
+        _emit(job, "log", {"msg": f"定位完成，蓝框 {boxing['sources'].get('blue', 0)}，连片拆分 {boxing['sources'].get('split', 0)}，原框 {boxing['sources'].get('grid', 0)}"})
+        if subs and cfg.get("strength_mode") == "separate":
+            t_score = time.perf_counter()
+            _emit(job, "stage", {"stage": "strength", "label": f"VLM 评估 {len(subs)} 字笔画损失…"})
+
+            def read_strength(prompt, sheet):
+                return chat_json(bcfg["endpoint"], bcfg["model"], prompt, sheet, max_tokens=550, api_key=bcfg["api_key"])
+
+            summary = annotate_strength(img, subs, read_strength, model=bcfg["model"])
+            ledger["strength_summary"] = summary
+            timings["strength_s"] = round(time.perf_counter() - t_score, 2)
+            _emit(job, "log", {"msg": f"VLM 强度评分 {summary['scored']}/{len(subs)}，其余使用图像估算"})
+        else:
+            summary = bind_joint_strength(subs, model=bcfg["model"])
+            ledger["strength_summary"] = summary
+            _emit(job, "log", {"msg": f"识读同步返回笔画损失 {summary['scored']}/{len(subs)}，缺项使用图像估算"})
         simp_cnt = sum(1 for s in subs if is_simplified_only(s["recovered_character"]))
         (job_dir / "ledger.json").write_text(
-            json.dumps({"cells": ledger["cells"], "slots": ledger["slots"], "juan_ctx": juan_ctx, "timings": timings}, ensure_ascii=False, indent=2),
+            json.dumps({**ledger, "juan_ctx": juan_ctx, "timings": timings}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         _emit(job, "ledger_ready", {
             "submit_count": len(subs),
             "ooc_submitted_count": ooc_submitted_count,
             "simplified_only": simp_cnt,
-            "cells": [_cell_payload(c) for c in cells if c.get("disposition") == "submit"],
+            "cells": [{"cell_id": s["cell_id"], "bbox_px": s["glyph_bbox"], "edit_bbox": s["edit_bbox"],
+                       "box_source": s["box_source"], "repair_strength": s.get("repair_strength"),
+                       "recovered_char": s["recovered_character"], "disposition": "submit",
+                       "evidence_type": s["evidence_type"]} for s in subs],
             "ledger_url": f"/api/jobs/{job['id']}/file/ledger.json",
         })
         _emit(job, "log", {"msg": f"修复台账定稿：共提交 {len(subs)} 框（含库外边缘 {ooc_submitted_count} 框，简体泄漏 {simp_cnt}）"})
@@ -2239,30 +2190,8 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     ):
                         if ar_res.get(key_b):
                             (job_dir / fname).write_bytes(base64.b64decode(ar_res[key_b]))
-                    # v9.4 CPU-side post-protection: keep unsubmitted high-chalk cells verbatim from original input!
-                    # (Never zero out pixels inside submitted boxes, so neighbor boundaries stay crisp.)
-                    m0_p = job_dir / "M0.png"
-                    ms_p = job_dir / "mask_M4_stele.png"
-                    if m0_p.exists() and ms_p.exists():
-                        sub_ids = {s["cell_id"] for s in subs}
-                        chalk_safe = np.zeros((img.height, img.width), dtype=bool)
-                        for c in cells:
-                            if c["cell_id"] not in sub_ids and float(c.get("chalk_fraction") or 0.0) >= 0.45:
-                                bx0, by0, bx1, by1 = [int(v) for v in c["bbox_px"]]
-                                chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = True
-                        for s in subs:
-                            bx0, by0, bx1, by1 = [int(v) for v in s["bbox"]]
-                            chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = False
-                        if np.any(chalk_safe):
-                            mk_arr = np.asarray(Image.open(ms_p).convert("L"), dtype=np.uint8)
-                            mk_safe = np.where(chalk_safe, 0, mk_arr).astype(np.uint8)
-                            mk_safe_img = Image.fromarray(mk_safe, mode="L")
-                            raw_arr = np.asarray(Image.open(m0_p).convert("RGB"), dtype=np.float32)
-                            src_arr = np.asarray(img.convert("RGB"), dtype=np.float32)
-                            alpha = (mk_safe.astype(np.float32) / 255.0)[:, :, None]
-                            comp = np.clip(raw_arr * alpha + src_arr * (1.0 - alpha), 0, 255).astype(np.uint8)
-                            Image.fromarray(comp, mode="RGB").save(job_dir / "M4_stele.png")
-                            mk_safe_img.save(ms_p)
+                    raw_out = Image.open(job_dir / "M0.png").convert("RGB")
+                    base_mask = Image.open(job_dir / "mask_M4_stele.png").convert("L")
                     _emit(job, "condition_ready", {"condition_url": f"/api/jobs/{job['id']}/file/condition.png"})
                     metrics_out = ar_res.get("metrics") or {}
                 else:
@@ -2284,27 +2213,13 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                         m4_img.save(job_dir / "M4.png")
                         if m4_mask is not None:
                             m4_mask.save(job_dir / "mask_M4.png")
-                        sub_ids = {s["cell_id"] for s in subs}
-                        chalk_safe = np.zeros((img.height, img.width), dtype=bool)
-                        for c in cells:
-                            if c["cell_id"] not in sub_ids and float(c.get("chalk_fraction") or 0.0) >= 0.45:
-                                bx0, by0, bx1, by1 = [int(v) for v in c["bbox_px"]]
-                                chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = True
-                        for s in subs:
-                            bx0, by0, bx1, by1 = [int(v) for v in s["bbox"]]
-                            chalk_safe[max(0, by0):min(img.height, by1), max(0, bx0):min(img.width, bx1)] = False
-                        m4s_img, m4s_mask = _apply_m4_stele(
-                            img, raw_out, char_boxes, dgl_mask_img, edge_cols_bbox,
-                            pitch=float(v8_stats["pitch_y"]),
-                            chalk_safe_mask=chalk_safe if np.any(chalk_safe) else None,
-                        )
-                        m4s_img.save(job_dir / "M4_stele.png")
-                        if m4s_mask is not None:
-                            m4s_mask.save(job_dir / "mask_M4_stele.png")
-                        metrics_out = {
-                            "M4_stele": compute_image_metrics(m4s_img, img, edit_mask_l=m4s_mask, char_boxes_px=char_boxes),
-                            "M4": compute_image_metrics(m4_img, img, edit_mask_l=m4_mask, char_boxes_px=char_boxes),
-                        }
+                        base_mask = build_adaptive_m4_stele_mask(img, m4_mask, edge_cols_bbox, pitch=float(v8_stats["pitch_y"]))
+                        metrics_out = {"M4": compute_image_metrics(m4_img, img, edit_mask_l=m4_mask, char_boxes_px=char_boxes)}
+                m4s_img, m4s_mask = _apply_m4_stele(img, raw_out, base_mask, cells, subs, v8_mats["outer_paper"])
+                m4s_img.save(job_dir / "M4_stele.png")
+                m4s_mask.save(job_dir / "mask_M4_stele.png")
+                metrics_out["M4_stele"] = compute_image_metrics(
+                    m4s_img, img, edit_mask_l=m4s_mask, char_boxes_px=[s["glyph_bbox"] for s in subs])
             finally:
                 stop_hb.set()
             timings["full_ar_s"] = round(time.perf_counter() - t_ar, 2)

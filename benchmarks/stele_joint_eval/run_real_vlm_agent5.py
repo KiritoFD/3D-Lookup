@@ -111,7 +111,26 @@ def _cell_crop(img: Image.Image, cell: dict, tool: str = "autocontrast", pad_rat
     return crop
 
 
-def _read_column_half(endpoint: str, model: str, img: Image.Image, col_cells: list[dict], rs: int, re: int, tool: str = "autocontrast", api_key: str = "") -> list[dict]:
+LOSS_GUIDE = (
+    "每格同时估计 loss_pct，表示缺失、磨蚀或被白斑遮挡而无法分辨的笔画占完整字的百分比，"
+    "取0到100的整数。正常白色笔画不算损坏。完整为0，约半数字形丢失为50，全毁为100，空白或无法判断填null。"
+    "能认出字也可能严重受损，识读置信度conf和损伤比例分别判断。"
+)
+
+
+def valid_joint_rows(rows, expected):
+    """Row identity is mandatory. A missing loss can fall back independently."""
+    return (
+        isinstance(rows, list)
+        and all(isinstance(r, dict) and type(r.get("row")) is int
+                and (r.get("char") is None or isinstance(r["char"], str))
+                and r.get("status") in ("intact", "partial", "erased")
+                and type(r.get("conf")) in (float, int) and 0 <= r["conf"] <= 1 for r in rows)
+        and sorted(r["row"] for r in rows) == list(expected)
+    )
+
+
+def _read_column_half(endpoint: str, model: str, img: Image.Image, col_cells: list[dict], rs: int, re: int, tool: str = "autocontrast", api_key: str = "", *, joint: bool = False) -> list[dict]:
     canvas = _column_half_image(img, col_cells, rs, re, tool)
     n = re - rs + 1
     rows_desc = ",".join(str(r) for r in range(rs, re + 1))
@@ -122,14 +141,24 @@ def _read_column_half(endpoint: str, model: str, img: Image.Image, col_cells: li
         % rs
         + f"\nrows 数组必须恰好包含 {n} 项，行号依次为 {rows_desc}。"
     )
+    if joint:
+        prompt = (
+            f"这是碑刻拓片的一列，红色行号依次为 {rows_desc}。逐行识读可见繁体单字，保留异体字。"
+            "残损但能认出也要填字，无法识读填null，不按上下文猜字。"
+            "status为intact（完整）、partial（残损）、erased（全毁或空白）。"
+            + LOSS_GUIDE + f"只返回JSON，rows严格按行号共{n}项。"
+            + '{"rows":[{"row":行号,"char":"字或null","status":"状态","conf":0到1,"loss_pct":整数或null}]}'
+        )
     obj = chat_json(endpoint, model, prompt, canvas, max_tokens=900, api_key=api_key)
     rows = obj.get("rows")
     if not isinstance(rows, list) or len(rows) != n:
         raise ValueError(f"column rows length wrong: {len(rows) if isinstance(rows, list) else rows!r}")
+    if joint and not valid_joint_rows(rows, range(rs, re + 1)):
+        raise ValueError("invalid joint OCR row IDs or fields")
     return rows
 
 
-def _read_cell(endpoint: str, model: str, img: Image.Image, cell: dict, tool: str = "autocontrast", api_key: str = "", pad_ratio: float = 0.35) -> dict:
+def _read_cell(endpoint: str, model: str, img: Image.Image, cell: dict, tool: str = "autocontrast", api_key: str = "", pad_ratio: float = 0.35, *, joint: bool = False) -> dict:
     crop = _cell_crop(img, cell, tool, pad_ratio)
     prompt = (
         "这是单个碑帖字格的高清裁剪（已增强对比度），目标字位于中央。请只根据图像中实际可见的笔画判断中央字格，不要根据上下文补字，不要猜测缺失笔画。\n"
@@ -137,8 +166,9 @@ def _read_cell(endpoint: str, model: str, img: Image.Image, cell: dict, tool: st
         "status: intact=笔画完整清晰；partial=笔画有磨损/缺笔但仍可辨认；erased=无可见字形。严格只输出单个JSON对象，不要解释：\n"
         '{"char":"可见字或null","status":"intact|partial|erased","conf":0到1}'
     )
-    obj = chat_json(endpoint, model, prompt, crop, max_tokens=400, api_key=api_key)
-    return obj
+    if joint:
+        prompt = LOSS_GUIDE + prompt[:-1] + ',"loss_pct":整数或null}'
+    return chat_json(endpoint, model, prompt, crop, max_tokens=400, api_key=api_key)
 
 
 def _verification_candidates(cell: dict) -> list[str]:
@@ -182,6 +212,7 @@ def _verify_cell_with_candidates(
     tool: str = "unsharp",
     api_key: str = "",
     pad_ratio: float = 0.35,
+    *, joint: bool = False,
 ) -> dict:
     """Neutral stroke-grounded recheck verifying Traditional/Simplified variants and physical damage."""
     crop = _cell_crop(img, cell, tool, pad_ratio)
@@ -197,18 +228,23 @@ def _verify_cell_with_candidates(
         "严格只输出单个JSON对象，不要解释：\n"
         '{"char":"可见原字或null","status":"intact|partial|erased","matches_candidate":true或false,"conf":0到1}'
     )
+    if joint:
+        prompt = LOSS_GUIDE + prompt[:-1] + ',"loss_pct":整数或null}'
     return chat_json(endpoint, model, prompt, crop, max_tokens=400, api_key=api_key)
 
 
 def _add_observation(cell: dict, view_id: str, source: str, raw: dict) -> None:
-    ch = raw.get("char") if raw.get("char") not in ("", "?", "null") else None
-    if isinstance(ch, str) and len(ch.strip()) != 1:
+    ch = raw.get("char")
+    if not isinstance(ch, str) or len(ch.strip()) != 1 or ch.strip() in ("?", "？", "□"):
         ch = None
+    else:
+        ch = ch.strip()
     cell["observations"].append({
         "view_id": view_id,
         "source": source,
         "tool": raw.get("_tool"),
         "observed_character": ch,
+        **({"loss_pct": raw["loss_pct"]} if type(raw.get("loss_pct")) is int and 0 <= raw["loss_pct"] <= 100 else {}),
         "status": raw.get("status") or ("erased" if ch is None else "intact"),
         "conf": float(raw.get("conf", 0.5)),
     })
