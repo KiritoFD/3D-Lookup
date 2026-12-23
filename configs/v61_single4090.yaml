@@ -1,0 +1,107 @@
+experiment: v61_single4090
+seed: 20261223
+budget_hours: 36
+hardware:
+  gpu_uuid: GPU-bc37db7b-8795-2333-5422-daa393defc29
+  gpu_count: 1
+  pipeline: /root/bagel_exp/fphdr_ours_1223/real490
+  gpu_memory_target_gib: 22
+  producer_workers: 24
+  calibration_workers: 32
+  max_cpu_workers: 48
+  threads_per_worker: 1
+  ram_new_working_set_cap_gib: 110
+  ram_headroom_fraction: 0.70
+  queue_batches: 8
+  staging_buffers: 3
+  monitor_interval_seconds: 15
+data:
+  size: 256
+  parent_size_initial: 512
+  replay_wide_prior_fraction: 0.35
+  sibling_scene_fraction: 0.25
+  train_real_fraction_initial: 0.25
+geometry:
+  base: v3
+  edge_chipping: true
+  anisotropic_base_texture: true
+  elastic_deform: false
+  locked_depth_prior: true
+renderer:
+  mode: R1s
+  eps: 0.08
+  drop: 0.75
+  chunk: 16
+inverse:
+  channels: [32, 64, 128, 256, 512]
+  k: 1
+  rwta_warmup_fraction: 0.25
+  tau_mix: 0.25
+  scale_range: [0.02, 0.8]
+calibration:
+  components: 3
+  particles: 384
+  common_scenes_per_particle: 8
+  beta: 0.25
+  min_ess_fraction: 0.4
+  wide_prior_mass: 0.30
+training:
+  precision: bf16
+  batch_synth: 16
+  batch_real: 4
+  effective_batch_target: 16
+  lr_pair: 0.0002
+  lr_real: 0.00005
+  lambda_real_initial: 0.05
+  lambda_real_max: 0.30
+  lambda_real_gradient: 0.02
+  ema: 0.995
+  checkpoint_steps: 500
+  checkpoint_seconds: 1200
+  microbatch: 4
+arms:
+  A0: {stage: p1, renderer: R1s, baseline: true}
+  A1: {stage: p1, renderer: R0}
+  A2: {stage: p1, renderer: R1h}
+  A3: {stage: p1, renderer: R1s}
+  A3-cont: {stage: p3, renderer: R1s, parent: A3}
+  A4: {stage: p3, renderer: R1s, parent: A3, calibrated: true}
+  A4-cont: {stage: p4, renderer: R1s, parent: A4, calibrated: true}
+  A5: {stage: p4, renderer: R1s, parent: A4, calibrated: true, real: true}
+  A6-s: {stage: p3, renderer: R1s, parent: A4, calibrated: true, k: 4}
+  A6-r: {stage: p4, renderer: R1s, parent: A6-s, calibrated: true, real: true, k: 4}
+stage_hours: {p0: 4, p1: 6, p2: 7, p3: 8, p4: 7, p5: 4}
+joint:
+  steps: 130000
+  hours: 96
+  workers: 24
+  channels: [64, 128, 256, 512, 768]
+  k: 4
+  damage_width: 64
+  microbatch: 24
+  g_microbatch: 8
+  accumulation: 1
+  real_batch: 32
+  fwd_chunk: 16
+  bwd_chunk: 128
+  lr: 0.0002
+  lr_min: 0.00002
+  warmup: 1000
+  lambda_real_initial: 0.05
+  lambda_real_max: 0.15
+  lambda_real_ramp_steps: 30000
+  log_interval: 20
+  flush_interval: 10
+  val_samples: 16
+  val_real: 4
+  checkpoint_interval: 1000
+  milestone_interval: 10000
+  validation_interval: 1000
+  gpu_nuisance: true
+  prefetch_depth: 3
+  simulated_max_mae: 0.07
+  use_learned_g: false
+  bank: runs/v61/kai_sw1
+  real_bank: runs/v61/real_full_fphdr
+  balanced_real_kinds: true
+  out: runs/v61/joint_kai_v3_full48h_big64k4
