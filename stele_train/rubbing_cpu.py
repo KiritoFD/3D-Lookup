@@ -12,10 +12,16 @@ from benchmarks.stele_joint_eval.degradation_sim.simulator_v3 import (
 
 from .common import SEED, radii, streams
 
-# Pre-aligned black-background white-stroke rubbing defaults (locked except narrow psf/paper)
+# Learnable rubbing / ink-transfer ("拓印没拓印上") parameters.
+# psf, paper, black, gamma, stain are strictly LOCKED below (no contrast/blur gaming!).
 RANGES = {
-    "psf": (0.75, 1.35),
-    "paper": (0.78, 0.92),
+    "ink": (2.8, 6.5),
+    "fade": (0.0, 0.55),
+    "uneven": (0.05, 0.60),
+    "tau": (0.08, 0.30),
+    "temp": (0.02, 0.12),
+    "dry_thresh": (0.15, 0.85),
+    "dry_sharp": (1.5, 8.0),
 }
 BOUNDS = {
     "ink": (1.8, 7.5),
@@ -27,6 +33,8 @@ BOUNDS = {
     "tau": (0.03, 0.5),
     "temp": (0.02, 0.3),
     "fade": (0.0, 0.98),
+    "dry_thresh": (0.05, 0.95),
+    "dry_sharp": (1.0, 10.0),
     "stain": (-0.05, 0.05),
 }
 
@@ -38,24 +46,28 @@ def view_recipe(meta, view=0, override=None):
     seed_rub = int(rub.integers(2**62))
     seed_capture = int(cam.integers(2**62))
     mode = meta["theta_g"]["mode"]
-    # Pre-aligned rubbing/contrast baseline (ink, black, uneven, gamma tightly fixed)
+    # Locked imaging/contrast baseline (no psf/paper/gamma/black updates by Critic)
     params = {
-        "ink": float(rub.uniform(4.2, 5.2)),
+        "ink": float(rub.uniform(3.8, 5.8)),
         "black": float(rub.uniform(0.02, 0.05)),
-        "paper": float(rub.uniform(0.80, 0.91)),
-        "psf": float(cam.uniform(0.80, 1.30)),
-        "gamma": float(cam.uniform(1.45, 1.58)),
-        "uneven": float(rub.uniform(0.22, 0.35)),
-        "tau": float(rub.uniform(0.12, 0.24)),
-        "temp": float(rub.uniform(0.035, 0.075)),
+        "paper": float(rub.uniform(0.84, 0.92)),
+        "psf": float(cam.uniform(0.78, 1.12)),
+        "gamma": float(cam.uniform(1.45, 1.56)),
+        "uneven": float(rub.uniform(0.16, 0.44)),
+        "tau": float(rub.uniform(0.11, 0.25)),
+        "temp": float(rub.uniform(0.03, 0.09)),
         "fade": float(
-            rub.uniform(0.68, 0.95) if mode == "ink_only" else rub.uniform(0.0, 0.12)
+            rub.uniform(0.65, 0.95) if mode == "ink_only" else rub.uniform(0.0, 0.22)
         ),
-        "stain": float(rub.uniform(-0.015, 0.015)),
+        "dry_thresh": float(rub.uniform(0.30, 0.65)),
+        "dry_sharp": float(rub.uniform(2.5, 5.5)),
+        "stain": float(rub.uniform(-0.012, 0.012)),
     }
     for k, v in (override or {}).items():
+        if k not in BOUNDS:
+            raise ValueError(f"unknown rubbing parameter: {k}")
         if not BOUNDS[k][0] <= v <= BOUNDS[k][1]:
-            raise ValueError(k)
+            raise ValueError(f"{k}={v} outside {BOUNDS[k]}")
         params[k] = float(v)
     return {
         "scene_id": meta["scene_id"],
@@ -75,9 +87,12 @@ def nuisance(recipe, n):
     coeff -= coeff.mean(axis=(1, 2), keepdims=True)
     ink, paper = [cv2.resize(c, (n, n), interpolation=cv2.INTER_LINEAR) for c in coeff]
     grain = _field(rng, n, 0.95)
-    envelope = expit(
-        3 * (0.9 * _field(rng, n, n * 0.12) + 0.24 * _field(rng, n, n * 0.015) - 0.45)
-    )
+    dry_field = 0.9 * _field(rng, n, n * 0.12) + 0.24 * _field(rng, n, n * 0.015)
+    dry_thresh = float(theta.get("dry_thresh", 0.45))
+    dry_sharp = float(theta.get("dry_sharp", 3.0))
+    # Map dry_thresh in [0.15, 0.85] -> threshold offset in [-0.7, +0.9]
+    thr = (dry_thresh - 0.45) * 2.0
+    envelope = expit(dry_sharp * (dry_field - thr))
     fade = theta["fade"] * envelope
     effective = (
         theta["ink"]

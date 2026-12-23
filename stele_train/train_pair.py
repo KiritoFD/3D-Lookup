@@ -59,9 +59,26 @@ def nuisance_batch_torch(recipes_: list[dict], n: int, device: torch.device):
     """Vectorized GPU nuisance synthesis matching rubbing_cpu.nuisance distribution."""
     b = len(recipes_)
     kw = {}
-    for k in ("black", "gamma", "stain", "tau", "temp", "psf", "ink", "uneven", "fade", "paper"):
+    for k in (
+        "black",
+        "gamma",
+        "stain",
+        "tau",
+        "temp",
+        "psf",
+        "ink",
+        "uneven",
+        "fade",
+        "paper",
+        "dry_thresh",
+        "dry_sharp",
+    ):
         vals = [
-            float(r["theta_capture"][k] if k in ("psf", "gamma") else r["theta_r"][k])
+            float(
+                r["theta_capture"][k]
+                if k in ("psf", "gamma")
+                else r["theta_r"].get(k, 0.45 if k == "dry_thresh" else 3.0 if k == "dry_sharp" else 0.0)
+            )
             for r in recipes_
         ]
         kw[k] = torch.tensor(vals, device=device, dtype=torch.float32).view(b, 1, 1, 1)
@@ -73,7 +90,8 @@ def nuisance_batch_torch(recipes_: list[dict], n: int, device: torch.device):
     grain = _field_torch(b, n, 0.95, device)
     env_coarse = _field_torch(b, n, n * 0.12, device)
     env_fine = _field_torch(b, n, n * 0.015, device)
-    envelope = torch.sigmoid(3.0 * (0.9 * env_coarse + 0.24 * env_fine - 0.45))
+    thr = (kw["dry_thresh"] - 0.45) * 2.0
+    envelope = torch.sigmoid(kw["dry_sharp"] * (0.9 * env_coarse + 0.24 * env_fine - thr))
     fade = kw["fade"] * envelope
     mass = (
         kw["ink"]
@@ -86,6 +104,10 @@ def nuisance_batch_torch(recipes_: list[dict], n: int, device: torch.device):
     return obs_kw, mass, sheet, fade
 
 
+def unique_count(batch, brothers=0.25):
+    return batch - min(batch // 2, round(batch * brothers / (1 + brothers)))
+
+
 @torch.no_grad()
 def synthetic(
     block,
@@ -96,6 +118,9 @@ def synthetic(
     state=None,
     staging=None,
     gpu_nuisance=False,
+    fixed_cr=None,
+    scales=None,
+    output_views=None,
 ):
     size = metas[0]["crop_transform"][2]
     n = block.shape[-1]
@@ -104,15 +129,17 @@ def synthetic(
     else:
         h = staging.put(block).float() if staging else tensor(block, device)
     # Fixed exposure: a sibling replaces a scene in the view budget.
-    b = len(h)
-    pairs = min(b // 2, round(b * brothers / (1 + brothers)))
-    unique = b - pairs
+    b = len(h) if output_views is None else output_views
+    unique = unique_count(b,brothers)
+    pairs=b-unique
+    if len(h)<unique or len(metas)<unique:
+        raise ValueError("insufficient source geometries")
     indices = list(range(unique)) + list(range(pairs))
     views = [0] * unique + [1] * pairs
     ids = torch.tensor(indices, device=device)
     target = crop(h, size)[ids]
     recipes_ = [
-        view_recipe(metas[i], v, rub_params(metas[i], v, state))
+        view_recipe(metas[i], v, fixed_cr or rub_params(metas[i], v, state))
         for i, v in zip(indices, views)
     ]
     if renderer.mode == "R0":
@@ -139,7 +166,9 @@ def synthetic(
             mass, sheet, fade = [
                 tensor(np.stack([m[j] for m in maps]), device)[:, None] for j in (1, 2, 3)
             ]
-        gap = renderer.gap(h[:unique], size)[ids]
+        gap = renderer.gap(h[:unique], size, scales=scales)[ids]
+        if fixed_cr and "psf" in fixed_cr:
+            kw["psf"]=kw["psf"][:1]
         parent, _ = observe(gap, ink=mass, paper=sheet, **kw)
         image = crop(parent, size)
         context = F.interpolate(parent, (size // 4,) * 2, mode="area")

@@ -52,22 +52,25 @@ MODE_TO_V3 = {
     "crack": ("light", "D"),
     "composite": ("severe", "E"),
 }
+# Downstream target is damaged glyphs: 90% 3D stone damage (42% severe/extreme),
+# compensating for real `severe` being capped at 7% under <=3x oversampling.
+# Keeps 4% clean + 6% ink_only as anti-hallucination guardrails.
 TIER_PROBS = (
-    ("none", "intact", 0.08),
-    ("light", "A", 0.05),
-    ("medium", "A", 0.05),
-    ("micro", "B", 0.06),
-    ("light", "B", 0.09),
-    ("medium", "B", 0.08),
-    ("light", "C", 0.07),
+    ("none", "intact", 0.04),
+    ("light", "A", 0.03),
+    ("medium", "A", 0.03),
+    ("micro", "B", 0.04),
+    ("light", "B", 0.05),
+    ("medium", "B", 0.06),
+    ("light", "C", 0.05),
     ("medium", "C", 0.12),
-    ("severe", "C", 0.10),
-    ("extreme", "C", 0.06),
-    ("light", "D", 0.05),
-    ("medium", "D", 0.04),
-    ("medium", "E", 0.05),
-    ("severe", "E", 0.06),
-    ("extreme", "E", 0.04),
+    ("severe", "C", 0.14),
+    ("extreme", "C", 0.10),
+    ("light", "D", 0.04),
+    ("medium", "D", 0.06),
+    ("medium", "E", 0.06),
+    ("severe", "E", 0.10),
+    ("extreme", "E", 0.08),
 )
 CG = {
     "radius": (0.15, 2.0),
@@ -233,6 +236,59 @@ def _holdout_damage(rng, n: int, w: int) -> np.ndarray:
     return cv2.GaussianBlur(raw.astype(np.float32), (0, 0), max(0.5, 0.01 * w))
 
 
+def _continuous_spatial_bias(
+    N: int,
+    xy: tuple[int, int],
+    crop_size: int,
+    center: tuple[float, float],
+    loc_bias_x: float,
+    loc_bias_y: float,
+    loc_strength: float,
+    loc_aspect: float,
+    loc_ring: float,
+    loc_multi: float,
+    loc_angle: float,
+    geo_rng: np.random.Generator,
+) -> np.ndarray:
+    """Smooth continuous spatial damage envelope (replaces coarse discrete loc_mode)."""
+    if loc_strength <= 0.0:
+        return np.zeros((N, N), dtype=np.float32)
+    x0, y0 = xy
+    R = float(crop_size)
+    scale_r = R * 0.42
+    yy, xx = np.mgrid[:N, :N].astype(np.float32)
+    nx = (xx - float(center[0])) / max(1.0, scale_r)
+    ny = (yy - float(center[1])) / max(1.0, scale_r)
+    ca, sa = math.cos(loc_angle), math.sin(loc_angle)
+    ux = ca * (nx - loc_bias_x) + sa * (ny - loc_bias_y)
+    uy = -sa * (nx - loc_bias_x) + ca * (ny - loc_bias_y)
+    asp = max(0.35, float(loc_aspect))
+    # Primary oriented elliptical lobe
+    rad_sq = (ux / asp) ** 2 + (uy * asp) ** 2
+    center_lobe = np.exp(-0.70 * rad_sq) - 0.35
+    # Continuous ring vs center preference: loc_ring > 0 pushes damage to border/edges, < 0 to center
+    raw_rad = np.sqrt(nx ** 2 + ny ** 2)
+    ring_field = np.clip(raw_rad - 0.65, -0.8, 1.8)
+    base_single = (1.0 - abs(loc_ring) * 0.65) * center_lobe + loc_ring * ring_field * 0.85
+
+    # Continuous multi-spot blending (0 = single dominant region, 1 = 3 dispersed loci)
+    if loc_multi > 1e-3:
+        acc = np.zeros_like(nx)
+        for si in range(3):
+            a_s = loc_angle + si * (2.0 * math.pi / 3.0) + float(geo_rng.uniform(-0.45, 0.45))
+            r_s = float(geo_rng.uniform(0.45, 1.15))
+            sx_c = loc_bias_x * 0.35 + r_s * math.cos(a_s)
+            sy_c = loc_bias_y * 0.35 + r_s * math.sin(a_s)
+            acc = np.maximum(acc, np.exp(-1.15 * (((nx - sx_c) / max(0.45, asp * 0.65)) ** 2 + ((ny - sy_c) * max(0.55, 0.65 * asp)) ** 2)))
+        multi_field = acc - 0.35
+        raw = (1.0 - loc_multi) * base_single + loc_multi * multi_field
+    else:
+        raw = base_single
+
+    roi = raw[y0 : y0 + crop_size, x0 : x0 + crop_size]
+    return ((raw - float(roi.mean())) / (float(roi.std()) + 1e-7) * float(loc_strength)).astype(np.float32)
+
+
 def scene(
     bank,
     scene_id,
@@ -314,8 +370,41 @@ def scene(
     if scenario == "E" and tier == "extreme":
         rec_v3["add_crack"] = True
 
-    # Unified V3 learnable `Cg` override interface (every key actually modifies Hd!)
+    # Unified continuous V3 learnable `Cg` interface (21 continuous params, zero discrete jumps!)
+    use_cont_spatial = False
+    use_cont_tex = False
+    pit_bias = 0.0
+    drift_w = 0.16
+    crack_prob_ovr = None
+    crack_gain_scale = 1.0
+    depth_scale = 1.0
+    rough_scale = 1.0
     if overrides:
+        from .sampler import CG_CONTINUOUS
+        unknown = set(overrides) - set(CG_CONTINUOUS) - {
+            "depth", "rough", "base_gain", "loc_mode", "texture", "loc_offset_x", "loc_offset_y"
+        }
+        if unknown:
+            raise ValueError(f"unknown geometry parameters: {sorted(unknown)}")
+        for k in ("loc_bias_x", "loc_bias_y", "loc_aspect", "loc_ring", "loc_multi"):
+            if k in overrides and overrides[k] is not None:
+                use_cont_spatial = True
+        for k in ("w_spec", "w_cells", "w_island", "w_fine"):
+            if k in overrides and overrides[k] is not None:
+                use_cont_tex = True
+        if "pit_bias" in overrides and overrides["pit_bias"] is not None:
+            pit_bias = float(np.clip(float(overrides["pit_bias"]), -0.5, 0.5))
+        if "drift_w" in overrides and overrides["drift_w"] is not None:
+            drift_w = float(np.clip(float(overrides["drift_w"]), 0.0, 0.8))
+        if "crack_prob" in overrides and overrides["crack_prob"] is not None:
+            crack_prob_ovr = float(np.clip(float(overrides["crack_prob"]), 0.0, 0.95))
+        if "crack_gain_scale" in overrides and overrides["crack_gain_scale"] is not None:
+            crack_gain_scale = float(np.clip(float(overrides["crack_gain_scale"]), 0.4, 2.0))
+        if "depth_scale" in overrides and overrides["depth_scale"] is not None:
+            depth_scale = float(np.clip(float(overrides["depth_scale"]), 0.35, 2.2))
+        if "rough_scale" in overrides and overrides["rough_scale"] is not None:
+            rough_scale = float(np.clip(float(overrides["rough_scale"]), 0.35, 2.2))
+
         if "loc_mode" in overrides and overrides["loc_mode"] is not None:
             rec_v3["loc_mode"] = str(overrides["loc_mode"])
         if "texture" in overrides and overrides["texture"] is not None:
@@ -324,14 +413,6 @@ def scene(
             ox = float(overrides.get("loc_offset_x", rec_v3["loc_offset"][0]))
             oy = float(overrides.get("loc_offset_y", rec_v3["loc_offset"][1]))
             rec_v3["loc_offset"] = (ox, oy)
-            # Ensure multi_spot/spot/center/half_cliff all move visibly under offset overrides
-            extra = dict(rec_v3.get("loc_extra") or {})
-            if rec_v3["loc_mode"] == "multi_spot" and "spots" in extra:
-                extra["spots"] = [
-                    [sp[0] + ox * 0.5, sp[1] + oy * 0.5, sp[2], sp[3], sp[4]]
-                    for sp in extra["spots"]
-                ]
-            rec_v3["loc_extra"] = extra
         for k in ("cov", "loc_strength", "grain", "edge", "depth", "rough", "depth_var", "pit_scale"):
             if k in overrides and overrides[k] is not None:
                 val = float(overrides[k])
@@ -340,15 +421,17 @@ def scene(
                 elif k == "loc_strength":
                     val = float(np.clip(val, 0.0, 4.0))
                 elif k == "grain":
-                    val = float(np.clip(val, 0.5, 2.0))
+                    val = float(np.clip(val, 0.45, 2.2))
                 elif k == "edge":
                     val = float(np.clip(val, 0.2, 2.0))
                 elif k == "depth_var":
                     val = float(np.clip(val, 0.1, 1.8))
                 elif k == "pit_scale":
-                    val = float(np.clip(val, 0.18, 1.0))
+                    val = float(np.clip(val, 0.15, 1.0))
                 rec_v3[k] = val
-        # Respect clean scenes even if unrelated overrides are present
+        # Continuous crack probability override (never forces cracks on clean/ink_only!)
+        if crack_prob_ovr is not None and mode in ("spall", "composite"):
+            rec_v3["add_crack"] = bool(np.random.default_rng(seed_base + 9193).random() < crack_prob_ovr)
         if mode == "clean":
             rec_v3["cov"] = 0.0
             rec_v3["depth"] = 0.0
@@ -398,46 +481,75 @@ def scene(
         bias = env
     else:
         z_stoch = _norm(0.75 * (1.15 * coarse + 0.65 * lf + 0.45 * reg) + 0.18 * spec)
-        bias = _spatial_bias_v3(
-            n,
-            crop_xy,
-            size,
-            center_xy,
-            neighbors_xy,
-            rec_v3["loc_mode"],
-            rec_v3["loc_angle"],
-            rec_v3["loc_offset"],
-            rec_v3["loc_strength"],
-            loc_anchor=rec_v3.get("loc_anchor", "glyph"),
-            loc_extra=rec_v3.get("loc_extra"),
-        )
+        if use_cont_spatial:
+            bias = _continuous_spatial_bias(
+                n,
+                crop_xy,
+                size,
+                center_xy,
+                float((overrides or {}).get("loc_bias_x", 0.0)),
+                float((overrides or {}).get("loc_bias_y", 0.0)),
+                float(rec_v3["loc_strength"]),
+                float((overrides or {}).get("loc_aspect", 1.0)),
+                float((overrides or {}).get("loc_ring", 0.0)),
+                float((overrides or {}).get("loc_multi", 0.0)),
+                float(rec_v3["loc_angle"]),
+                geo,
+            )
+        else:
+            bias = _spatial_bias_v3(
+                n,
+                crop_xy,
+                size,
+                center_xy,
+                neighbors_xy,
+                rec_v3["loc_mode"],
+                rec_v3["loc_angle"],
+                rec_v3["loc_offset"],
+                rec_v3["loc_strength"],
+                loc_anchor=rec_v3.get("loc_anchor", "glyph"),
+                loc_extra=rec_v3.get("loc_extra"),
+            )
         z = _norm(z_stoch + bias)
         env = _smooth_mask(z, rec_v3["cov"], crop_xy, size, rec_v3["edge"])
 
-    tex = rec_v3["texture"]
-    if tex == "spectral":
-        v = _norm(0.94 * frac_spec + 0.24 * fine + 0.24 * reg)
-    elif tex == "cells":
-        v = _norm(0.90 * _cells_field(geo, n, s, 0.85, 2.3) + 0.50 * frac_spec + 0.16 * reg)
-    elif tex == "islands":
-        v = _norm(0.80 * _island_field(geo, n, s, 0.9) + 0.55 * frac_spec + 0.23 * reg)
-    elif tex == "mixed":
-        v = _norm(
-            0.68 * _cells_field(geo, n, s, 0.85, 2.3)
-            + 0.70 * frac_spec
-            + 0.22 * _island_field(geo, n, s, 0.9)
-            + 0.30 * fine
-            + 0.16 * reg
-        )
+    if use_cont_tex:
+        tex = "continuous"
+        ov = overrides or {}
+        ws = max(0.01, float(ov.get("w_spec", 0.72)))
+        wc = max(0.01, float(ov.get("w_cells", 0.32)))
+        wi = max(0.01, float(ov.get("w_island", 0.42)))
+        wf = max(0.01, float(ov.get("w_fine", 0.25)))
+        wsum = ws + wc + wi + wf
+        ws, wc, wi, wf = ws / wsum, wc / wsum, wi / wsum, wf / wsum
+        cells_f = _cells_field(geo, n, s, 0.85, 3.0)
+        island_f = _island_field(geo, n, s, 0.9)
+        v = _norm(ws * frac_spec + wc * cells_f + wi * island_f + wf * fine + 0.16 * reg)
     else:
-        # mixed_soft (V3 default: organic rock mesas, weak domain-warped Voronoi channels)
-        v = _norm(
-            0.32 * _cells_field(geo, n, s, 0.85, 3.8)
-            + 0.72 * frac_spec
-            + 0.42 * _island_field(geo, n, s, 0.9)
-            + 0.25 * fine
-            + 0.18 * reg
-        )
+        tex = rec_v3["texture"]
+        if tex == "spectral":
+            v = _norm(0.94 * frac_spec + 0.24 * fine + 0.24 * reg)
+        elif tex == "cells":
+            v = _norm(0.90 * _cells_field(geo, n, s, 0.85, 2.3) + 0.50 * frac_spec + 0.16 * reg)
+        elif tex == "islands":
+            v = _norm(0.80 * _island_field(geo, n, s, 0.9) + 0.55 * frac_spec + 0.23 * reg)
+        elif tex == "mixed":
+            v = _norm(
+                0.68 * _cells_field(geo, n, s, 0.85, 2.3)
+                + 0.70 * frac_spec
+                + 0.22 * _island_field(geo, n, s, 0.9)
+                + 0.30 * fine
+                + 0.16 * reg
+            )
+        else:
+            # mixed_soft (V3 default: organic rock mesas, weak domain-warped Voronoi channels)
+            v = _norm(
+                0.32 * _cells_field(geo, n, s, 0.85, 3.8)
+                + 0.72 * frac_spec
+                + 0.42 * _island_field(geo, n, s, 0.9)
+                + 0.25 * fine
+                + 0.18 * reg
+            )
 
     grain = float(rec_v3["grain"])
     if abs(grain - 1.0) > 1e-3:
@@ -449,12 +561,12 @@ def scene(
         else:
             pad = n - gn
             v = cv2.copyMakeBorder(gw, pad // 2, pad - pad // 2, pad // 2, pad - pad // 2, cv2.BORDER_REFLECT_101)
-    v = _norm(v + 0.16 * drift)
+    v = _norm(v + drift_w * drift)
     pit_scale = float(rec_v3.get("pit_scale", 0.43))
-    pits = expit((v + 0.10) / max(0.18, pit_scale)).astype(np.float32)
+    pits = expit((v + 0.10 + pit_bias) / max(0.15, pit_scale)).astype(np.float32)
 
-    depth = float(rec_v3["depth"])
-    rough = float(rec_v3["rough"])
+    depth = float(rec_v3["depth"]) * depth_scale
+    rough = float(rec_v3["rough"]) * rough_scale
     depth_var = float(rec_v3["depth_var"])
 
     # STRICT: zero stone removal outside env (no `max(env, 0.08)` leaking onto intact glyphs!)
@@ -480,7 +592,7 @@ def scene(
             geo, n, s, n_cracks=int(geo.integers(1, max_cracks + 1)), crop_xy=crop_xy, crop_size=size
         )
         crack_raw = np.where(crack_raw > 1e-5, crack_raw, np.float32(0.0)).astype(np.float32)
-        crack_gain = float(max(0.85, depth * float(geo.uniform(0.95, 1.45))))
+        crack_gain = float(max(0.85, depth * float(geo.uniform(0.95, 1.45))) * crack_gain_scale)
         crack_s = (crack_raw * crack_gain).astype(np.float32)
         S = np.maximum(S, crack_s)
 
@@ -517,7 +629,7 @@ def scene(
             "depth": depth,
             "rough": rough,
             "retreat": 0.0,
-            "edge": 0.0,
+            "edge": float(rec_v3["edge"]),
             "crack_gain": crack_gain,
             "crack_width_px": round(crack_w, 2),
             "add_crack": bool(rec_v3["add_crack"]),

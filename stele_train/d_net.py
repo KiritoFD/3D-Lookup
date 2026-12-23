@@ -19,17 +19,24 @@ from .inverse import Residual
 
 
 class DNet(nn.Module):
-    def __init__(self, channels: tuple[int, ...] = (32, 64, 128, 256, 256), use_context: bool = False):
+    def __init__(
+        self,
+        channels: tuple[int, ...] = (64, 128, 256, 512, 512),
+        use_context: bool = False,
+        attention: bool = True,
+    ):
         super().__init__()
         if len(channels) != 5:
             raise ValueError("D-Net expects 5 encoder levels")
+        from .inverse import Attention
+
         self.use_context = use_context
         in_ch = 2 if use_context else 1
         self.enc = nn.ModuleList(
             [Residual(a, b) for a, b in zip((in_ch, *channels[:-1]), channels)]
         )
         c = channels[-1]
-        self.mid = Residual(c, c)
+        self.mid = nn.Sequential(Attention(c), Attention(c)) if attention else Residual(c, c)
         self.dec = nn.ModuleList(
             [Residual(a + b, b) for a, b in zip(channels[:0:-1], channels[-2::-1])]
         )

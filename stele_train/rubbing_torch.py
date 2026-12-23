@@ -74,11 +74,39 @@ def close(x, r, drop=0.75, eps=0.08, mode="R1s", chunk=16):
     return -dilate(-dilate(x))
 
 
+class _SymmetricFilter(torch.autograd.Function):
+    """For fixed symmetric weights the input adjoint is a full convolution."""
+
+    @staticmethod
+    def forward(ctx, x, weight):
+        ctx.save_for_backward(weight)
+        return F.conv2d(x, weight)
+
+    @staticmethod
+    def backward(ctx, grad):
+        (weight,) = ctx.saved_tensors
+        pad = (weight.size(2) - 1, weight.size(3) - 1)
+        with torch.backends.cudnn.flags(enabled=True, allow_tf32=False):
+            return F.conv2d(grad, weight.flip(-1, -2), padding=pad), None
+
+
+def fixed_filter(x, weight):
+    if weight.requires_grad:
+        return F.conv2d(x, weight)
+    return _SymmetricFilter.apply(x, weight)
+
+
 def gauss(x, sigma, r=6):
     sigma = torch.as_tensor(sigma, dtype=x.dtype, device=x.device).reshape(-1, 1)
     axis = torch.arange(-r, r + 1, device=x.device, dtype=x.dtype)
     k = torch.softmax(-0.5 * (axis / sigma.clamp_min(0.001)) ** 2, dim=1)
     b, c, h, w = x.shape
+    if k.size(0) == 1 and c == 1:
+        filt = k.view(1, 1, 1, -1)
+        x = fixed_filter(F.pad(x, (r, r, 0, 0), mode="replicate"), filt)
+        return fixed_filter(
+            F.pad(x, (0, 0, r, r), mode="replicate"), filt.transpose(2, 3)
+        )
     k = k.expand(b, -1).repeat_interleave(c, 0).reshape(b * c, 1, 1, -1)
     x = F.conv2d(
         F.pad(x.reshape(1, b * c, h, w), (r, r, 0, 0), mode="replicate"),
@@ -99,8 +127,37 @@ def observe(gap, tau, temp, ink, black, paper, stain=0.0, psf=0.7, gamma=1.0):
     return I, contact
 
 
+def separable_close(x, r, drop=0.75, eps=0.08):
+    """R1s for bounded V7.1 heights, without materializing window tensors.
+
+    The normalized log-sum-exp is a Gaussian convolution in exp space.
+    With |H| <= 4 and eps=.08 both passes stay in FP32 range.
+    """
+    if x.dtype != torch.float32 or x.shape[1] != 1 or eps != 0.08:
+        raise ValueError("fast R1s expects single-channel float32 and eps=.08")
+    k = torch.linspace(-1, 1, 2 * r + 1, device=x.device, dtype=x.dtype)
+    weight = torch.softmax(k.square() * (-drop / eps), 0).view(1, 1, 1, -1)
+
+    def smooth(v):
+        v = fixed_filter(F.pad(v, (r, r, 0, 0), mode="replicate"), weight)
+        return fixed_filter(
+            F.pad(v, (0, 0, r, r), mode="replicate"), weight.transpose(-1, -2)
+        )
+
+    # Keep the two smoothing passes in FP32, including the cuDNN kernels.
+    with (
+        torch.autocast(device_type=x.device.type, enabled=False),
+        torch.backends.cudnn.flags(enabled=True, allow_tf32=False),
+    ):
+        inner = smooth(torch.exp(x / eps)).log()
+        return -eps * smooth(torch.exp(-inner)).log()
+
+
 class Renderer(nn.Module):
-    def __init__(self, mode="R1s", eps=0.08, drop=0.75, chunk=16, smooth=False):
+    def __init__(
+        self, mode="R1s", eps=0.08, drop=0.75, chunk=16, smooth=False, fast=False
+    ):
+        self.fast = fast
         super().__init__()
         self.mode, self.eps, self.drop, self.chunk, self.smooth = (
             mode,
@@ -113,7 +170,10 @@ class Renderer(nn.Module):
     def gap(self, h, size, scales=None):
         refs = []
         for r in scales or radii(size):
-            diff = close(h, r, self.drop, self.eps, self.mode, self.chunk) - h
+            if self.fast and self.mode == "R1s":
+                diff = separable_close(h, r, self.drop, self.eps) - h
+            else:
+                diff = close(h, r, self.drop, self.eps, self.mode, self.chunk) - h
             g = diff.clamp_min(0)
             refs.append(g * g / (g + 0.005) if self.smooth else g)
         return torch.stack(refs).mean(0)

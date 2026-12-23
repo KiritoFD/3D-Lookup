@@ -253,8 +253,9 @@ class RealFullBank:
     ):
         rng = np.random.default_rng(seed)
         if balanced_kinds and split == "train":
-            # Mildly upweight severe real characters (intact 25%, partial 45%, severe 30%)
-            probs = {"intact": 0.25, "partial": 0.45, "severe": 0.30}
+            # Cap oversampling strictly <= 3x of natural FPHDR distribution
+            # (natural: intact 80.26%, partial 17.35%, severe 2.39% -> 0.52x / 2.94x / 2.93x)
+            probs = {"intact": 0.42, "partial": 0.51, "severe": 0.07}
             picked = []
             ks = rng.choice(KIND_NAMES, size=batch, p=[probs[k] for k in KIND_NAMES])
             for k in ks:
@@ -284,6 +285,64 @@ class RealFullBank:
         t_val = torch.from_numpy(vals).to(device=device, dtype=torch.float32) / 255.0
         t_ctx = torch.from_numpy(ctxs).to(device=device, dtype=torch.float32) / 255.0
         return t_img, t_val, t_ctx, ids.tolist()
+
+    def sample_parent_batch(
+        self,
+        split: str,
+        seed: int,
+        batch: int,
+        parent_size: int = 384,
+        roi_size: int = 256,
+        device: torch.device = torch.device("cpu"),
+        balanced_kinds: bool = False,
+        kinds: tuple[str, ...] | None = None,
+    ):
+        """Sample full `parent_size` (e.g. 384) real crops for halo-safe R1s re-rendering.
+
+        Returns `(parent_img, parent_valid, roi_img, roi_valid, context, ids)` where the
+        central `roi_size` slice of `parent_img` matches `roi_img` pixel-for-pixel.
+        """
+        rng = np.random.default_rng(seed)
+        if kinds is not None:
+            pools = np.concatenate([self.kind_choices[(split, k)] for k in kinds])
+            ids = rng.choice(pools, batch, replace=batch > len(pools))
+        elif balanced_kinds and split == "train":
+            # Cap oversampling strictly <= 3x of natural FPHDR distribution (0.52x / 2.94x / 2.93x)
+            probs = {"intact": 0.42, "partial": 0.51, "severe": 0.07}
+            picked = []
+            ks = rng.choice(KIND_NAMES, size=batch, p=[probs[k] for k in KIND_NAMES])
+            for k in ks:
+                pool = self.kind_choices[(split, str(k))]
+                picked.append(int(pool[rng.integers(len(pool))]))
+            ids = np.asarray(picked, dtype=np.int64)
+        else:
+            pool = self.choices[split]
+            ids = rng.choice(pool, batch, replace=batch > len(pool))
+
+        ctx_size = roi_size // 4
+        a = (parent_size - roi_size) // 2
+        p_imgs = np.empty((batch, 1, parent_size, parent_size), dtype=np.uint8)
+        p_vals = np.empty((batch, 1, parent_size, parent_size), dtype=np.uint8)
+        ctxs = np.empty((batch, 1, ctx_size, ctx_size), dtype=np.uint8)
+        for bi, idx in enumerate(ids):
+            im = self._get_page(int(self.page_idx[idx]))
+            cx = int(self.cx[idx])
+            cy = int(self.cy[idx])
+            side = int(self.side[idx])
+            # Scale parent side proportionally so central roi_size covers exact `side`!
+            p_side = max(side + 4, round(side * parent_size / roi_size))
+            crop_im, crop_val = _crop_patch(im, cx, cy, p_side, parent_size)
+            ctx_im, _ = _crop_patch(im, cx, cy, side * 3, ctx_size)
+            p_imgs[bi, 0] = crop_im
+            p_vals[bi, 0] = crop_val
+            ctxs[bi, 0] = ctx_im
+
+        t_pimg = torch.from_numpy(p_imgs).to(device=device, dtype=torch.float32) / 255.0
+        t_pval = torch.from_numpy(p_vals).to(device=device, dtype=torch.float32) / 255.0
+        t_ctx = torch.from_numpy(ctxs).to(device=device, dtype=torch.float32) / 255.0
+        t_roi = t_pimg[..., a : a + roi_size, a : a + roi_size]
+        t_rval = t_pval[..., a : a + roi_size, a : a + roi_size]
+        return t_pimg, t_pval, t_roi, t_rval, t_ctx, ids.tolist()
 
 
 if __name__ == "__main__":

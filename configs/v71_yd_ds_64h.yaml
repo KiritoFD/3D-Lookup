@@ -1,0 +1,77 @@
+experiment: yd_ds_v71_64h
+seed: 20261223
+budget_hours: 64
+minimum_yd_hours: 48
+
+data:
+  kai_bank: runs/v61/kai_sw1
+  real_bank: runs/v61/real_full_fphdr
+  real490_inputs: /root/bagel_exp/fphdr_ours_1223/real490/inputs.json
+
+hardware:
+  gpu_uuid: GPU-bc37db7b-8795-2333-5422-daa393defc29
+  producer_workers: 44
+  calibration_workers: 44
+  pinned_staging_buffers: 3
+  gpu_memory_target_gib: 20
+
+renderer:
+  mode: R1s
+  fast: true
+  eps: 0.08
+  drop: 0.75
+  fwd_chunk: 16
+  bwd_chunk: 128
+  parent_crop: 384
+  central_roi: 256
+  scales: [7, 21]
+  calibration_budget_minutes: 30
+
+ds:
+  learned_proxy: false
+  fit_depth_prior: false
+  wide_prior_fraction: 0.30
+  particles: 384
+  common_anchors: 8
+  critic_base_channels: 48
+  critic_batch_per_domain: 256
+  critic_steps_initial: 1000
+  critic_steps_round: 600
+  cg_a_rounds: 3
+  cg_b_rounds: 3
+  beta_start: 0.06
+  beta_end: 0.16
+  lr_mu_start: 0.04
+  lr_mu_end: 0.10
+  max_mu_step: 0.08
+  min_ess_fraction: 0.45
+  max_calibration_hours: 8
+
+yd:
+  channels: [32, 64, 128, 256, 320]
+  attention: true
+  use_grid: true
+  grid_amp: 0.12
+  batch_synth: 68
+  batch_real: 34
+  lr: 0.0002
+  lr_refine: 0.00005
+  weight_decay: 0.0001
+  lambda_real_start: 0.05
+  lambda_real_max: 0.20
+  ema: 0.995
+  precision: bf16
+  val_every_minutes: 30
+  ckpt_every_minutes: 15
+
+stages_hours:
+  P0: 2.0
+  P1_B: 4.0
+  P1_A: 4.0
+  P2: 8.0
+  P3_C: 8.0
+  P3_Bcont: 8.0
+  P4_Cjoint: 4.0
+  P4_Cpair: 4.0
+  P5: 14.0
+  P6: 8.0
