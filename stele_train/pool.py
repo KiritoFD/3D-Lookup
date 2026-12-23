@@ -16,12 +16,12 @@ from .common import ROOT, parent
 from .system import cores, memory
 
 
-def _producer(channel, cpu, path, bank_path, shape, dtype, size):
+def _producer(channel, cpu, path, bank_path, shape, dtype, size, parent_size=None, native_sheet=False):
     try:
         os.environ["CUDA_VISIBLE_DEVICES"] = ""
         if hasattr(os, "sched_setaffinity"):
             os.sched_setaffinity(0, {cpu})
-        from .geometry import scene
+        from .geometry import scene, scene_native_sheet
 
         bank_dir = Path(bank_path)
         if (bank_dir / "bank.json").exists():
@@ -42,7 +42,16 @@ def _producer(channel, cpu, path, bank_path, shape, dtype, size):
                 break
             slot, generation, recipe = job
             t = time.perf_counter()
-            sample = scene(bank, size=size, controls=shape[1] == 10, **recipe)
+            if native_sheet:
+                sample = scene_native_sheet(
+                    bank,
+                    roi_size=size,
+                    parent_size=parent_size or shape[-1],
+                    controls=shape[1] == 10,
+                    **recipe,
+                )
+            else:
+                sample = scene(bank, size=size, controls=shape[1] == 10, **recipe)
             g_ms = (time.perf_counter() - t) * 1000
             data[slot, 0] = sample["Hd"]
             if shape[1] == 2:
@@ -77,6 +86,8 @@ class Pool:
         audit=False,
         timeout=120,
         controls=False,
+        parent_size=None,
+        native_sheet=False,
     ):
         self.cpus = cores(workers, policy)
         self.count = workers
@@ -84,11 +95,13 @@ class Pool:
         if self.slots < workers:
             raise ValueError("Need at least one slot per worker")
         self.size, self.timeout = size, timeout
+        self.native_sheet = bool(native_sheet)
+        self.parent_size = int(parent_size) if parent_size is not None else parent(size)
         self.shape = (
             self.slots,
             10 if controls else 2 if audit else 1,
-            parent(size),
-            parent(size),
+            self.parent_size,
+            self.parent_size,
         )
         self.dtype = "float32" if audit else "float16"
         self.nbytes = int(np.prod(self.shape)) * np.dtype(self.dtype).itemsize
@@ -122,7 +135,17 @@ class Pool:
                 src, dst = ctx.Pipe()
                 proc = ctx.Process(
                     target=_producer,
-                    args=(dst, cpu, path, self.bank, self.shape, self.dtype, self.size),
+                    args=(
+                        dst,
+                        cpu,
+                        path,
+                        self.bank,
+                        self.shape,
+                        self.dtype,
+                        self.size,
+                        self.parent_size,
+                        self.native_sheet,
+                    ),
                 )
                 proc.start()
                 dst.close()

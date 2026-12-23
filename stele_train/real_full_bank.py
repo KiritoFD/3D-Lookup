@@ -344,6 +344,90 @@ class RealFullBank:
         t_rval = t_pval[..., a : a + roi_size, a : a + roi_size]
         return t_pimg, t_pval, t_roi, t_rval, t_ctx, ids.tolist()
 
+    def sample_native_patch_batch(
+        self,
+        split: str,
+        seed: int,
+        batch: int,
+        parent_size: int = 608,
+        roi_size: int = 512,
+        device: torch.device = torch.device("cpu"),
+        balanced_kinds: bool = False,
+        kinds: tuple[str, ...] | None = None,
+        jitter_frac: float = 0.35,
+    ):
+        """Sample TRUE 1:1 native-resolution page patches (no character upscaling).
+
+        Anchor chars follow the <=3x capped damage ratios on train:
+          intact 0.42 / partial 0.51 / severe 0.07 (0.52x / 2.94x / 2.93x natural).
+        Each crop center is jittered around the anchor char and clamped inward so the
+        central `roi_size` window stays fully inside the real page whenever possible.
+        """
+        rng = np.random.default_rng(seed)
+        if kinds is not None:
+            pools = np.concatenate([self.kind_choices[(split, k)] for k in kinds])
+            ids = rng.choice(pools, batch, replace=batch > len(pools))
+        elif balanced_kinds and split == "train":
+            probs = {"intact": 0.42, "partial": 0.51, "severe": 0.07}
+            picked = []
+            ks = rng.choice(KIND_NAMES, size=batch, p=[probs[k] for k in KIND_NAMES])
+            for k in ks:
+                pool = self.kind_choices[(split, str(k))]
+                picked.append(int(pool[rng.integers(len(pool))]))
+            ids = np.asarray(picked, dtype=np.int64)
+        else:
+            pool = self.choices[split]
+            ids = rng.choice(pool, batch, replace=batch > len(pool))
+
+        ctx_size = roi_size // 4
+        a = (parent_size - roi_size) // 2
+        r_half = roi_size // 2
+        p_half = parent_size // 2
+        jit_lim = max(0, int(round(roi_size * jitter_frac)))
+        p_imgs = np.empty((batch, 1, parent_size, parent_size), dtype=np.uint8)
+        p_vals = np.empty((batch, 1, parent_size, parent_size), dtype=np.uint8)
+        ctxs = np.empty((batch, 1, ctx_size, ctx_size), dtype=np.uint8)
+        for bi, idx in enumerate(ids):
+            im = self._get_page(int(self.page_idx[idx]))
+            ph, pw = im.shape
+            ax = int(self.cx[idx])
+            ay = int(self.cy[idx])
+            jx = int(rng.integers(-jit_lim, jit_lim + 1)) if jit_lim > 0 else 0
+            jy = int(rng.integers(-jit_lim, jit_lim + 1)) if jit_lim > 0 else 0
+            cx = ax + jx
+            cy = ay + jy
+            # Clamp inward when page is larger than parent_size, keeping anchor inside ROI.
+            if pw >= parent_size:
+                lo_x = max(p_half, ax - r_half + 32)
+                hi_x = min(pw - p_half, ax + r_half - 32)
+                if lo_x <= hi_x:
+                    cx = int(np.clip(cx, lo_x, hi_x))
+                else:
+                    cx = int(np.clip(cx, p_half, pw - p_half))
+            elif pw >= roi_size:
+                cx = int(np.clip(cx, r_half, pw - r_half))
+            if ph >= parent_size:
+                lo_y = max(p_half, ay - r_half + 32)
+                hi_y = min(ph - p_half, ay + r_half - 32)
+                if lo_y <= hi_y:
+                    cy = int(np.clip(cy, lo_y, hi_y))
+                else:
+                    cy = int(np.clip(cy, p_half, ph - p_half))
+            elif ph >= roi_size:
+                cy = int(np.clip(cy, r_half, ph - r_half))
+            crop_im, crop_val = _crop_patch(im, cx, cy, parent_size, parent_size)
+            ctx_im, _ = _crop_patch(im, cx, cy, min(max(pw, ph), parent_size * 2), ctx_size)
+            p_imgs[bi, 0] = crop_im
+            p_vals[bi, 0] = crop_val
+            ctxs[bi, 0] = ctx_im
+
+        t_pimg = torch.from_numpy(p_imgs).to(device=device, dtype=torch.float32) / 255.0
+        t_pval = torch.from_numpy(p_vals).to(device=device, dtype=torch.float32) / 255.0
+        t_ctx = torch.from_numpy(ctxs).to(device=device, dtype=torch.float32) / 255.0
+        t_roi = t_pimg[..., a : a + roi_size, a : a + roi_size]
+        t_rval = t_pval[..., a : a + roi_size, a : a + roi_size]
+        return t_pimg, t_pval, t_roi, t_rval, t_ctx, ids.tolist()
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

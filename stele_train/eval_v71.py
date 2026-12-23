@@ -13,7 +13,7 @@ from PIL import Image
 
 from .common import digest, dump, key, read
 from .damage import shade
-from .geometry import scene
+from .geometry import scene, scene_native_sheet
 from .kai_bank import KaiBank
 from .real_full_bank import RealFullBank
 from .rubbing_cpu import view_recipe
@@ -108,13 +108,15 @@ def evaluate_phantom_suite(
     size: int,
     device: torch.device,
     scales: tuple[int, ...] = (7, 21),
+    parent_size: int | None = None,
+    native_scale: bool = False,
 ) -> dict:
     phantoms = build_phantoms(size)
-    spacing = 128.0 / round(0.68 * size)
+    spacing = 1.0 if native_scale else 128.0 / round(0.68 * size)
     per_item = {}
     maes, ndegs = [], []
-    # Pad phantoms to 384 with edge replication so R1s has clean halo
-    pad = 64
+    # Pad phantoms to parent_size with edge replication so R1s has clean halo
+    pad = 64 if parent_size is None else (parent_size - size) // 2
     for idx, ph in enumerate(phantoms):
         h_pad = np.pad(ph["H"], pad, mode="edge")
         meta = {
@@ -184,11 +186,13 @@ def evaluate_synth_split(
     scales: tuple[int, ...] = (7, 21),
     multi_ink_views: int = 1,
     split: str = "val",
+    parent_size: int | None = None,
+    native_scale: bool = False,
 ) -> dict:
     modes = ("clean", "ink_only", "shallow", "spall", "crack", "composite")
     maes, rmses, grads, ndegs, inv_maes, consistency = [], [], [], [], [], []
     rng = np.random.default_rng(7001 if operator == "v3" else 7002)
-    spacing = 128.0 / round(0.68 * size)
+    spacing = 1.0 if native_scale else 128.0 / round(0.68 * size)
 
     strata = {}
     depth_bins = {}
@@ -198,16 +202,29 @@ def evaluate_synth_split(
         ovr = None
         if cg_state is not None and mode not in ("clean", "ink_only"):
             ovr = sample(cg_state, rng, 1)[0][0]
-        s = scene(
-            kai,
-            f"v71-eval-{operator}/{i}",
-            size,
-            split,
-            mode=mode,
-            operator=operator,
-            overrides=ovr,
-            background=False,
-        )
+        if native_scale:
+            s = scene_native_sheet(
+                kai,
+                f"v71-eval-{operator}/{i}",
+                roi_size=size,
+                parent_size=parent_size or (size + 96),
+                split=split,
+                mode=mode,
+                operator=operator,
+                overrides=ovr,
+                background=False,
+            )
+        else:
+            s = scene(
+                kai,
+                f"v71-eval-{operator}/{i}",
+                size,
+                split,
+                mode=mode,
+                operator=operator,
+                overrides=ovr,
+                background=False,
+            )
         preds_d = []
         for v in range(multi_ink_views):
             img, h_gt = _render_single(
@@ -285,6 +302,7 @@ def evaluate_real_split(
     scales: tuple[int, ...] = (7, 21),
     seed: int = 9473,
     allow_final_test: bool = False,
+    native_scale: bool = False,
 ) -> dict:
     if split == "final_test" and not allow_final_test:
         raise PermissionError("real490 final_test is locked until P6")
@@ -295,11 +313,12 @@ def evaluate_real_split(
     gallery_panels = []
     per_page = {}
     coverage = []
-    spacing = 128.0 / round(0.68 * size)
-    bs = 8
+    spacing = 1.0 if native_scale else 128.0 / round(0.68 * size)
+    bs = 4 if native_scale else 8
+    sampler_fn = rb.sample_native_patch_batch if native_scale else rb.sample_parent_batch
     for s in range(0, n_samples, bs):
         cur = min(bs, n_samples - s)
-        p_img, p_val, r_img, r_val, _ctx, ids = rb.sample_parent_batch(
+        p_img, p_val, r_img, r_val, _ctx, ids = sampler_fn(
             split,
             seed + s * 17,
             cur,
@@ -385,10 +404,12 @@ def evaluate_real490_locked(out, model, renderer, rb, device, scales):
     pages = read(file)
     size = cfg["renderer"]["central_roi"]
     parent = cfg["renderer"]["parent_crop"]
+    native_scale = bool(cfg["renderer"].get("native_scale", False))
     a = (parent - size) // 2
     records = []
-    for offset in range(0, len(pages), 8):
-        batch = pages[offset : offset + 8]
+    bs490 = 4 if native_scale else 8
+    for offset in range(0, len(pages), bs490):
+        batch = pages[offset : offset + bs490]
         cache = out / "eval/locked490" / f"{offset:04d}.json"
         if cache.exists():
             records.extend(read(cache))
@@ -420,12 +441,23 @@ def evaluate_real490_locked(out, model, renderer, rb, device, scales):
             else:
                 cy, cx = im.shape[0] // 2, im.shape[1] // 2
                 side = min(im.shape) // 8
-            images.append(_crop_patch(im, cx, cy, round(side * parent / size), parent))
+            if native_scale:
+                ph, pw = im.shape
+                p_half = parent // 2
+                if pw >= parent:
+                    cx = int(np.clip(cx, p_half, pw - p_half))
+                if ph >= parent:
+                    cy = int(np.clip(cy, p_half, ph - p_half))
+                images.append(_crop_patch(im, cx, cy, parent, parent))
+                crop_side = parent
+            else:
+                crop_side = round(side * parent / size)
+                images.append(_crop_patch(im, cx, cy, crop_side, parent))
             ids.append(
                 {
                     "page": stem,
                     "center": [cx, cy],
-                    "side": side,
+                    "side": crop_side,
                     "center_fallback": not eligible,
                 }
             )
@@ -460,7 +492,16 @@ def evaluate_real490_locked(out, model, renderer, rb, device, scales):
 
 @torch.no_grad()
 def blind_panels(
-    out, rb, model, device, size, parent_size, smoke, *, include_candidate=True
+    out,
+    rb,
+    model,
+    device,
+    size,
+    parent_size,
+    smoke,
+    *,
+    include_candidate=True,
+    native_scale=False,
 ):
     """Compare raking light and depth on the same val crops without model names."""
     folder = out / "eval/blind"
@@ -468,13 +509,15 @@ def blind_panels(
     rows = []
     rng = np.random.default_rng(71329)
     a = (parent_size - size) // 2
+    spacing = 1.0 if native_scale else 128.0 / round(0.68 * size)
+    sampler_fn = rb.sample_native_patch_batch if native_scale else rb.sample_parent_batch
     for pair, (left, right) in enumerate(
         [("A", "B"), ("B-cont", "C"), ("C-pair", "C-joint")]
     ):
         if right == "C" and not include_candidate:
             continue
         count = 2 if smoke else 32
-        x, mask, obs, _, _, ids = rb.sample_parent_batch(
+        x, mask, obs, _, _, ids = sampler_fn(
             "val", 712 + pair, count, parent_size, size, device
         )
         panels = []
@@ -487,7 +530,7 @@ def blind_panels(
             d = torch.cat(
                 [model(x[j : j + 4], mask[j : j + 4])["D"] for j in range(0, count, 4)]
             )[:, :, a : a + size, a : a + size]
-            light, _ = shade(-d, 128.0 / round(0.68 * size))
+            light, _ = shade(-d, spacing)
             panels.append(
                 torch.cat([(0.85 - d / 3).clamp(0, 1).expand(-1, 3, -1, -1), light], -2)
             )

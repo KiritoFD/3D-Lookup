@@ -30,6 +30,7 @@ class BoundedEtaHead(nn.Module):
         bottleneck_ch: int,
         use_grid: bool = True,
         grid_amp: float = 0.12,
+        grid_size: int = 4,
         m_eff_bounds: tuple[float, float] = (1.5, 6.8),
         paper_bounds: tuple[float, float] = (0.78, 0.96),
         black_bounds: tuple[float, float] = (0.01, 0.09),
@@ -41,6 +42,7 @@ class BoundedEtaHead(nn.Module):
         super().__init__()
         self.use_grid = use_grid
         self.grid_amp = float(grid_amp)
+        self.grid_size = int(grid_size)
         self.register_buffer(
             "low", torch.tensor([m_eff_bounds[0], paper_bounds[0], black_bounds[0]])
         )
@@ -63,7 +65,8 @@ class BoundedEtaHead(nn.Module):
         black_g = vals[:, 2].view(b, 1, 1, 1)
 
         if self.grid_conv is not None:
-            grid = self.grid_conv(F.adaptive_avg_pool2d(z, (4, 4))).float().tanh()
+            gs = self.grid_size
+            grid = self.grid_conv(F.adaptive_avg_pool2d(z, (gs, gs))).float().tanh()
             grid = grid - grid.mean(dim=(-2, -1), keepdim=True)
             grid = grid / grid.abs().amax((-2, -1), keepdim=True).clamp_min(1)
             coeff = F.interpolate(
@@ -71,7 +74,8 @@ class BoundedEtaHead(nn.Module):
             )
             m_eff = (m_eff_g * (1.0 + self.grid_amp * coeff)).clamp(0.4, 8.5)
         else:
-            grid = z.new_zeros((b, 1, 4, 4), dtype=torch.float32)
+            gs = self.grid_size
+            grid = z.new_zeros((b, 1, gs, gs), dtype=torch.float32)
             m_eff = m_eff_g.expand(b, 1, out_size, out_size)
 
         # Edge-touch diagnostic fraction (tracks V7.1 §8.2 eta saturation)
@@ -102,6 +106,7 @@ class YDNet(nn.Module):
         attention: bool = True,
         use_grid: bool = True,
         grid_amp: float = 0.12,
+        grid_size: int = 4,
         eta_defaults: dict | None = None,
     ):
         super().__init__()
@@ -119,7 +124,11 @@ class YDNet(nn.Module):
         )
         self.depth_head = nn.Conv2d(channels[0], 1, 1)
         self.eta = BoundedEtaHead(
-            c, use_grid=use_grid, grid_amp=grid_amp, **(eta_defaults or {})
+            c,
+            use_grid=use_grid,
+            grid_amp=grid_amp,
+            grid_size=grid_size,
+            **(eta_defaults or {}),
         )
 
     def forward(

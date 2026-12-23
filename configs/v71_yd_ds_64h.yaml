@@ -10,24 +10,28 @@ data:
 
 hardware:
   gpu_uuid: GPU-bc37db7b-8795-2333-5422-daa393defc29
-  producer_workers: 44
+  producer_workers: 36
   calibration_workers: 44
   pinned_staging_buffers: 3
-  gpu_memory_target_gib: 20
+  gpu_memory_target_gib: 19
 
 renderer:
   mode: R1s
   fast: true
+  native_scale: true
   eps: 0.08
   drop: 0.75
   fwd_chunk: 16
   bwd_chunk: 128
-  parent_crop: 384
-  central_roi: 256
-  scales: [7, 21]
+  parent_crop: 608
+  central_roi: 512
+  scales: [3, 9, 17]
   calibration_budget_minutes: 30
 
 ds:
+  central_roi: 256
+  parent_crop: 384
+  scales: [7, 21]
   learned_proxy: false
   fit_depth_prior: false
   wide_prior_fraction: 0.30
@@ -48,12 +52,13 @@ ds:
   max_calibration_hours: 8
 
 yd:
-  channels: [32, 64, 128, 256, 320]
+  channels: [48, 96, 192, 384, 512]
   attention: true
   use_grid: true
   grid_amp: 0.12
-  batch_synth: 68
-  batch_real: 34
+  grid_size: 8
+  batch_synth: 12
+  batch_real: 6
   lr: 0.0002
   lr_refine: 0.00005
   weight_decay: 0.0001

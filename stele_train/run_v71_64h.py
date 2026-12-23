@@ -46,7 +46,7 @@ from .eval_v71 import (
     evaluate_real_split,
     evaluate_synth_split,
 )
-from .geometry import scene
+from .geometry import scene, scene_native_sheet
 from .kai_bank import KaiBank
 from .pool import Pool, Prefetcher, Staging
 from .real_full_bank import RealFullBank, _crop_patch
@@ -276,6 +276,9 @@ def run_p0(
     size = int(cfg["renderer"]["central_roi"])
     scales = tuple(int(x) for x in cfg["renderer"]["scales"])
     parent_sz = int(cfg["renderer"]["parent_crop"])
+    native_scale = bool(cfg["renderer"].get("native_scale", False))
+    ds_size = int(cfg["ds"].get("central_roi", 256))
+    grid_size = int(cfg["yd"].get("grid_size", 4))
 
     # 1) Asset manifest (honest provenance)
     manifest = {
@@ -338,7 +341,7 @@ def run_p0(
                 scene(
                     kai,
                     f"p0-cp/{i}",
-                    size,
+                    ds_size,
                     "train",
                     mode="spall",
                     overrides={**base_cont, k: v1},
@@ -350,7 +353,7 @@ def run_p0(
                 scene(
                     kai,
                     f"p0-cp/{i}",
-                    size,
+                    ds_size,
                     "train",
                     mode="spall",
                     overrides={**base_cont, k: v2},
@@ -365,7 +368,7 @@ def run_p0(
             s1 = scene(
                 kai,
                 "p0-sens/cg",
-                size,
+                ds_size,
                 "train",
                 mode=mode_p,
                 overrides={**base_cont, k: v1},
@@ -374,7 +377,7 @@ def run_p0(
             s2 = scene(
                 kai,
                 "p0-sens/cg",
-                size,
+                ds_size,
                 "train",
                 mode=mode_p,
                 overrides={**base_cont, k: v2},
@@ -383,7 +386,7 @@ def run_p0(
             mid = scene(
                 kai,
                 "p0-sens/cg",
-                size,
+                ds_size,
                 "train",
                 mode=mode_p,
                 overrides=base_cont,
@@ -399,7 +402,18 @@ def run_p0(
     # 3) Zero intact-region leak + pure ink_only invariance
     max_leak = 0.0
     for i in range(16 if smoke else 24):
-        s = scene(kai, f"p0-leak/{i}", size, "train", controls=True, background=False)
+        if native_scale:
+            s = scene_native_sheet(
+                kai,
+                f"p0-leak/{i}",
+                roi_size=size,
+                parent_size=parent_sz,
+                split="train",
+                controls=True,
+                background=False,
+            )
+        else:
+            s = scene(kai, f"p0-leak/{i}", size, "train", controls=True, background=False)
         h0, _b, env, *_z, crk = s["controls"]
         undmg = (env == 0.0) & (crk == 0.0)
         if undmg.any():
@@ -407,7 +421,12 @@ def run_p0(
             max_leak = max(max_leak, leak)
             assert leak == 0.0, f"intact leak {leak} at {i}"
         assert np.all(s["Hd"] <= s["H0"] + 1e-7)
-    s_ink = scene(kai, "p0-ink", size, "train", mode="ink_only", background=False)
+    if native_scale:
+        s_ink = scene_native_sheet(
+            kai, "p0-ink", roi_size=size, parent_size=parent_sz, split="train", mode="ink_only", background=False
+        )
+    else:
+        s_ink = scene(kai, "p0-ink", size, "train", mode="ink_only", background=False)
     assert float(np.abs(s_ink["Hd"] - s_ink["H0"]).max()) == 0.0
 
     # 4) Short rubbing/ink health check (V7.1 §2.2, <= 30 min, cached contact fields!)
@@ -422,7 +441,19 @@ def run_p0(
         "psf": 0.95,
     }
     cal_start = time.monotonic()
-    real = _sample_real_256(rb, "train", ("intact",), 512, size, 111).chunk(2)
+    if native_scale:
+        _p, _pv, r_roi, _rv, _ctx, _ = rb.sample_native_patch_batch(
+            "train",
+            111,
+            64 if smoke else 256,
+            parent_size=parent_sz,
+            roi_size=size,
+            device=torch.device("cpu"),
+            kinds=("intact",),
+        )
+        real = r_roi.chunk(2)
+    else:
+        real = _sample_real_256(rb, "train", ("intact",), 512, size, 111).chunk(2)
 
     def stats(x):
         return np.percentile(x.numpy()[..., ::4, ::4], [10, 50, 90])
@@ -430,23 +461,37 @@ def run_p0(
     target = [stats(x) for x in real]
 
     def anchors(split, n):
-        batch = [
-            scene(
-                kai,
-                f"p0-rub/{split}/{i}",
-                size,
-                "train",
-                mode="clean",
-                background=False,
-            )
-            for i in range(n)
-        ]
+        if native_scale:
+            batch = [
+                scene_native_sheet(
+                    kai,
+                    f"p0-rub/{split}/{i}",
+                    roi_size=size,
+                    parent_size=parent_sz,
+                    split="train",
+                    mode="clean",
+                    background=False,
+                )
+                for i in range(n)
+            ]
+        else:
+            batch = [
+                scene(
+                    kai,
+                    f"p0-rub/{split}/{i}",
+                    size,
+                    "train",
+                    mode="clean",
+                    background=False,
+                )
+                for i in range(n)
+            ]
         hd = torch.from_numpy(np.stack([s["Hd"] for s in batch])).to(device)[:, None]
-        gap = torch.cat([renderer.gap(x, size, scales=scales) for x in hd.split(16)])
+        gap = torch.cat([renderer.gap(x, size, scales=scales) for x in hd.split(8 if native_scale else 16)])
         return gap, [s["meta"] for s in batch]
 
-    tune = anchors(0, 8 if smoke else 64)
-    check = anchors(1, 8 if smoke else 64)
+    tune = anchors(0, 8 if smoke else 48)
+    check = anchors(1, 8 if smoke else 48)
 
     def score(cand, idx):
         gap, metas = (tune, check)[idx]
@@ -505,11 +550,13 @@ def run_p0(
         attention=bool(cfg["yd"]["attention"]),
         use_grid=bool(cfg["yd"]["use_grid"]),
         grid_amp=float(cfg["yd"]["grid_amp"]),
+        grid_size=grid_size,
     ).to(device)
     critic = ImageCritic(base=int(cfg["ds"]["critic_base_channels"])).to(device)
     yd_params = sum(p.numel() for p in yd.parameters())
     cr_params = sum(p.numel() for p in critic.parameters())
-    p_img, p_val, r_img, r_val, _ctx, _ = rb.sample_parent_batch(
+    sampler_fn = rb.sample_native_patch_batch if native_scale else rb.sample_parent_batch
+    p_img, p_val, r_img, r_val, _ctx, _ = sampler_fn(
         "train", 77, 2, parent_size=parent_sz, roi_size=size, device=device
     )
     with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -583,6 +630,9 @@ def train_yd_arm(
     size = int(cfg["renderer"]["central_roi"])
     parent_sz = int(cfg["renderer"]["parent_crop"])
     scales = tuple(int(x) for x in cfg["renderer"]["scales"])
+    native_scale = bool(cfg["renderer"].get("native_scale", False))
+    grid_size = int(cfg["yd"].get("grid_size", 4))
+    sampler_fn = rb.sample_native_patch_batch if native_scale else rb.sample_parent_batch
     bs_sim = int(cfg["yd"]["batch_synth"])
     bs_real = int(cfg["yd"]["batch_real"])
     sources = unique_count(bs_sim)
@@ -650,6 +700,7 @@ def train_yd_arm(
         attention=bool(cfg["yd"]["attention"]),
         use_grid=bool(cfg["yd"]["use_grid"]),
         grid_amp=float(cfg["yd"]["grid_amp"]),
+        grid_size=grid_size,
         eta_defaults={
             "fixed_psf": float((cr_cfg or {}).get("psf", 0.95)),
             "fixed_gamma": float((cr_cfg or {}).get("gamma", 1.50)),
@@ -739,7 +790,18 @@ def train_yd_arm(
         torch.cuda.synchronize()
         nv = 8 if smoke else 48
         ev_v3 = evaluate_synth_split(
-            ema, renderer_fwd, kai, cr_cfg, None, size, device, "v3", nv, scales
+            ema,
+            renderer_fwd,
+            kai,
+            cr_cfg,
+            None,
+            size,
+            device,
+            "v3",
+            nv,
+            scales,
+            parent_size=parent_sz,
+            native_scale=native_scale,
         )
         ev_ood = evaluate_synth_split(
             ema,
@@ -753,8 +815,19 @@ def train_yd_arm(
             nv,
             scales,
             multi_ink_views=2,
+            parent_size=parent_sz,
+            native_scale=native_scale,
         )
-        ev_ph = evaluate_phantom_suite(ema, renderer_fwd, cr_cfg, size, device, scales)
+        ev_ph = evaluate_phantom_suite(
+            ema,
+            renderer_fwd,
+            cr_cfg,
+            size,
+            device,
+            scales,
+            parent_size=parent_sz,
+            native_scale=native_scale,
+        )
         ev_r = evaluate_real_split(
             ema,
             renderer_bwd,
@@ -767,6 +840,7 @@ def train_yd_arm(
             n_samples=8 if smoke else 32,
             gallery_rows=6,
             scales=scales,
+            native_scale=native_scale,
         )
         info = {
             "step": step,
@@ -798,8 +872,10 @@ def train_yd_arm(
             workers,
             size,
             bank=Path(cfg["data"]["kai_bank"]),
-            slots=workers * 8,
+            slots=workers * 6,
             controls=False,
+            parent_size=parent_sz,
+            native_sheet=native_scale,
         )
         if use_pairs
         else None
@@ -807,7 +883,7 @@ def train_yd_arm(
     pref = None
     staging = (
         Staging(
-            (sources, 1, parent(size), parent(size)),
+            (sources, 1, parent_sz, parent_sz),
             cfg["hardware"]["pinned_staging_buffers"],
         )
         if use_pairs
@@ -900,7 +976,7 @@ def train_yd_arm(
                     synth_seen += bs_sim
 
                 if do_real:
-                    p_img, p_val, r_img, r_val, _ctx, _ = rb.sample_parent_batch(
+                    p_img, p_val, r_img, r_val, _ctx, _ = sampler_fn(
                         "train",
                         key(data_seed, "real", step),
                         bs_real,
@@ -1116,8 +1192,9 @@ def run_p2_ds_calibration(
         )
 
     dcfg = cfg["ds"]
-    size = int(cfg["renderer"]["central_roi"])
-    scales = tuple(int(x) for x in cfg["renderer"]["scales"])
+    # P2 DS calibration stays completely independent as a single-character synthesizer (256 ROI).
+    size = int(dcfg.get("central_roi", 256))
+    scales = tuple(int(x) for x in dcfg.get("scales", (7, 21)))
     particles = 16 if smoke else int(dcfg["particles"])
     n_anc = 4 if smoke else int(dcfg["common_anchors"])
     c_base = int(dcfg["critic_base_channels"])
@@ -1550,6 +1627,7 @@ def main() -> None:
             attention=bool(cfg["yd"]["attention"]),
             use_grid=bool(cfg["yd"]["use_grid"]),
             grid_amp=float(cfg["yd"]["grid_amp"]),
+            grid_size=int(cfg["yd"].get("grid_size", 4)),
         )
         _atomic_torch_save(init_pt, {"model": m0.state_dict(), "ema": m0.state_dict()})
         del m0
@@ -1594,10 +1672,24 @@ def main() -> None:
     )
 
     torch.cuda.empty_cache()
-    # P2: Critic calibration DS0 -> DS1
-    ds1_state = run_p2_ds_calibration(
-        cfg, kai, rb, renderer_fwd, cr_cfg, device, out, smoke=args.smoke
+    # P2: Critic calibration DS0 -> DS1 (independent single-char 256 synthesizer!)
+    ds_r_cfg = cfg["ds"]
+    renderer_ds = (
+        Renderer(
+            mode=r_cfg["mode"],
+            eps=r_cfg["eps"],
+            drop=r_cfg["drop"],
+            chunk=int(r_cfg["fwd_chunk"]),
+            fast=r_cfg["fast"],
+        )
+        .to(device)
+        .eval()
+        .requires_grad_(False)
     )
+    ds1_state = run_p2_ds_calibration(
+        cfg, kai, rb, renderer_ds, cr_cfg, device, out, smoke=args.smoke
+    )
+    del renderer_ds
 
     torch.cuda.empty_cache()
     # P3: C (DS1) vs B-cont (DS0) forked from exact B_base (B/final.pt)
@@ -1746,6 +1838,8 @@ def main() -> None:
                 tuple(cfg["yd"]["channels"]),
                 attention=cfg["yd"]["attention"],
                 use_grid=cfg["yd"]["use_grid"],
+                grid_amp=float(cfg["yd"]["grid_amp"]),
+                grid_size=int(cfg["yd"].get("grid_size", 4)),
             )
             _atomic_torch_save(second_init, {"ema": fresh.state_dict()})
         for name, paired in [("B2", True), ("A2", False)]:
@@ -1825,6 +1919,7 @@ def main() -> None:
             attention=cfg["yd"]["attention"],
             use_grid=cfg["yd"]["use_grid"],
             grid_amp=cfg["yd"]["grid_amp"],
+            grid_size=int(cfg["yd"].get("grid_size", 4)),
             eta_defaults={"fixed_psf": cr_cfg["psf"], "fixed_gamma": cr_cfg["gamma"]},
         )
         .to(device)
@@ -1837,6 +1932,7 @@ def main() -> None:
     size = int(r_cfg["central_roi"])
     parent_sz = int(r_cfg["parent_crop"])
     scales = tuple(int(x) for x in r_cfg["scales"])
+    native_scale = bool(r_cfg.get("native_scale", False))
     nv = 8 if args.smoke else 128
     ev_sim = evaluate_synth_split(
         m_fin,
@@ -1851,6 +1947,8 @@ def main() -> None:
         scales,
         multi_ink_views=3,
         split="val" if args.smoke else "test",
+        parent_size=parent_sz,
+        native_scale=native_scale,
     )
     ev_ood = evaluate_synth_split(
         m_fin,
@@ -1865,8 +1963,19 @@ def main() -> None:
         scales,
         multi_ink_views=3,
         split="val" if args.smoke else "test",
+        parent_size=parent_sz,
+        native_scale=native_scale,
     )
-    ev_ph = evaluate_phantom_suite(m_fin, renderer_fwd, cr_cfg, size, device, scales)
+    ev_ph = evaluate_phantom_suite(
+        m_fin,
+        renderer_fwd,
+        cr_cfg,
+        size,
+        device,
+        scales,
+        parent_size=parent_sz,
+        native_scale=native_scale,
+    )
     ev_rval = evaluate_real_split(
         m_fin,
         renderer_bwd,
@@ -1879,6 +1988,7 @@ def main() -> None:
         n_samples=8 if args.smoke else 64,
         gallery_rows=10,
         scales=scales,
+        native_scale=native_scale,
     )
     ev_rtest = None
     ev490 = None
@@ -1899,6 +2009,7 @@ def main() -> None:
                     n_samples=512,
                     gallery_rows=10,
                     scales=scales,
+                    native_scale=native_scale,
                 ),
             )
         ev_rtest = read(test_file)
@@ -1912,6 +2023,7 @@ def main() -> None:
         parent_sz,
         args.smoke,
         include_candidate=cv is not None,
+        native_scale=native_scale,
     )
     arms = {
         x["arm"]: x
