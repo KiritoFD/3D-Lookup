@@ -12,16 +12,18 @@ from benchmarks.stele_joint_eval.degradation_sim.simulator_v3 import (
 
 from .common import SEED, radii, streams
 
+# Pre-aligned black-background white-stroke rubbing defaults (locked except narrow psf/paper)
 RANGES = {
-    "ink": (0.4, 4.0),
-    "black": (0.015, 0.20),
-    "paper": (0.75, 1.0),
-    "psf": (0.0, 2.0),
-    "gamma": (0.7, 1.5),
-    "uneven": (0.0, 0.65),
+    "psf": (0.75, 1.35),
+    "paper": (0.78, 0.92),
 }
 BOUNDS = {
-    **RANGES,
+    "ink": (1.8, 7.5),
+    "black": (0.0, 0.14),
+    "paper": (0.75, 1.0),
+    "psf": (0.0, 2.0),
+    "gamma": (0.7, 2.2),
+    "uneven": (0.0, 0.65),
     "tau": (0.03, 0.5),
     "temp": (0.02, 0.3),
     "fade": (0.0, 0.98),
@@ -36,19 +38,20 @@ def view_recipe(meta, view=0, override=None):
     seed_rub = int(rub.integers(2**62))
     seed_capture = int(cam.integers(2**62))
     mode = meta["theta_g"]["mode"]
+    # Pre-aligned rubbing/contrast baseline (ink, black, uneven, gamma tightly fixed)
     params = {
-        "ink": float(rub.uniform(1.9, 4)),
-        "black": float(rub.uniform(0.015, 0.10)),
-        "paper": float(rub.uniform(0.8, 0.97)),
-        "psf": float(cam.uniform(0.25, 1.3)),
-        "gamma": float(cam.uniform(0.85, 1.25)),
-        "uneven": float(rub.uniform(0.08, 0.55)),
-        "tau": float(rub.uniform(0.10, 0.28)),
-        "temp": float(rub.uniform(0.03, 0.09)),
+        "ink": float(rub.uniform(4.2, 5.2)),
+        "black": float(rub.uniform(0.02, 0.05)),
+        "paper": float(rub.uniform(0.80, 0.91)),
+        "psf": float(cam.uniform(0.80, 1.30)),
+        "gamma": float(cam.uniform(1.45, 1.58)),
+        "uneven": float(rub.uniform(0.22, 0.35)),
+        "tau": float(rub.uniform(0.12, 0.24)),
+        "temp": float(rub.uniform(0.035, 0.075)),
         "fade": float(
-            rub.uniform(0.68, 0.98) if mode == "ink_only" else rub.uniform(0.0, 0.43)
+            rub.uniform(0.68, 0.95) if mode == "ink_only" else rub.uniform(0.0, 0.12)
         ),
-        "stain": float(rub.uniform(-0.025, 0.025)),
+        "stain": float(rub.uniform(-0.015, 0.015)),
     }
     for k, v in (override or {}).items():
         if not BOUNDS[k][0] <= v <= BOUNDS[k][1]:

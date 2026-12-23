@@ -313,9 +313,47 @@ def scene(
         rec_v3["add_crack"] = True
     if scenario == "E" and tier == "extreme":
         rec_v3["add_crack"] = True
-    for k, v in (overrides or {}).items():
-        if k in rec_v3:
-            rec_v3[k] = float(v)
+
+    # Unified V3 learnable `Cg` override interface (every key actually modifies Hd!)
+    if overrides:
+        if "loc_mode" in overrides and overrides["loc_mode"] is not None:
+            rec_v3["loc_mode"] = str(overrides["loc_mode"])
+        if "texture" in overrides and overrides["texture"] is not None:
+            rec_v3["texture"] = str(overrides["texture"])
+        if "loc_offset_x" in overrides or "loc_offset_y" in overrides:
+            ox = float(overrides.get("loc_offset_x", rec_v3["loc_offset"][0]))
+            oy = float(overrides.get("loc_offset_y", rec_v3["loc_offset"][1]))
+            rec_v3["loc_offset"] = (ox, oy)
+            # Ensure multi_spot/spot/center/half_cliff all move visibly under offset overrides
+            extra = dict(rec_v3.get("loc_extra") or {})
+            if rec_v3["loc_mode"] == "multi_spot" and "spots" in extra:
+                extra["spots"] = [
+                    [sp[0] + ox * 0.5, sp[1] + oy * 0.5, sp[2], sp[3], sp[4]]
+                    for sp in extra["spots"]
+                ]
+            rec_v3["loc_extra"] = extra
+        for k in ("cov", "loc_strength", "grain", "edge", "depth", "rough", "depth_var", "pit_scale"):
+            if k in overrides and overrides[k] is not None:
+                val = float(overrides[k])
+                if k == "cov":
+                    val = float(np.clip(val, 0.0 if mode == "clean" else 0.01, 0.92))
+                elif k == "loc_strength":
+                    val = float(np.clip(val, 0.0, 4.0))
+                elif k == "grain":
+                    val = float(np.clip(val, 0.5, 2.0))
+                elif k == "edge":
+                    val = float(np.clip(val, 0.2, 2.0))
+                elif k == "depth_var":
+                    val = float(np.clip(val, 0.1, 1.8))
+                elif k == "pit_scale":
+                    val = float(np.clip(val, 0.18, 1.0))
+                rec_v3[k] = val
+        # Respect clean scenes even if unrelated overrides are present
+        if mode == "clean":
+            rec_v3["cov"] = 0.0
+            rec_v3["depth"] = 0.0
+            rec_v3["rough"] = 0.0
+            rec_v3["add_crack"] = False
 
     # Verified V3 intact carving height H0 (ZERO glyph deformation!)
     dist = cv2.distanceTransform((glyph > 0.42).astype(np.uint8), cv2.DIST_L2, 5).astype(np.float32)
@@ -412,7 +450,8 @@ def scene(
             pad = n - gn
             v = cv2.copyMakeBorder(gw, pad // 2, pad - pad // 2, pad // 2, pad - pad // 2, cv2.BORDER_REFLECT_101)
     v = _norm(v + 0.16 * drift)
-    pits = expit((v + 0.10) / 0.43).astype(np.float32)
+    pit_scale = float(rec_v3.get("pit_scale", 0.43))
+    pits = expit((v + 0.10) / max(0.18, pit_scale)).astype(np.float32)
 
     depth = float(rec_v3["depth"])
     rough = float(rec_v3["rough"])

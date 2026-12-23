@@ -1,0 +1,50 @@
+experiment: v61_learnsim_v1
+seed: 20261223
+
+data:
+  size: 256
+  kai_bank: runs/v61/kai_sw1
+  real_bank: runs/v61/real_full_fphdr
+
+d_net:
+  channels: [32, 64, 128, 256, 256]
+  hypotheses: 1
+  input_size: 256
+  use_context: false
+  predict: relative_damaged_height
+  precision: bf16
+
+critic:
+  base_channels: 32
+  patch_sizes: [32, 64]
+  global_branch: true
+
+simulator:
+  learned_proxy: false
+  calibrate_geometry: true
+  calibrate_rubbing: true
+  wide_prior_fraction: 0.30
+
+p1:
+  rounds: 2
+  particles: 256
+  common_anchors: 8
+  critic_steps: 400
+  beta: 0.45
+
+p2:
+  rounds: 5
+  particles: 384
+  common_anchors: 8
+  critic_steps: 600
+  beta: 0.55
+  cpu_workers: 32
+
+p3:
+  steps: 25000
+  batch_size: 64
+  cpu_workers: 24
+  lr: 0.0003
+  lr_min: 0.00003
+  warmup: 500
+  val_every: 2500
