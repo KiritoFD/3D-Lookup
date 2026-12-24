@@ -248,24 +248,56 @@ def _cells_field(rng: np.random.Generator, n_canvas: int, px_scale: float,
 
 
 def _crack_field(rng: np.random.Generator, n_canvas: int, px_scale: float,
-                 n_cracks: int = 2) -> tuple[np.ndarray, float]:
-    """Brittle jagged 1-2px rock fracture grooves (scaled by px_scale)."""
+                 n_cracks: int = 2,
+                 crop_xy: tuple[int, int] | None = None,
+                 crop_size: int | None = None) -> tuple[np.ndarray, float]:
+    """Brittle jagged 1-2px rock fracture grooves (scaled by px_scale).
+
+    When `crop_xy` and `crop_size` are given, anchors at least the primary cracks
+    through/near the target crop window at diverse offsets and angles (with optional
+    secondary branching) instead of randomly missing the crop on the 3x canvas.
+    """
     im = np.zeros((n_canvas, n_canvas), np.float32)
     widths = []
-    for _ in range(n_cracks):
-        p = np.array([rng.uniform(0.1 * n_canvas, 0.9 * n_canvas),
-                      rng.uniform(0.1 * n_canvas, 0.9 * n_canvas)], dtype=np.float32)
-        ang = float(rng.uniform(0, 2 * math.pi))
+    for ci in range(n_cracks):
+        if crop_xy is not None and crop_size is not None:
+            x0, y0 = crop_xy
+            R = float(crop_size)
+            # Pick a pass-through point inside the crop (diverse edges/corners/center)
+            tx = x0 + float(rng.uniform(0.08, 0.92)) * R
+            ty = y0 + float(rng.uniform(0.08, 0.92)) * R
+            # Choose crack direction (full 360°, with slight preference for diagonal/horiz/vert)
+            ang = float(rng.uniform(0.0, 2.0 * math.pi))
+            back = float(rng.uniform(0.35, 0.85)) * R
+            p = np.array([tx - math.cos(ang) * back, ty - math.sin(ang) * back], dtype=np.float32)
+        else:
+            p = np.array([rng.uniform(0.1 * n_canvas, 0.9 * n_canvas),
+                          rng.uniform(0.1 * n_canvas, 0.9 * n_canvas)], dtype=np.float32)
+            ang = float(rng.uniform(0, 2 * math.pi))
         w = max(1, int(round(rng.uniform(1.0, 2.4) * px_scale)))
         widths.append(w)
         n_seg = int(rng.integers(10, 20))
-        for _k in range(n_seg):
-            ang += float(rng.normal(0.0, 0.38))
-            step = float(rng.uniform(10.0, 30.0)) * px_scale
+        branch_pts = []
+        for k in range(n_seg):
+            ang += float(rng.normal(0.0, 0.34))
+            step = float(rng.uniform(8.0, 24.0)) * px_scale
             z = p + np.array([math.cos(ang), math.sin(ang)], dtype=np.float32) * step
             cv2.line(im, (int(p[0]), int(p[1])), (int(z[0]), int(z[1])),
                      float(rng.uniform(0.75, 1.35)), w)
+            if ci == 0 and 2 <= k <= n_seg - 4 and rng.random() < 0.12:
+                branch_pts.append((z.copy(), ang + float(rng.choice([-1, 1]) * rng.uniform(0.45, 1.15))))
             p = z
+        # Optional hairline secondary fracture branch
+        if branch_pts and rng.random() < 0.55:
+            bp, bang = branch_pts[int(rng.integers(0, len(branch_pts)))]
+            bw = max(1, int(round(w * 0.65)))
+            for _k in range(int(rng.integers(4, 10))):
+                bang += float(rng.normal(0.0, 0.32))
+                bstep = float(rng.uniform(6.0, 16.0)) * px_scale
+                bz = bp + np.array([math.cos(bang), math.sin(bang)], dtype=np.float32) * bstep
+                cv2.line(im, (int(bp[0]), int(bp[1])), (int(bz[0]), int(bz[1])),
+                         float(rng.uniform(0.55, 1.05)), bw)
+                bp = bz
     return np.maximum(0.0, _blur(im, 0.55 * px_scale)), float(np.mean(widths)) if widths else 0.0
 
 
@@ -493,37 +525,96 @@ class FractureFloorScene:
         raise ValueError(f"Unknown camera mode: {mode}")
 
     def _spatial_bias(self, loc_mode: str, loc_angle: float, loc_offset: tuple[float, float],
-                      loc_strength: float) -> np.ndarray:
-        """Spatial bias field in crop coordinates (extended smoothly to full canvas)
-        so damage concentrates off-center: corners, edges, halves, diagonal bands, or spots."""
+                      loc_strength: float, loc_anchor: str = "glyph",
+                      loc_extra: dict | None = None) -> np.ndarray:
+        """Spatial bias field in glyph- or crop-anchored coordinates covering 12 modes:
+        corner, opposite_corners, edge, half_cliff, spot, center, multi_spot,
+        diagonal, strip, ring, neighbor_gap, uniform.
+        """
         if loc_mode == "uniform" or loc_strength <= 0.0:
             return np.zeros((self.N, self.N), dtype=np.float32)
         x0, y0 = self.xy
         R = float(self.size)
         yy, xx = np.mgrid[:self.N, :self.N].astype(np.float32)
-        # Normalized coords centered on the crop window ([-1, 1] spans the crop)
-        nx = (xx - (x0 + R * 0.5)) / (R * 0.5)
-        ny = (yy - (y0 + R * 0.5)) / (R * 0.5)
+        if loc_anchor == "glyph":
+            ax, ay = float(self.center[0]), float(self.center[1])
+            scale_r = R * 0.42  # normalized to typical glyph half-extent
+        else:
+            ax, ay = x0 + R * 0.5, y0 + R * 0.5
+            scale_r = R * 0.5
+        nx = (xx - ax) / max(1.0, scale_r)
+        ny = (yy - ay) / max(1.0, scale_r)
         dx, dy = float(loc_offset[0]), float(loc_offset[1])
         ca, sa = math.cos(loc_angle), math.sin(loc_angle)
+        ex = loc_extra or {}
+
         if loc_mode == "edge":
-            # Linear ramp pushing damage toward one edge / side
             raw = ca * nx + sa * ny
+        elif loc_mode == "half_cliff":
+            # Sharp linear step cutting across the glyph at arbitrary angle & offset
+            u = ca * (nx - dx * 0.55) + sa * (ny - dy * 0.55)
+            steep = float(ex.get("steep", 4.5))
+            raw = expit(u * steep) - 0.5
         elif loc_mode == "corner":
-            # Radial peak pulled strongly toward one corner or outer margin
-            r2 = (nx - dx) ** 2 + (ny - dy) ** 2
+            r2 = ((nx - dx) / 0.95) ** 2 + ((ny - dy) / 0.95) ** 2
             raw = -0.85 * r2 + 1.0
+        elif loc_mode == "opposite_corners":
+            # Two diagonally opposite corners simultaneously damaged
+            r1 = (nx - dx) ** 2 + (ny - dy) ** 2
+            r2 = (nx + dx) ** 2 + (ny + dy) ** 2
+            raw = np.maximum(np.exp(-0.95 * r1), np.exp(-0.95 * r2))
         elif loc_mode == "spot":
-            # Localized off-center weathering pocket (leaves rest of glyph crisp)
-            r2 = ((nx - dx) / 0.72) ** 2 + ((ny - dy) / 0.85) ** 2
+            rx = float(ex.get("rx", 0.72))
+            ry = float(ex.get("ry", 0.85))
+            ux = ca * (nx - dx) + sa * (ny - dy)
+            uy = -sa * (nx - dx) + ca * (ny - dy)
+            r2 = (ux / rx) ** 2 + (uy / ry) ** 2
             raw = 1.6 * np.exp(-0.75 * r2) - 0.5
+        elif loc_mode == "center":
+            # Damage concentrated inside the middle of the character (outer radicals survive)
+            rx = float(ex.get("rx", 0.70))
+            ry = float(ex.get("ry", 0.70))
+            ux = ca * (nx - dx * 0.25) + sa * (ny - dy * 0.25)
+            uy = -sa * (nx - dx * 0.25) + ca * (ny - dy * 0.25)
+            raw = 1.8 * np.exp(-1.05 * ((ux / rx) ** 2 + (uy / ry) ** 2)) - 0.5
+        elif loc_mode == "multi_spot":
+            # 2-3 disjoint pockets scattered asymmetrically on different strokes/radicals
+            spots = ex.get("spots") or [(dx, dy, 0.52, 0.62, 0.0), (-dx * 0.85, -dy * 0.75, 0.48, 0.58, 0.8)]
+            acc = np.zeros_like(nx)
+            for sx_c, sy_c, rx, ry, ang_s in spots:
+                cs, sn = math.cos(ang_s), math.sin(ang_s)
+                ux = cs * (nx - sx_c) + sn * (ny - sy_c)
+                uy = -sn * (nx - sx_c) + cs * (ny - sy_c)
+                r2 = (ux / max(0.2, rx)) ** 2 + (uy / max(0.2, ry)) ** 2
+                acc = np.maximum(acc, np.exp(-1.15 * r2))
+            raw = acc
         elif loc_mode == "diagonal":
-            # Diagonal fracture/spall band shifted off-center
+            bw = float(ex.get("band_w", 1.1))
             u = ca * (nx - dx * 0.5) + sa * (ny - dy * 0.5)
-            raw = 1.4 * np.exp(-1.1 * (u ** 2)) - 0.4
+            raw = 1.4 * np.exp(-bw * (u ** 2)) - 0.4
+        elif loc_mode == "strip":
+            # Narrow horizontal or vertical band/seam cutting across any offset
+            bw = float(ex.get("band_w", 3.2))
+            u = ca * (nx - dx * 0.65) + sa * (ny - dy * 0.65)
+            raw = 1.6 * np.exp(-bw * (u ** 2)) - 0.4
+        elif loc_mode == "ring":
+            # Perimeter/frame erosion around outer edges while center survives
+            rad = np.sqrt(((nx - dx * 0.15) * 1.0) ** 2 + ((ny - dy * 0.15) * 1.0) ** 2)
+            raw = np.clip(rad - 0.35, -0.5, 2.0)
+        elif loc_mode == "neighbor_gap":
+            # Bleed damage along the border between target glyph and an adjacent neighbor
+            if self.neighbors:
+                ni = int(ex.get("neighbor_idx", 0)) % len(self.neighbors)
+                ncx, ncy = self.neighbors[ni]["center"]
+                mx = 0.5 * (self.center[0] + ncx)
+                my = 0.5 * (self.center[1] + ncy)
+                gx = (xx - mx) / max(1.0, scale_r)
+                gy = (yy - my) / max(1.0, scale_r)
+                raw = np.exp(-1.1 * (gx * gx + gy * gy))
+            else:
+                raw = ca * nx + sa * ny
         else:
             raw = np.zeros_like(nx)
-        # Normalize variance relative to crop window so strength is predictable
         roi = raw[y0:y0 + self.size, x0:x0 + self.size]
         raw = (raw - float(roi.mean())) / (float(roi.std()) + EPS)
         return (raw * float(loc_strength)).astype(np.float32)
@@ -534,9 +625,11 @@ class FractureFloorScene:
                  add_crack: bool = False, n_cracks: int = 2,
                  loc_mode: str = "edge", loc_angle: float = 0.0,
                  loc_offset: tuple[float, float] = (0.65, 0.55),
-                 loc_strength: float = 0.95):
+                 loc_strength: float = 0.95, loc_anchor: str = "glyph",
+                 loc_extra: dict | None = None):
         z_stoch = _norm(macro * (1.15 * self.coarse + 0.65 * self.lf + 0.45 * self.reg) + 0.18 * self.spec)
-        bias = self._spatial_bias(loc_mode, loc_angle, loc_offset, loc_strength)
+        bias = self._spatial_bias(loc_mode, loc_angle, loc_offset, loc_strength,
+                                  loc_anchor=loc_anchor, loc_extra=loc_extra)
         z = _norm(z_stoch + bias)
         env = _smooth_mask(z, cov, self.xy, self.size, edge)
 
@@ -584,17 +677,19 @@ class FractureFloorScene:
         crack_s = np.zeros_like(S)
         if add_crack:
             rc = np.random.default_rng(self.seed + 9193)
-            cf, crack_w = _crack_field(rc, self.N, self.px_scale, n_cracks=n_cracks)
+            cf, crack_w = _crack_field(rc, self.N, self.px_scale, n_cracks=n_cracks,
+                                       crop_xy=self.xy, crop_size=self.size)
             crack_s = cf * max(0.85, depth)
             S = np.maximum(S, crack_s)
 
         h = np.minimum(self.h0, self.base - S).astype(np.float32)
         he = np.minimum(self.h0empty, self.base - S).astype(np.float32)
-        return h, he, S, env, v, pits, crack_s, crack_w
+        return h, he, S, env, v, pits, crack_s, crack_w, bias
 
     def rub(self, h: np.ndarray, env: np.ndarray, v: np.ndarray, ink: float,
             obs_cov: float | None, mode: str = "soft", tone: str = "dark_stele",
-            contact: str = "local", pressure: float = 0.105, sharp_2d: bool = False):
+            contact: str = "local", pressure: float = 0.105, sharp_2d: bool = False,
+            spatial_bias: np.ndarray | None = None):
         s = self.px_scale
         if contact == "global":
             P = 0.40 * _support(h, 4 * s) + 0.60 * _support(h, 16 * s)
@@ -619,8 +714,10 @@ class FractureFloorScene:
         elif obs_cov <= 0.0:
             obs = np.zeros_like(env, dtype=np.float32)
         else:
-            obs = _smooth_mask(_norm(0.8 * self.coarse + 0.55 * self.lf + 0.5 * self.spec),
-                               obs_cov, self.xy, self.size, 0.55 if sharp_2d else 0.6)
+            base_obs = _norm(0.8 * self.coarse + 0.55 * self.lf + 0.5 * self.spec)
+            if spatial_bias is not None:
+                base_obs = _norm(base_obs + spatial_bias)
+            obs = _smooth_mask(base_obs, obs_cov, self.xy, self.size, 0.55 if sharp_2d else 0.6)
 
         if sharp_2d:
             # High-contrast dry-paper / chalk blotches (visually realistic pure-2D damage)
@@ -658,24 +755,28 @@ class FractureFloorScene:
                add_crack: bool = False, n_cracks: int = 2, sharp_2d: bool = False,
                loc_mode: str = "edge", loc_angle: float = 0.0,
                loc_offset: tuple[float, float] = (0.65, 0.55),
-               loc_strength: float = 0.95) -> dict:
-        h, he, S, env, v, pits, crack_s, crack_w = self.material(
+               loc_strength: float = 0.95, loc_anchor: str = "glyph",
+               loc_extra: dict | None = None) -> dict:
+        h, he, S, env, v, pits, crack_s, crack_w, bias = self.material(
             cov=cov, depth=depth, texture=texture, rough=rough, macro=macro,
             grain=grain, edge=edge, depth_var=depth_var,
             add_crack=add_crack, n_cracks=n_cracks,
             loc_mode=loc_mode, loc_angle=loc_angle,
             loc_offset=loc_offset, loc_strength=loc_strength,
+            loc_anchor=loc_anchor, loc_extra=loc_extra,
         )
         z = np.zeros_like(env, dtype=np.float32)
         clean, _ = self.rub(self.h0, z, v, 0.0, 0.0, mode=mode, tone=tone,
                             contact=contact, pressure=pressure, sharp_2d=False)
         dam, f = self.rub(h, env, v, ink, obs_cov, mode=mode, tone=tone,
-                          contact=contact, pressure=pressure, sharp_2d=sharp_2d)
+                          contact=contact, pressure=pressure, sharp_2d=sharp_2d,
+                          spatial_bias=bias)
         # Counterfactual empty-glyph renders for exact 2D glyph visibility-loss measurement
         ec, _ = self.rub(self.h0empty, z, v, 0.0, 0.0, mode=mode, tone=tone,
                          contact=contact, pressure=pressure, sharp_2d=False)
         ed, _ = self.rub(he, env, v, ink, obs_cov, mode=mode, tone=tone,
-                         contact=contact, pressure=pressure, sharp_2d=sharp_2d)
+                         contact=contact, pressure=pressure, sharp_2d=sharp_2d,
+                         spatial_bias=bias)
         assert float(np.max(h - self.h0)) <= 1e-6
 
         # Metrics on cropped target glyph
@@ -760,14 +861,94 @@ def sample_v3_recipe(tier: str, scenario: str, rng: np.random.Generator) -> dict
     edge = float(rng.uniform(0.60, 1.15))
     depth_var = float(rng.uniform(0.50, 1.15))
 
-    # Explicit off-center damage placement (rarely dead center!)
-    loc_mode = str(rng.choice(["corner", "edge", "spot", "diagonal", "uniform"],
-                              p=[0.30, 0.30, 0.20, 0.12, 0.08]))
+    # 12 diverse spatial damage location modes anchored mostly to target glyph
+    loc_modes = [
+        ("corner", 0.14),
+        ("opposite_corners", 0.07),
+        ("edge", 0.14),
+        ("half_cliff", 0.08),
+        ("spot", 0.11),
+        ("center", 0.08),
+        ("multi_spot", 0.12),
+        ("diagonal", 0.07),
+        ("strip", 0.06),
+        ("ring", 0.05),
+        ("neighbor_gap", 0.04),
+        ("uniform", 0.04),
+    ]
+    lm_names = [m for m, _ in loc_modes]
+    lm_probs = [p for _, p in loc_modes]
+    loc_mode = str(rng.choice(lm_names, p=lm_probs))
+    loc_anchor = "crop" if (loc_mode in ("neighbor_gap", "ring") or rng.random() < 0.20) else "glyph"
     loc_angle = float(rng.uniform(0.0, 2.0 * math.pi))
-    ang_off = float(rng.uniform(0.0, 2.0 * math.pi))
-    rad_off = float(rng.uniform(0.58, 1.05))
-    loc_offset = (round(rad_off * math.cos(ang_off), 3), round(rad_off * math.sin(ang_off), 3))
-    loc_strength = 0.0 if loc_mode == "uniform" else float(rng.uniform(0.85, 1.55))
+    loc_extra: dict = {}
+    if loc_mode == "corner":
+        # Full 4-quadrant coverage with angular jitter
+        q_ang = float(rng.choice([0.25, 0.75, 1.25, 1.75]) * math.pi + rng.uniform(-0.28, 0.28))
+        rad_off = float(rng.uniform(0.65, 1.20))
+        loc_offset = (round(rad_off * math.cos(q_ang), 3), round(rad_off * math.sin(q_ang), 3))
+    elif loc_mode == "opposite_corners":
+        q_ang = float(rng.choice([0.25, 0.75]) * math.pi + rng.uniform(-0.25, 0.25))
+        rad_off = float(rng.uniform(0.72, 1.15))
+        loc_offset = (round(rad_off * math.cos(q_ang), 3), round(rad_off * math.sin(q_ang), 3))
+    elif loc_mode == "edge":
+        # Slight emphasis on cardinal axes (L/R/T/B radicals) + full arbitrary angles
+        if rng.random() < 0.55:
+            loc_angle = float(rng.choice([0.0, 0.5, 1.0, 1.5]) * math.pi + rng.uniform(-0.22, 0.22))
+        loc_offset = (0.0, 0.0)
+    elif loc_mode == "half_cliff":
+        if rng.random() < 0.55:
+            loc_angle = float(rng.choice([0.0, 0.5, 1.0, 1.5]) * math.pi + rng.uniform(-0.25, 0.25))
+        shift = float(rng.uniform(-0.55, 0.55))
+        loc_offset = (round(shift * math.cos(loc_angle), 3), round(shift * math.sin(loc_angle), 3))
+        loc_extra = {"steep": round(float(rng.uniform(3.2, 6.5)), 2)}
+    elif loc_mode == "spot":
+        ang_off = float(rng.uniform(0.0, 2.0 * math.pi))
+        rad_off = float(rng.uniform(0.25, 1.12))
+        loc_offset = (round(rad_off * math.cos(ang_off), 3), round(rad_off * math.sin(ang_off), 3))
+        loc_extra = {
+            "rx": round(float(rng.uniform(0.45, 0.90)), 2),
+            "ry": round(float(rng.uniform(0.45, 0.95)), 2),
+        }
+    elif loc_mode == "center":
+        loc_offset = (round(float(rng.uniform(-0.35, 0.35)), 3), round(float(rng.uniform(-0.35, 0.35)), 3))
+        loc_extra = {
+            "rx": round(float(rng.uniform(0.45, 0.85)), 2),
+            "ry": round(float(rng.uniform(0.45, 0.85)), 2),
+        }
+    elif loc_mode == "multi_spot":
+        k_spots = int(rng.integers(2, 4))
+        spots = []
+        for si in range(k_spots):
+            sa = float(si * (2.0 * math.pi / k_spots) + rng.uniform(-0.55, 0.55))
+            sr = float(rng.uniform(0.40, 1.10))
+            spots.append([
+                round(sr * math.cos(sa), 3),
+                round(sr * math.sin(sa), 3),
+                round(float(rng.uniform(0.36, 0.68)), 2),
+                round(float(rng.uniform(0.36, 0.72)), 2),
+                round(float(rng.uniform(0.0, math.pi)), 2),
+            ])
+        loc_offset = (spots[0][0], spots[0][1])
+        loc_extra = {"spots": spots}
+    elif loc_mode == "diagonal":
+        loc_angle = float(rng.choice([0.25, 0.75]) * math.pi + rng.uniform(-0.30, 0.30))
+        shift = float(rng.uniform(-0.75, 0.75))
+        loc_offset = (round(shift * math.cos(loc_angle), 3), round(shift * math.sin(loc_angle), 3))
+        loc_extra = {"band_w": round(float(rng.uniform(0.9, 2.2)), 2)}
+    elif loc_mode == "strip":
+        loc_angle = float(rng.choice([0.0, 0.5]) * math.pi + rng.uniform(-0.22, 0.22))
+        shift = float(rng.uniform(-0.85, 0.85))
+        loc_offset = (round(shift * math.cos(loc_angle), 3), round(shift * math.sin(loc_angle), 3))
+        loc_extra = {"band_w": round(float(rng.uniform(2.0, 4.8)), 2)}
+    elif loc_mode == "ring":
+        loc_offset = (round(float(rng.uniform(-0.35, 0.35)), 3), round(float(rng.uniform(-0.35, 0.35)), 3))
+    elif loc_mode == "neighbor_gap":
+        loc_offset = (0.0, 0.0)
+        loc_extra = {"neighbor_idx": int(rng.integers(0, 8))}
+    else:
+        loc_offset = (0.0, 0.0)
+    loc_strength = 0.0 if loc_mode == "uniform" else float(rng.uniform(0.65, 2.15))
 
     if tier == "light":
         cov = float(rng.uniform(0.08, 0.18))
@@ -831,6 +1012,7 @@ def sample_v3_recipe(tier: str, scenario: str, rng: np.random.Generator) -> dict
                 add_crack=add_crack, sharp_2d=sharp_2d,
                 loc_mode=loc_mode, loc_angle=loc_angle,
                 loc_offset=loc_offset, loc_strength=loc_strength,
+                loc_anchor=loc_anchor, loc_extra=loc_extra,
                 phys_types=phys_types, app_types=app_types)
 
 
@@ -863,6 +1045,8 @@ def generate_sample_v3(sample_id: str, char: str, font: str, split: str, size: i
             sharp_2d=rec.get("sharp_2d", False),
             loc_mode=rec["loc_mode"], loc_angle=rec["loc_angle"],
             loc_offset=rec["loc_offset"], loc_strength=rec["loc_strength"],
+            loc_anchor=rec.get("loc_anchor", "glyph"),
+            loc_extra=rec.get("loc_extra"),
         )
 
     cov_cur = rec["cov"]
@@ -901,6 +1085,31 @@ def generate_sample_v3(sample_id: str, char: str, font: str, split: str, size: i
     else:
         tbox = [size // 4, size // 4, 3 * size // 4, 3 * size // 4]
 
+    # Glyph-relative damage centroid & 3x3 spatial cell for distribution auditing
+    tx1, ty1, tx2, ty2 = tbox
+    tw, th = max(1.0, float(tx2 - tx1)), max(1.0, float(ty2 - ty1))
+    tcx, tcy = 0.5 * (tx1 + tx2), 0.5 * (ty1 + ty2)
+    dm_roi = a2d[ty1:ty2, tx1:tx2]
+    gm_roi = np.clip(r["target_mask"][ty1:ty2, tx1:tx2], 0.0, 1.0)
+    w_dm = dm_roi * (0.25 + 0.75 * gm_roi)
+    w_sum = float(w_dm.sum())
+    if tier == "none" or w_sum < 1e-4:
+        dmg_centroid_norm = [0.0, 0.0]
+        dmg_loc_cell = -1
+        dmg_spread = 0.0
+    else:
+        ry, rx = np.mgrid[ty1:ty2, tx1:tx2].astype(np.float32)
+        cx_d = float((rx * w_dm).sum() / w_sum)
+        cy_d = float((ry * w_dm).sum() / w_sum)
+        ndx = float(np.clip((cx_d - tcx) / (0.5 * tw), -1.0, 1.0))
+        ndy = float(np.clip((cy_d - tcy) / (0.5 * th), -1.0, 1.0))
+        dmg_centroid_norm = [round(ndx, 4), round(ndy, 4)]
+        gx = min(2, max(0, int((cx_d - tx1) / tw * 3.0)))
+        gy = min(2, max(0, int((cy_d - ty1) / th * 3.0)))
+        dmg_loc_cell = int(gy * 3 + gx)
+        var_r = float(((((rx - cx_d) / (0.5 * tw)) ** 2 + ((ry - cy_d) / (0.5 * th)) ** 2) * w_dm).sum()) / w_sum
+        dmg_spread = round(float(math.sqrt(max(0.0, var_r))), 4)
+
     meta = {
         "sample_id": sample_id,
         "generator_version": "v3_fracture_floor",
@@ -922,6 +1131,9 @@ def generate_sample_v3(sample_id: str, char: str, font: str, split: str, size: i
             "target_bbox_xyxy_cond": tbox,
             "crop_box_in_page": [r["crop_xy"][0], r["crop_xy"][1], r["crop_xy"][0] + size, r["crop_xy"][1] + size],
             "page_size": 3 * size,
+            "damage_centroid_norm": dmg_centroid_norm,
+            "damage_loc_cell": dmg_loc_cell,
+            "damage_spread": dmg_spread,
         },
         "severity": {
             "affected_stroke_ratio": round(r["vis_loss"], 5),
