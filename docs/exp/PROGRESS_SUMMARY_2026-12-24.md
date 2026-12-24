@@ -179,6 +179,7 @@
 
 ## 十、后续路线图
 
-1. **收口当前长跑**：待 `YD V7.1` 完成 `P5/P6` 后评测一次性 `real490`；待 `Qwen21 256²→192²` 与 `HSR50` 出结果后补全对照表。
-2. **下一轮迭代**：重做去域差 `P2` DS 校准（高通/归一化域 + R1/实例噪声 + label smoothing）；评估 `Qwen3.5-0.8B` 纯文本 TE 蒸馏；推进 `StdAlignUNet v2` 教师蒸馏与双模型路由。
-3. **GGL → 修复闭环**：改进 `R3` 3D 转台视角与提示以提升召回率，将 `TinyRegionUNet` 集成接入管线替换 DGL 并补全轻损召回，产出 `Damage / Preserve / Uncertainty` 三图；部署 `Q27` 整列 plain 呈现；**待 GPU 0 释放后**再评估把 `Qwen-Image` 接入 VLM 工具。
+1. **已追加（2026-12-25 02:30 CST）**：GGL Agent 3D 工具正交消融实验已完成（`28` 臂、`5,600` 次调用、合池 `n=400` 真 `logprob` 验证），详见 [orth3d-agent-tools.md](orth3d-agent-tools.md)。核心结论：禁用检测器热图（`-7.7pp`）、启用真 `logprob` 连续打分、`det + R0 + R5_normal_antidense` 达 `AUC=0.7840 (+6.8pp)`。
+2. **收口当前长跑**：待 `YD V7.1` 完成 `P5/P6` 后评测一次性 `real490`；待 `Qwen21 256²→192²` 与 `HSR50` 出结果后补全对照表。
+3. **下一轮迭代**：重做去域差 `P2` DS 校准（高通/归一化域 + R1/实例噪声 + label smoothing）；评估 `Qwen3.5-0.8B` 纯文本 TE 蒸馏；推进 `StdAlignUNet v2` 教师蒸馏与双模型路由。
+4. **GGL → 修复闭环**：将 `TinyRegionUNet + R0/R5 logprob` 复核接入管线替换 DGL 并补全轻损召回，产出 `Damage / Preserve / Uncertainty` 三图；部署 `Q27` 整列 plain 呈现；**待 GPU 0 释放后**再评估把 `Qwen-Image` 接入 VLM 工具。
