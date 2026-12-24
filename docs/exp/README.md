@@ -8,6 +8,7 @@
 
 | 报告 | 核心对象 | 规模 / 配置 | 关键结论 |
 | --- | --- | --- | --- |
+| **[PROGRESS_SUMMARY_2026-12-24.md](PROGRESS_SUMMARY_2026-12-24.md)** | **项目总汇（2026-12-24）+ 12 页 PPTX / LaTeX** | **[`docs/ppt/1224/`](../ppt/1224/)（PPTX + Beamer `.tex` + PDF + `assets/`）** | **统合全部跨会话进展、运行中任务与失败诊断；含极简版 `YD/DS` 架构图（`YD`=灰度+深度、`DS`=Destruction Simulator）** |
 | **[qwen21-compression.md](qwen21-compression.md)** | **Qwen-Image-2.1-Turbo 轻量化（跳过视觉塔 + 纯 `BF16` + `256²→192²` 4ep 训练）** | **`Qwen3-VL-NoViT` (`15.14 GB`) / `Qwen3.5-0.8B` (`1.77 GB`)；`gc=0 + block.compile` (`bs=2×16=32`, 持久化缓存)；`128K` V3** | **`V4_skip_vit_zero` 零训 `8/8`、反事实 `4/4`；纯 `BF16` 优于 `INT8 W8A16`（`+1–6%`）；`gc=0 + compile` 提速 `1.81×`（`3.45→6.23 imgs/s`，`4.56 h/ep`）；已清理废弃缓存释放 `134 GB` 并串行启动 `256²→192²`** |
 | **[internvlu-lora-and-std-unet.md](internvlu-lora-and-std-unet.md)** | **128K Stele V3 数据集、`InternVL-U (4.3B)` LoRA 与无 TE `STD-UNet` 支线** | **128K（`27,440` 字，`12` 位置模式，`61 GB`）；`InternVL-U` `r=64` `@13K`；`S1 v1 22K` / `v2_pure 16K`** | **`InternVL-U` `15/16` 对但 `519.9 s/页` 慢于 Qwen2.1（归档）；`S1 v1` `0.47 s` 但忽略 STD；`v2_pure` 增强 `17×` STD 利用仍弱于大模型重损生成** |
 | **[fphdr-test490.md](fphdr-test490.md)** | **FPHDR `test490` 真实图批处理运行记录** | **`490` 页真实图；`serial_gpu0` 调度 + 第 178 页起切换原生 `BF16` Transformer** | **完整记录 `tmux` 运维、进度检查、断点续跑与 `INT8→BF16` 精度分界** |

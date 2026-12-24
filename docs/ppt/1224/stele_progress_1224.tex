@@ -1,0 +1,816 @@
+% !TEX program = xelatex
+% 3D-Lookup 碑刻数据构建与全项目进展汇总（12 页 Beamer 版）
+% 编译命令：xelatex -interaction=nonstopmode stele_progress_1224.tex (执行两遍)
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[UTF8,fontset=windows]{ctex}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{adjustbox}
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta,calc}
+
+\newcommand{\fitbody}[1]{%
+  \noindent\begin{adjustbox}{max width=\textwidth,max totalheight=6.78cm,center}%
+    \begin{minipage}[t]{15.6cm}#1\end{minipage}%
+  \end{adjustbox}%
+}
+
+\graphicspath{{assets/}}
+
+% ===== Palette matching stele_damage_data_construction.pptx =====
+\definecolor{bg}{HTML}{F6F3EC}
+\definecolor{teal}{HTML}{1D6B5C}
+\definecolor{mint}{HTML}{E8F3F0}
+\definecolor{minttext}{HTML}{9EDFCF}
+\definecolor{dark}{HTML}{1E2631}
+\definecolor{darktext}{HTML}{E6EBF0}
+\definecolor{cardborder}{HTML}{DDD6C8}
+\definecolor{ink}{HTML}{1B2430}
+\definecolor{bodytext}{HTML}{3B4656}
+\definecolor{muted}{HTML}{646E7A}
+\definecolor{amber}{HTML}{B36B16}
+\definecolor{amberbg}{HTML}{FBF2E4}
+\definecolor{redcol}{HTML}{B23A2E}
+\definecolor{redbg}{HTML}{F9EBE8}
+\definecolor{rowalt}{HTML}{F9F7F2}
+\definecolor{gridline}{HTML}{E2DCD0}
+
+% Fonts
+\setCJKmainfont[AutoFakeBold=2.2]{Microsoft YaHei}
+\setCJKsansfont[AutoFakeBold=2.2]{Microsoft YaHei}
+\setsansfont{Microsoft YaHei}
+\setmonofont{Consolas}
+
+% Beamer chrome cleanup
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\setbeamercolor{background canvas}{bg=bg}
+\setbeamercolor{normal text}{fg=bodytext}
+\setbeamersize{text margin left=0.58cm,text margin right=0.58cm}
+
+% ===== Helper macros =====
+\newcommand{\deckheader}[4]{%
+  % #1=badge, #2=page text, #3=title, #4=subtitle
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[teal] (current page.north west) rectangle ($(current page.north east)+(0,-0.10cm)$);
+  \end{tikzpicture}%
+  \vspace{-0.20cm}%
+  \noindent\begin{tikzpicture}[baseline=-0.5ex]
+    \node[fill=mint,rounded corners=6pt,inner xsep=9pt,inner ysep=2.6pt,
+          font=\fontsize{7.2}{8}\selectfont\bfseries,text=teal]{#1};
+  \end{tikzpicture}%
+  \hfill
+  {\fontsize{6.8}{8}\selectfont\color{muted}截至 2026-12-24 23:05 CST\hspace{0.9em}\texttt{\bfseries #2}}\\[2pt]
+  {\fontsize{15.5}{18}\selectfont\bfseries\color{ink}#3}\\[1.5pt]
+  {\fontsize{7.3}{9}\selectfont\color{muted}#4}\par\vspace{3pt}%
+}
+
+\newenvironment{cardbox}[1][teal]{%
+  \begin{tikzpicture}
+    \node[draw=cardborder,line width=0.55pt,fill=white,rounded corners=4pt,inner sep=0pt] (card) \bgroup
+      \begin{minipage}[t]{\cardw}
+        \vspace{2.5pt}\hspace{0.18cm}\begin{minipage}{\dimexpr\cardw-0.36cm\relax}
+}{%
+        \end{minipage}\vspace{4pt}
+      \end{minipage}
+    \egroup;
+    \fill[\cardaccent] ($(card.north west)+(0.04cm,0)$) rectangle ($(card.north east)+(-0.04cm,-0.06cm)$);
+  \end{tikzpicture}%
+}
+
+\newcommand{\card}[3]{%
+  % #1=accent color, #2=width, #3=content
+  \begin{tikzpicture}[baseline=(c.north)]
+    \node[draw=cardborder,line width=0.5pt,fill=white,rounded corners=3.5pt,
+          inner xsep=6pt,inner ysep=5pt,anchor=north west] (c) {%
+      \begin{minipage}[t]{\dimexpr#2-12pt\relax}\raggedright #3\end{minipage}%
+    };
+    \fill[#1] ($(c.north west)+(0.05cm,0)$) rectangle ($(c.north east)+(-0.05cm,-0.055cm)$);
+  \end{tikzpicture}%
+}
+
+\newcommand{\kpicard}[4]{%
+  % #1=accent, #2=value, #3=label, #4=sub
+  \begin{tikzpicture}[baseline=(c.north)]
+    \node[draw=cardborder,line width=0.5pt,fill=white,rounded corners=3.5pt,
+          inner xsep=7pt,inner ysep=4.5pt,anchor=north west,minimum width=3.55cm] (c) {%
+      \begin{minipage}[t]{3.05cm}\raggedright
+        {\fontsize{13.5}{15}\selectfont\bfseries\ttfamily\color{#1}#2}\\[2pt]
+        {\fontsize{7.4}{9}\selectfont\bfseries\color{ink}#3}\\[1pt]
+        {\fontsize{5.9}{7.5}\selectfont\color{muted}#4}
+      \end{minipage}%
+    };
+    \fill[#1] ($(c.north west)+(0,0.0cm)$) rectangle ($(c.south west)+(0.09cm,0)$);
+  \end{tikzpicture}%
+}
+
+\newcommand{\darkbar}[2]{%
+  \vspace{4pt}%
+  \noindent\begin{tikzpicture}
+    \node[fill=dark,rounded corners=3.5pt,inner xsep=8pt,inner ysep=4.5pt,
+          text width=\dimexpr\linewidth-16pt\relax,font=\fontsize{7.0}{9.4}\selectfont,text=darktext]{%
+      {\bfseries\color{minttext}#1}\hspace{0.5em}#2};
+  \end{tikzpicture}%
+}
+
+\newcommand{\sechead}[2]{%
+  {\fontsize{8.0}{10}\selectfont\bfseries\color{ink}#1}%
+  \hfill
+  \ifx&#2&\else
+    \begin{tikzpicture}[baseline=-0.4ex]
+      \node[fill=mint,rounded corners=5pt,inner xsep=5.5pt,inner ysep=1.5pt,
+            font=\fontsize{5.7}{7}\selectfont\bfseries,text=teal]{#2};
+    \end{tikzpicture}%
+  \fi
+  \par\vspace{2.5pt}%
+}
+
+\newcommand{\secheada}[2]{%
+  {\fontsize{8.0}{10}\selectfont\bfseries\color{ink}#1}%
+  \hfill
+  \begin{tikzpicture}[baseline=-0.4ex]
+    \node[fill=amberbg,rounded corners=5pt,inner xsep=5.5pt,inner ysep=1.5pt,
+          font=\fontsize{5.7}{7}\selectfont\bfseries,text=amber]{#2};
+  \end{tikzpicture}%
+  \par\vspace{2.5pt}%
+}
+
+\newcommand{\pill}[3]{%
+  \begin{tikzpicture}[baseline=-0.4ex]
+    \node[fill=#1,rounded corners=4pt,inner xsep=4.5pt,inner ysep=1.2pt,
+          font=\fontsize{5.6}{6.8}\selectfont\bfseries,text=#2]{#3};
+  \end{tikzpicture}%
+}
+
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{1.24}
+
+% =============================================================================
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% SLIDE 1: DATA EVOLUTION (original page 1)
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{DATA EVOLUTION}{1 / 12}{碑刻破损数据构建历程：从失败迭代到 Fracture-Floor}{按真实拓片逐轮目视审查、修正物理假设 · 每张样例仅保留前三列：左 clean ｜ 中 damaged ｜ 右 glyph / mask\_2d}
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.85cm,center}\begin{minipage}[t]{15.3cm}
+\noindent
+\begin{minipage}[t]{2.38cm}\card{redcol}{2.38cm}{%
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{redcol}V2-Iter 1}\hfill\pill{redbg}{redcol}{打回}\\[2pt]
+  {\fontsize{8.6}{10}\selectfont\bfseries\color{ink}水墨旋涡}\\[3pt]
+  \includegraphics[width=\linewidth]{s1_1.png}\\[3pt]
+  {\fontsize{5.8}{7.6}\selectfont\color{bodytext}域扭曲 + 强低频流体场，晕染成大理石纹}\\[3pt]
+  {\fontsize{5.4}{7}\selectfont\color{muted}\textbf{反馈：}水墨感过强，拓片应粗糙离散}
+}\end{minipage}\hfill
+\begin{minipage}[t]{2.38cm}\card{redcol}{2.38cm}{%
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{redcol}V2-Iter 2}\hfill\pill{redbg}{redcol}{打回}\\[2pt]
+  {\fontsize{8.6}{10}\selectfont\bfseries\color{ink}高频雪花}\\[3pt]
+  \includegraphics[width=\linewidth]{s1_2.png}\\[3pt]
+  {\fontsize{5.8}{7.6}\selectfont\color{bodytext}去掉扭曲后改用高频像素噪点阈值}\\[3pt]
+  {\fontsize{5.4}{7}\selectfont\color{muted}\textbf{反馈：}风化是低频大块，不是高频噪点}
+}\end{minipage}\hfill
+\begin{minipage}[t]{2.38cm}\card{redcol}{2.38cm}{%
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{redcol}V2-Iter 3}\hfill\pill{redbg}{redcol}{打回}\\[2pt]
+  {\fontsize{8.6}{10}\selectfont\bfseries\color{ink}柔云细痕}\\[3pt]
+  \includegraphics[width=\linewidth]{s1_3.png}\\[3pt]
+  {\fontsize{5.8}{7.6}\selectfont\color{bodytext}高斯模糊过重，凿痕宽仅 3--9 px}\\[3pt]
+  {\fontsize{5.4}{7}\selectfont\color{muted}\textbf{反馈：}太小太细，应为 $\sim$30 px 块状}
+}\end{minipage}\hfill
+\begin{minipage}[t]{2.38cm}\card{amber}{2.38cm}{%
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{amber}V2-Iter 4}\hfill\pill{amberbg}{amber}{不足}\\[2pt]
+  {\fontsize{8.6}{10}\selectfont\bfseries\color{ink}平滑牛奶斑}\\[3pt]
+  \includegraphics[width=\linewidth]{s1_4.png}\\[3pt]
+  {\fontsize{5.8}{7.6}\selectfont\color{bodytext}放大到 18--46 px，但边缘圆滑、无残岛}\\[3pt]
+  {\fontsize{5.4}{7}\selectfont\color{muted}\textbf{问题：}缺毛糙边界与白斑内暗色残岛}
+}\end{minipage}\hfill
+\begin{minipage}[t]{2.38cm}\card{amber}{2.38cm}{%
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{amber}V2-32k}\hfill\pill{amberbg}{amber}{重构}\\[2pt]
+  {\fontsize{8.6}{10}\selectfont\bfseries\color{ink}贴纸 + 草书}\\[3pt]
+  \includegraphics[width=\linewidth]{s1_5.png}\\[3pt]
+  {\fontsize{5.8}{7.6}\selectfont\color{bodytext}贴真实白面 + 三档限幅，仍似贴纸；val 用草书}\\[3pt]
+  {\fontsize{5.4}{7}\selectfont\color{muted}\textbf{隐患：}mask\_2d 漏标，草书缺「飢」「師」}
+}\end{minipage}\hfill
+\begin{minipage}[t]{2.38cm}\card{teal}{2.38cm}{%
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{teal}V3 定版}\hfill\pill{mint}{teal}{采用}\\[2pt]
+  {\fontsize{8.6}{10}\selectfont\bfseries\color{ink}Fracture-Floor}\\[3pt]
+  \includegraphics[width=\linewidth]{s1_6.png}\\[3pt]
+  {\fontsize{5.8}{7.6}\selectfont\color{bodytext}分离宏观损失 / 断面微地形 + 湿纸闭运算 + 偏心轻损}\\[3pt]
+  {\fontsize{5.4}{7}\selectfont\bfseries\color{teal}定版：simkai sw=1 · 32,000 样本}
+}\end{minipage}
+
+\vspace{6pt}
+\noindent\begin{tikzpicture}
+  \node[fill=dark,rounded corners=4pt,inner sep=7pt,text width=\dimexpr\linewidth-14pt\relax]{%
+    \begin{minipage}[t]{0.31\linewidth}{\fontsize{7.5}{9}\selectfont\bfseries\color{minttext}转向 1 · 物理建模}\\[2pt]
+      {\fontsize{6.2}{8.2}\selectfont\color{darktext}从「随机场挖洞 / 贴白斑」转向 V3 Fracture-Floor：宏观减材 + 暴露断面微地形 + 湿纸闭运算接触。}\end{minipage}\hfill
+    \begin{minipage}[t]{0.31\linewidth}{\fontsize{7.5}{9}\selectfont\bfseries\color{minttext}转向 2 · 强度与构图}\\[2pt]
+      {\fontsize{6.2}{8.2}\selectfont\color{darktext}按反事实 vis\_loss 校准三档（9.5\% / 22.4\% / 45.0\%），字位偏心 $\pm$27 px，破损偏向边 / 角 / 斑 / 斜带。}\end{minipage}\hfill
+    \begin{minipage}[t]{0.31\linewidth}{\fontsize{7.5}{9}\selectfont\bfseries\color{minttext}转向 3 · 字体审计}\\[2pt]
+      {\fontsize{6.2}{8.2}\selectfont\color{darktext}清退缺繁体字的草书/装饰字体，锁定端正楷书 \texttt{simkai sw=1}（318/318 繁体字全覆盖）。}\end{minipage}%
+  };
+\end{tikzpicture}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 2: 3D SYNTHESIS (original page 2)
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{3D SYNTHESIS}{2 / 12}{最终的 3D 怎么用、怎么合成：2.5D 高度场 $\to$ 湿纸拓印}{不建网格、不做光线追踪：一张归一化高度场 $H(x,y)$ 同时生成「石面」「破损」与「拓印外观」 · 以同一「雨」字为例}
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.85cm,center}\begin{minipage}[t]{15.1cm}
+\noindent
+\foreach \img/\ttl/\eq/\desc in {
+  c1_H0.png/① 雕刻高度场 $H_0$/{$H_0 = B - \mathrm{cut}$}/字形距离变换沟槽 + 石面起伏,
+  c2_S.png/② 减材场 $S$/{$S = \mathrm{bulk} + \mathrm{rough}\cdot m\cdot\mathrm{pits}$}/宏观域 $\times$ 缓变深度 + 微地形,
+  c3_H1.png/③ 破损高度场 $H_1$/{$H_1 = \min(H_0, B-S)$}/只减材，不扭曲字形,
+  c4_gap.png/④ 纸面接触间隙/{$\mathrm{gap} = \max(P - H_1, 0)$}/$P=\mathrm{closing}(H_1)$ 绷紧湿纸,
+  c5_q.png/⑤ 不着墨概率 $q$/{$q = \sigma((\mathrm{gap}-t)/0.042)$}/凹坑失墨变白，石脊仍着墨,
+  c6_dam.png/⑥ 拓印结果 (2D)/{$k=(1-q)(1-f)\to\mathrm{PSF}$}/白斑内自带黑色残岛%
+}{%
+  \begin{minipage}[t]{2.38cm}\centering
+    {\fontsize{6.6}{8}\selectfont\bfseries\color{ink}\ttl}\\[2pt]
+    \includegraphics[width=2.24cm]{{\img}}\\[1.5pt]
+    {\fontsize{5.3}{6.5}\selectfont\color{teal}\eq}\\[0.5pt]
+    {\fontsize{5.1}{6.3}\selectfont\color{muted}\desc}
+  \end{minipage}\hfill
+}
+
+\vspace{7pt}
+\noindent
+\card{teal}{7.15cm}{%
+  \sechead{一维截面（沿红色虚线，第 73 行）：$H_1$ 压到纸面支撑 $P$ 之下 = 白}{}
+  \centering\includegraphics[width=6.6cm,height=2.85cm,keepaspectratio]{chain_profile_1d.png}
+}\hfill
+\card{teal}{7.40cm}{%
+  \sechead{合成步骤（对应上方六格，\texttt{simulator\_v3.py}）}{}
+  {\fontsize{6.1}{8.7}\selectfont\color{bodytext}
+  \textbf{\color{teal}① 雕刻} $H_0 = B - \mathrm{cut}$：楷书距离变换，沟深 $\mathrm{cut}=0.27+0.83(1-e^{-d/1.8s})$；$B$ 为 18/3/0.7 px 三尺度石面起伏。\par\vspace{1.8pt}
+  \textbf{\color{teal}② 减材} $S = \mathrm{bulk} + \mathrm{rough}\cdot m\cdot\mathrm{pits}$：$m$ 为偏心破损域（覆盖 8--56\%）；bulk 深度 0.16--0.84；pits 来自真实 PSD 谱 + 残岛；裂纹为 1--2 px 折线场。\par\vspace{1.8pt}
+  \textbf{\color{teal}③ 取小} $H_1 = \min(H_0, B - S)$：只减材不增材；残深比 $\mathrm{rd} = \sum\max(\mathrm{cut}-S,0)/\sum\mathrm{cut}$ 映射为 D0--D4。\par\vspace{1.8pt}
+  \textbf{\color{teal}④ 接触} $P = \mathrm{closing}(H_1)$（半径 3/8/16 px 混合）；$\mathrm{gap}=\max(P-H_1,0)$；$q=\sigma((\mathrm{gap}-t)/0.042)$，压力阈 $t=0.045\text{--}0.31$。\par\vspace{1.8pt}
+  \textbf{\color{teal}⑤ 着墨} $f=\mathrm{ink}\cdot\mathrm{obs}\cdot\sigma(v)$ 为独立 2D 失墨；$k=(1-q)(1-f)\to$ 指数色调映射 $\to$ 共享 PSF，clean 与 damaged 逐像素成对。\par\vspace{1.8pt}
+  \textbf{\color{teal}⑥ 校准} 反事实图得 \texttt{vis\_loss}；二分调 \texttt{cov} 落入轻 / 中 / 重三档。}
+}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 3: REALISM & 3D ROLE (original page 3)
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{REALISM \& 3D ROLE}{3 / 12}{与真碑刻有多像？ 3D 起了什么作用}{32,000 样本 · \texttt{simkai sw=1} · 轻 / 中 / 重 \texttt{vis\_loss} = 9.5\% / 22.4\% / 45.0\%（全库最大 0.616）· 未粘贴任何真实白斑像素}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{6.0cm}
+  \card{teal}{6.0cm}{%
+    \sechead{目视对比（同为 128 px 裁剪）}{}
+    {\fontsize{5.8}{7}\selectfont\bfseries
+      \makebox[1.82cm][c]{\color{ink}真实 FS159/138}%
+      \makebox[1.82cm][c]{\color{redcol}V2 旧版：贴纸感}%
+      \makebox[1.82cm][c]{\color{teal}V3 simkai sw=1}}\\[2pt]
+    \makebox[1.82cm][c]{\includegraphics[width=1.74cm]{k_real_0.png}}\makebox[1.82cm][c]{\includegraphics[width=1.74cm]{k_v2_a.png}}\makebox[1.82cm][c]{\includegraphics[width=1.74cm]{k_v3_a.png}}\\[2pt]
+    \makebox[1.82cm][c]{\includegraphics[width=1.74cm]{k_real_1.png}}\makebox[1.82cm][c]{\includegraphics[width=1.74cm]{k_v2_b.png}}\makebox[1.82cm][c]{\includegraphics[width=1.74cm]{k_v3_b.png}}
+  }\vspace{5pt}
+  \card{teal}{6.0cm}{%
+    \sechead{定量对齐真实（$n=60$，越接近真实越好）}{}
+    {\fontsize{6.0}{7.4}\selectfont
+    \begin{tabular}{@{}lcccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 组别} & \textcolor{white}{\bfseries 白斑占比} & \textcolor{white}{\bfseries 白斑 p90} & \textcolor{white}{\bfseries 残岛数} & \textcolor{white}{\bfseries 边缘粗糙} \\
+      真实 FS159/138 & 0.238 & 467 & 12.1 & 4.44 \\
+      \rowcolor{rowalt}V2 旧版 & 0.323 & 1,380 & 9.5 & 3.63 \\
+      V3 原版 round4 & 0.651 & 10,018 & 50.8 & 4.35 \\
+      \rowcolor{mint}\textbf{\color{teal}V3 定版} & \textbf{0.277} & \textbf{687} & \textbf{11.4} & \textbf{3.86} \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.2}{6.6}\selectfont\color{muted}注：评测中换用 \texttt{simkai} 升级版；换字体不改变破损与拓印管线。}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{8.55cm}
+  \card{teal}{8.55cm}{%
+    \sechead{3D（2.5D 高度场）在最终数据里的四个作用}{}
+    {\fontsize{6.1}{8.3}\selectfont
+    \pill{teal}{white}{01}\hspace{4pt}\textbf{\color{ink}外观：}白斑里的黑色残岛是「算」出来的，不是贴的（白斑 p90 从 10,018 压至 687，残岛 11.4 vs 真实 12.1）。\par\vspace{2.5pt}
+    \pill{teal}{white}{02}\hspace{4pt}\textbf{\color{ink}几何：}严格减材，字形不被扭曲（$H_1=\min(H_0, B-S)$，笔画与白斑由同一张高度场决定）。\par\vspace{2.5pt}
+    \pill{teal}{white}{03}\hspace{4pt}\textbf{\color{ink}监督与条件：}区分「石头剥落」与「只是拓印失墨」（输出 \texttt{mask\_3d}、残深比 rd、D0--D4、法线/掠射光）。\par\vspace{2.5pt}
+    \pill{teal}{white}{04}\hspace{4pt}\textbf{\color{ink}强度标尺：}可校准、可解释（\texttt{rd} 与 \texttt{vis\_loss} 分别度量「深度丢失」与「可见笔画丢失」）。}
+  }\vspace{5pt}
+  \card{amber}{8.55cm}{%
+    \secheada{同一字形 · 同一破损域 · 同一失墨场，只改 3D 深度 / 起伏}{深度递增}
+    \begin{minipage}[t]{6.15cm}\centering
+      {\fontsize{5.1}{6.2}\selectfont\ttfamily
+        \makebox[1.45cm][c]{d=0.00 r=0.00}\makebox[1.45cm][c]{d=0.25 r=0.20}\makebox[1.45cm][c]{d=0.60 r=0.55}\makebox[1.45cm][c]{d=1.10 r=0.95}}\\[1.5pt]
+      \includegraphics[width=1.42cm]{w_dam0.png}\hspace{1pt}\includegraphics[width=1.42cm]{w_dam1.png}\hspace{1pt}\includegraphics[width=1.42cm]{w_dam2.png}\hspace{1pt}\includegraphics[width=1.42cm]{w_dam3.png}\\[1.5pt]
+      \includegraphics[width=1.42cm]{w_h10.png}\hspace{1pt}\includegraphics[width=1.42cm]{w_h11.png}\hspace{1pt}\includegraphics[width=1.42cm]{w_h12.png}\hspace{1pt}\includegraphics[width=1.42cm]{w_h13.png}\\[1pt]
+      {\fontsize{5.1}{6.2}\selectfont\ttfamily\color{muted}
+        \makebox[1.45cm][c]{rd=1.00 v=0.18}\makebox[1.45cm][c]{rd=0.82 v=0.26}\makebox[1.45cm][c]{rd=0.64 v=0.40}\makebox[1.45cm][c]{rd=0.57 v=0.49}}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{2.0cm}
+      {\fontsize{5.8}{7.8}\selectfont\color{bodytext}
+      \textbf{\color{amber}深度越大：}\\[1.5pt]
+      \texttt{vis\_loss} 0.18$\to$0.49\\
+      残深比 \texttt{rd} 1.00$\to$0.57\\
+      被 3D 改动 0\%$\to$72\%\\[2pt]
+      {\color{muted}第一列为纯 2D 失墨（石面完好），与 3D 剥落外观相近但成因不同。}}
+    \end{minipage}
+  }
+\end{minipage}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 4: SIMULATOR & RENDERER (128K Stele V3 + real_full_fphdr + R1s P0)
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{SIMULATOR \& RENDERER}{4 / 12}{128K Stele V3 合成数据集、真实图库与可微渲染器 R1s}{承接前 3 页 Fracture-Floor 物理模型：字库扩充 86.3$\times$、建立零泄漏真实图库，并完成 GPU 可微拓印渲染与水墨校准}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\kpicard{teal}{128,000}{Stele V3 合成样本}{61 GB · 35.3 min · 96K@128²+32K@256²}\hfill
+\kpicard{teal}{27,440}{SimKai SW=1 唯一字}{较旧 318 字扩充 86.3$\times$ · 1,500 未见字}\hfill
+\kpicard{amber}{1,174 页}{real\_full\_fphdr 图库}{590,316 框 (46.1$\times$) · real490 零泄漏}\hfill
+\kpicard{teal}{115$\times$}{R1s GPU 拓印提速}{nuisance 252$\to$2.19 ms · bwd 2.1--3.2$\times$}
+
+\vspace{7pt}
+\noindent
+\begin{minipage}[t]{7.20cm}
+  \card{teal}{7.20cm}{%
+    \sechead{Stele V3-128K 合成数据升级}{4 项核心修复}
+    {\fontsize{6.2}{7.8}\selectfont
+    \begin{tabular}{@{}p{1.4cm}p{2.25cm}p{2.85cm}@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 维度} & \textcolor{white}{\bfseries V3-128K 规格} & \textcolor{white}{\bfseries 相对旧 32K 关键改进} \\
+      划分规模 & \texttt{102.4k/12.8k/12.8k} & val 6,422 / test 6,304 严格未见字 \\
+      \rowcolor{rowalt}字库采样 & 25,940 训练字 (core 15\%) & basic 75\% · extA 10\% 洗牌均衡 \\
+      破损位置 & 12 种模式 (80\% 锚定字) & 新增 corner/strip/ring/neighbor\_gap \\
+      \rowcolor{rowalt}档位分布 & none 6.4K · L 38.4K & M 49.4K (0.233) · S 33.8K (0.455) \\
+      2D 缺陷修复 & Scenario A 注入偏置 & 修复 18\% 纯 2D 白斑忽略位置 bug \\
+      \rowcolor{rowalt}裂隙起笔修复 & 穿过目标字 + 微分支 & 解决裂隙脱靶与孤立噪声问题 \\
+    \end{tabular}}\\[4pt]
+    {\fontsize{6.0}{8.0}\selectfont\color{bodytext}
+      \textbf{\color{ink}分辨率配比：}128$\times$128 占 75\%（96,000），256$\times$256 占 25\%（32,000）。\\
+      \textbf{\color{ink}硬物理不变量：}只减材不扭曲（$H_d \le H_0$）；未损区位级一致 \texttt{max\_leak == 0.0}。\\
+      \textbf{\color{ink}3$\times$3 位置分布：}居中 72,602 条，边缘格 2,060--10,663 覆盖完整。}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{7.30cm}
+  \card{amber}{7.30cm}{%
+    \secheada{real\_full\_fphdr 真实拓片图库}{零泄漏 · $\le$3$\times$}
+    {\fontsize{6.1}{7.6}\selectfont
+    \begin{tabular}{@{}p{1.4cm}p{1.3cm}p{1.55cm}p{2.2cm}@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 切分/档位} & \textcolor{white}{\bfseries 页数/占比} & \textcolor{white}{\bfseries 字框/倍率} & \textcolor{white}{\bfseries 说明} \\
+      train & 1,062 页 & 504,922 框 & 46.1$\times$ 旧库 · 1832$\times$1032 \\
+      \rowcolor{rowalt}val (卷 2) & 38 页 & 50,369 框 & 验证 / TinyRegionUNet \\
+      test (卷 21) & 74 页 & 35,025 框 & 剔除 8 探索页余 66 页 \\
+      \rowcolor{rowalt}采样配比 & 42/51/7\% & 0.52/2.94/2.93$\times$ & intact/partial/severe \\
+    \end{tabular}}
+  }\vspace{5pt}
+  \card{teal}{7.30cm}{%
+    \sechead{R1s 可微渲染器 \& P0 水墨校准}{512² 原生 128 探针}
+    {\fontsize{6.1}{7.6}\selectfont
+    \begin{tabular}{@{}p{0.95cm}p{0.95cm}p{1.0cm}p{0.75cm}p{2.75cm}@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 参数} & \textcolor{white}{\bfseries 默认} & \textcolor{white}{\bfseries P0 采纳} & \textcolor{white}{\bfseries 状态} & \textcolor{white}{\bfseries 支撑尺度 / 校准误差} \\
+      ink & \texttt{4.800} & \texttt{3.906} & 可调 & YD scales = [3,9,17] (halo 48px) \\
+      \rowcolor{rowalt}black & \texttt{0.035} & \texttt{0.026} & 可调 & DS scales = [7,21] (halo 64px) \\
+      \rowcolor{mint}\textbf{\color{teal}paper} & \texttt{0.880} & \textbf{\texttt{0.939}} & 可调 & train 误差 0.5033 $\to$ 0.3879 \\
+      gamma & \texttt{1.500} & \texttt{1.373} & 可调 & holdout 误差 0.4942 $\to$ 0.3778 \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.6}{7.0}\selectfont\ttfamily\color{muted}锁定: tau=0.170, temp=0.055, psf=0.950 · fast=True gap err=4.17e-7}
+  }
+\end{minipage}
+
+\darkbar{核心结论：}{V3-128K + \texttt{real\_full\_fphdr} + \texttt{R1s} 组成当前 YD-Net、Qwen-Image-2.1 与 STD-UNet 的统一底座；\texttt{real490} 文件名交集严格为 0，真实回渲染梯度端到端可导。}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 5: YD-DS CLEAN MINIMALIST ARCHITECTURE DIAGRAM
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{YD-DS ARCHITECTURE}{5 / 12}{YD-Net $\times$ DS V7.1 训练架构图（共享渲染器 · 双独立分支）}{YD = 灰度 Y + 相对残损深度 D（反演网络） · DS = Destruction Simulator（破损模拟器） · 细节指标见第 6 页}
+\centering
+\includegraphics[width=\textwidth,height=5.75cm,keepaspectratio]{yd_ds_v71_architecture.png}\\[2pt]
+{\fontsize{6.0}{7.5}\selectfont\color{muted}代码来源：\texttt{stele\_train/yd\_net.py} · \texttt{stele\_train/rubbing\_torch.py (R1s)} · \texttt{stele\_train/run\_v71\_64h.py} \quad｜\quad 独立图：\texttt{docs/ppt/1224/assets/yd\_ds\_v71\_architecture.png}}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 6: YD & DS TRAINING RESULTS
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{YD \& DS TRAINING}{6 / 12}{YD-Net (15.83M) $\times$ DS V7.1：512² 原生整片训练结果}{YD（灰度$\to$深度）4094 GPU 2 串行 64h 预算 · DS（Destruction Simulator）P2 校准 · 全程零崩溃、零重启、零 OOM}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{8.45cm}
+  \card{teal}{8.45cm}{%
+    \sechead{各阶段验证指标汇总（512 ROI / 608 父域）}{B vs A 因果已坐实}
+    {\fontsize{5.9}{7.6}\selectfont
+    \begin{tabular}{@{}lccccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 臂 / 阶段} & \textcolor{white}{\bfseries 步数} & \textcolor{white}{\bfseries v3 MAE/°} & \textcolor{white}{\bfseries ood MAE/°} & \textcolor{white}{\bfseries phantom} & \textcolor{white}{\bfseries pure\_ink} & \textcolor{white}{\bfseries real\_obs} & \textcolor{white}{\bfseries edge} \\
+      V6.1 基线 & — & \texttt{0.0803/2.01} & — & — & — & \texttt{0.0773} & — \\
+      \rowcolor{redbg}\textbf{\color{redcol}P1-A 纯真实 (4.0h)} & \texttt{46,070} & \texttt{0.5290/6.59} & \texttt{0.4663/6.72} & \texttt{0.4687} & \texttt{0.3873} & \texttt{0.0114} & \texttt{0.813} \\
+      P1-B 合成+真实 (4.0h) & \texttt{23,156} & \texttt{0.0577/1.68} & \texttt{0.0516/1.59} & \texttt{0.0927} & \texttt{0.0076} & \texttt{0.0183} & \texttt{0.531} \\
+      \rowcolor{rowalt}P3 B-cont (8.0h) & \texttt{43,626} & \texttt{0.0552/1.59} & \texttt{0.0497/1.50} & \texttt{0.0935} & \texttt{0.0085} & \texttt{0.0154} & \texttt{0.583} \\
+      P4 C-joint (4.0h) & \texttt{21,884} & \texttt{0.0548/1.58} & \texttt{0.0493/1.49} & \texttt{0.0887} & \texttt{0.0062} & \texttt{0.0144} & \texttt{0.656} \\
+      \rowcolor{rowalt}P4 C-pair (2.4h) & \texttt{21,884} & \texttt{0.0547/1.58} & \texttt{0.0493/1.49} & \texttt{0.0898} & \texttt{0.0066} & \texttt{0.0257} & \texttt{0.583} \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ P5 refine*} & \textbf{\texttt{8,428}} & \textbf{\texttt{0.0546/1.58}} & \textbf{\texttt{0.0493/1.48}} & \texttt{0.0888} & \texttt{0.0067} & \texttt{0.0146} & \texttt{0.656} \\
+    \end{tabular}}\\[3pt]
+    {\fontsize{5.6}{7.1}\selectfont\color{muted}*P1-A vs P1-B：pure\_ink\_spot 幻觉差 \textbf{51$\times$}（0.3873 vs 0.0076），ood 深度误差差 \textbf{9$\times$}（0.4663 vs 0.0516）。}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{6.05cm}
+  \card{teal}{6.05cm}{%
+    \sechead{v3 / ood 深度 MAE 跨阶段演进}{}
+    \centering\includegraphics[width=5.65cm]{yd_v71_mae.png}\\[2pt]
+    {\fontsize{5.5}{6.8}\selectfont\color{muted}注：纯真实 P1-A（0.529/0.466）超出纵轴上限已截断标注。}
+  }
+\end{minipage}
+
+\vspace{6pt}
+\noindent
+\begin{minipage}[t]{7.25cm}
+  \card{amber}{7.25cm}{%
+    \secheada{P2 DS 破损域校准诊断（256² 单字）}{安全回退 DS0}
+    {\fontsize{6.0}{7.5}\selectfont
+    \begin{tabular}{@{}p{1.2cm}p{0.8cm}p{1.0cm}p{0.9cm}p{2.7cm}@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 轮次/块} & \textcolor{white}{\bfseries AUC} & \textcolor{white}{\bfseries score\_ptp} & \textcolor{white}{\bfseries ess\_frac} & \textcolor{white}{\bfseries 结果与机制} \\
+      R0 Cg-A & \texttt{1.000} & \texttt{0.125} & \texttt{0.995} & 推进（判别器近饱和） \\
+      \rowcolor{rowalt}R1 Cg-A & \texttt{1.000} & \texttt{0.083} & \texttt{0.842} & logit 压至 $-$8.8 \\
+      R2 Cg-A & \texttt{1.000} & \texttt{0.104} & \texttt{0.977} & logit 压至 $-$11.0 \\
+      \rowcolor{amberbg}\textbf{\color{amber}R3 Cg-B} & \texttt{1.000} & \texttt{0.000} & \texttt{1.000} & 触发平坦保护 $\to$ 回退 DS0 \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.7}{7.2}\selectfont\color{bodytext}根因：1.27M ImageCritic 学到原图 JPEG/纸纹域差且热启动。下轮改高通域 + R1 噪声 + label smoothing。}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{7.25cm}
+  \card{teal}{7.25cm}{%
+    \sechead{P5 final\_refine 实时状态}{GPU 2 · LIVE}
+    {\fontsize{6.2}{8.4}\selectfont\color{bodytext}
+    \textbf{\color{ink}当前步数：}\texttt{\bfseries\color{teal}step 11,050 / $\sim$152,161}（已跑 2.01h，剩余 $\sim$24.7h）\\
+    \textbf{\color{ink}吞吐显存：}\texttt{0.631 s/step · 28.53 views/s · peak 18.02 GiB · oom=0}\\
+    \textbf{\color{ink}损失读数：}\texttt{p\_l1=0.0571 · r\_obs=0.01102 · r\_spikes=0.0}\\
+    \textbf{\color{ink}已知观察：}\texttt{eta\_edge\_touch}$\approx$0.61（paper 逼近上界 0.96）；P4 C-joint 真实回渲染误差较 C-pair 低 \textbf{44\%}（0.0144 vs 0.0257）。}
+  }
+\end{minipage}
+
+\darkbar{要点：}{配对合成监督是防止真实回渲染退化的必要锚点；后续 P6 将在冻结权重后评测 \texttt{fixed\_sim / holdout / phantom / vol21} 与一次性 \texttt{real490}。}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 7: QWEN-IMAGE-2.1-TURBO COMPRESSION & BF16 TRAINING
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{QWEN-IMAGE TRAIN}{7 / 12}{Qwen-Image-2.1-Turbo 轻量化与纯 BF16 训练流水线}{跳过 27 层视觉塔零训无损 · 满 batch 下纯 BF16 全面快于 INT8 · compile + gc=0 提速 1.81$\times$}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{7.65cm}
+  \card{teal}{7.65cm}{%
+    \sechead{Track R1 分辨率压缩（8 步 INT8 零训探针）}{256² 提速 2.30$\times$}
+    {\fontsize{5.9}{7.4}\selectfont
+    \begin{tabular}{@{}p{1.05cm}p{1.1cm}p{0.85cm}p{0.85cm}p{0.75cm}p{2.2cm}@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 实验} & \textcolor{white}{\bfseries 分辨率} & \textcolor{white}{\bfseries s/slot} & \textcolor{white}{\bfseries 117 槽} & \textcolor{white}{\bfseries 加速比} & \textcolor{white}{\bfseries 合成 PSNR · 真实 8 字} \\
+      R0 基线 & \texttt{512/512} & \texttt{2.490 s} & \texttt{291.3 s} & \texttt{1.00$\times$} & 26.07 dB · 8/8 极稳 \\
+      \rowcolor{rowalt}R1 & \texttt{384/384} & \texttt{1.624 s} & \texttt{190.0 s} & \texttt{1.53$\times$} & 25.40 dB · 8/8 锐利 \\
+      R2 & \texttt{320/320} & \texttt{1.285 s} & \texttt{150.4 s} & \texttt{1.94$\times$} & 24.03 dB · 8/8 锐利 \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ R3} & \texttt{256/256} & \texttt{1.082 s} & \texttt{126.6 s} & \textbf{\texttt{2.30$\times$}} & 21.04* dB · 8/8 清晰 \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.6}{7.1}\selectfont\color{bodytext}Track V1：\texttt{V4\_skip\_vit\_zero}（\texttt{vis\_calls=0}）真实 \textbf{8/8}、反事实 \textbf{4/4}，PSNR 仅 $-$0.26 dB；解锁 \texttt{Qwen3.5-0.8B}（1.77 GB）备选 TE。}
+  }\vspace{4pt}
+  \card{amber}{7.65cm}{%
+    \secheada{训练 Infra 与短 Prompt 极限（纯 BF16）}{1.81$\times$ 吞吐}
+    {\fontsize{5.9}{7.4}\selectfont
+    \begin{tabular}{@{}p{1.65cm}p{0.75cm}p{0.75cm}p{0.75cm}p{0.9cm}p{2.0cm}@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 配置 (r=32)} & \textcolor{white}{\bfseries bs/gc} & \textcolor{white}{\bfseries imgs/s} & \textcolor{white}{\bfseries 1 ep} & \textcolor{white}{\bfseries 显存} & \textcolor{white}{\bfseries txt=25 (117 槽)} \\
+      eager\_gc\_all & \texttt{8/32} & \texttt{3.45} & \texttt{8.24 h} & \texttt{17.97 G} & \texttt{256² = 58.4 s} \\
+      \rowcolor{rowalt}compile\_gcAll & \texttt{8/32} & \texttt{4.45} & \texttt{6.39 h} & \texttt{17.18 G} & \texttt{192² = 33.9 s} \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ compile\_noGC} & \texttt{2/0} & \textbf{\texttt{6.23}} & \textbf{\texttt{4.56 h}} & \texttt{21.18 G} & \texttt{128² = 16.5 s} \\
+    \end{tabular}}
+  }\vspace{4pt}
+  \card{teal}{7.65cm}{%
+    \sechead{256² r=32 纯 BF16 验证集收敛曲线（step 0 $\to$ 2,400）}{}
+    \begin{minipage}[c]{4.85cm}\includegraphics[width=\linewidth]{qwen21_256_curve.png}\end{minipage}\hfill
+    \begin{minipage}[c]{2.25cm}{\fontsize{5.5}{7.1}\selectfont\ttfamily
+      step 0\ \ \ 0.1127/0.1784\\
+      step 400\ 0.0713/0.1247\\
+      step 800\ 0.0687/0.1209\\
+      step 1200 0.0677/0.1192\\
+      step 1600 0.0665/0.1178\\
+      step 2000 0.0661/0.1172\\
+      \textbf{\color{teal}step 2400 0.0657/0.1165}}
+    \end{minipage}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{6.80cm}
+  \begin{minipage}[t]{3.28cm}\card{teal}{3.28cm}{\centering
+    \includegraphics[height=3.65cm,width=2.8cm,keepaspectratio]{qwen21_r1b_real_top8.jpg}\\[2pt]
+    {\fontsize{6.2}{7.5}\selectfont\bfseries\color{ink}Track R1b：分辨率扫掠}\\
+    {\fontsize{5.3}{6.5}\selectfont\color{muted}真实 8 字 512$\to$256 全对}
+  }\end{minipage}\hfill
+  \begin{minipage}[t]{3.28cm}\card{teal}{3.28cm}{\centering
+    \includegraphics[height=3.65cm,width=2.8cm,keepaspectratio]{qwen21_v1_real_top8.jpg}\\[2pt]
+    {\fontsize{6.2}{7.5}\selectfont\bfseries\color{ink}Track V1：视觉塔消融}\\
+    {\fontsize{5.3}{6.5}\selectfont\color{muted}V4 跳过视觉塔 8/8 · CF 4/4}
+  }\end{minipage}
+  \vspace{5pt}
+  \noindent\begin{tikzpicture}
+    \node[fill=dark,rounded corners=4pt,inner sep=7pt,text width=\dimexpr6.80cm-14pt\relax,text=darktext]{%
+      {\fontsize{7.4}{9}\selectfont\bfseries\color{minttext}GPU 3 串行训练 · LIVE (qwen21\_256\_192)}\\[3pt]
+      {\fontsize{5.9}{8.2}\selectfont
+      \textbf{\color{minttext}流水线：}256² (4 ep = 12,800) $\to$ 自动接 192² 原生 (4 ep)\\
+      \textbf{\color{minttext}进度：}\texttt{step 2,575 / 12,800}（eta $\sim$16.0h）\\
+      \textbf{\color{minttext}速度：}\texttt{5.69 imgs/s · 21.58 GB · bs=2$\times$16}\\
+      \textbf{\color{minttext}存储：}修复未 \texttt{.clone()} 泄漏；清理释放 +134 GB}
+    };
+  \end{tikzpicture}
+\end{minipage}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 8: GENERATION BASELINES (InternVL-U + STD-UNet S1)
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{GENERATION BASELINES}{8 / 12}{并行生成支线：InternVL-U (4.3B) 与无 TE STD-UNet}{两条对照路线均基于 128K Stele V3：前者作为强质量基线 B0 归档，后者探索极轻量单步像素修复}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{7.18cm}
+  \card{teal}{7.18cm}{%
+    \sechead{InternVL-U (4.3B) · Rank-64 BF16 LoRA}{B0 基线 · 已归档}
+    {\fontsize{5.9}{7.4}\selectfont
+    \begin{tabular}{@{}lccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries Step} & \textcolor{white}{\bfseries 曝光} & \textcolor{white}{\bfseries val\_fm\_mse} & \textcolor{white}{\bfseries val\_x0\_l1} & \textcolor{white}{\bfseries PSNR} & \textcolor{white}{\bfseries L1} \\
+      0 (base) & 0 & \texttt{0.03344} & \texttt{0.07555} & 10.21 dB & \texttt{0.2272} \\
+      \rowcolor{rowalt}4,000 & 128K & \texttt{0.01596} & \texttt{0.04315} & 25.12 dB & \texttt{0.0328} \\
+      8,000 & 256K & \texttt{0.01518} & \texttt{0.04138} & 27.42 dB & \texttt{0.0256} \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ 13,000} & \textbf{416K} & \textbf{\texttt{0.01471}} & \textbf{\texttt{0.04059}} & \textbf{27.39 dB} & \textbf{\texttt{0.0256}} \\
+    \end{tabular}}\\[4pt]
+    \begin{minipage}[c]{3.15cm}\includegraphics[width=\linewidth,height=3.45cm,keepaspectratio]{internvlu_steps_poster_13k.png}\end{minipage}\hfill
+    \begin{minipage}[c]{3.45cm}{\fontsize{5.9}{8.2}\selectfont\color{bodytext}
+      \textbf{\color{teal}架构：}Qwen3-1.7B + InternViT-24L + 20 层 DiT，160 层 LoRA r=64（35.39M），纯 BF16 16.10 GB。\\[3pt]
+      \textbf{\color{teal}优化：}弃用 370 GB 缓存，改 26 GB VAE + 在线冻结 VLM；原生 SDPA 跳过 flash-attn。\\[3pt]
+      \textbf{\color{amber}停止原因：}8K$\to$13K 平台化；真实 15/16 对但 \textbf{519.9 s/页} 过慢，于 13,460 步保留为 B0。}
+    \end{minipage}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{7.18cm}
+  \card{amber}{7.18cm}{%
+    \secheada{STD-UNet S1 (36.54M) · 无 TE 像素单步}{0.47 s/页}
+    {\fontsize{5.9}{7.4}\selectfont
+    \begin{tabular}{@{}lccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries Step} & \textcolor{white}{\bfseries 曝光} & \textcolor{white}{\bfseries val seen} & \textcolor{white}{\bfseries val unseen} & \textcolor{white}{\bfseries PSNR} & \textcolor{white}{\bfseries L1} \\
+      0 & 0 & 21.34 dB & 23.50 dB & 15.08 dB & \texttt{0.1264} \\
+      \rowcolor{rowalt}4,000 & 128K & 30.44 dB & 30.45 dB & 28.74 dB & \texttt{0.0208} \\
+      16,000 & 512K & 32.57 dB & 33.45 dB & 30.16 dB & \texttt{0.0181} \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ 22,000} & \textbf{704K} & \textbf{33.39 dB} & \textbf{34.46 dB} & \textbf{30.18 dB} & \textbf{\texttt{0.0179}} \\
+    \end{tabular}}\\[4pt]
+    \begin{minipage}[c]{3.05cm}\includegraphics[width=\linewidth,height=3.45cm,keepaspectratio]{s1_fixed22k_vs_b0.png}\end{minipage}\hfill
+    \begin{minipage}[c]{3.55cm}{\fontsize{5.9}{8.2}\selectfont\color{bodytext}
+      \textbf{\color{teal}零泄露设计：}小 118$\times$；异构 STD 字体；固定正中无 bbox 泄露。\\[3pt]
+      \textbf{\color{teal}速度与对齐：}10.2--13.9 ms/字（\textbf{0.47 s/页}）；对齐网格超 B0 \textbf{+3.16 dB / $-$33\% L1}。\\[3pt]
+      \textbf{\color{redcol}诚实局限：}早期 4K 有泄露已作废；S1 22K 偏重抄残影、忽略 STD；v2\_pure 提升 17$\times$ 利用但重损仍弱于大扩散模型。}
+    \end{minipage}
+  }
+\end{minipage}
+
+\darkbar{主线收敛：}{InternVL-U（质量好但太慢）与 STD-UNet（极快但重损偏弱）共同锁定当前主线：跳过视觉塔 + 纯 BF16 + 256²/192² 低分辨率微调的 Qwen-Image-2.1-Turbo。}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 9: END-TO-END EVAL (test490 + HSR50 + 3090 qwen27)
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{END-TO-END EVAL}{9 / 12}{real490 全量验收、HSR50 配对实验与 3090 常驻底座}{490 页真实拓片全部交付 · 定位瓶颈锁定在轻中损候选筛选 · 3090 部署 4 并发 Qwen3.8-27B 支撑高速复核}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{7.95cm}
+  \card{teal}{7.95cm}{%
+    \sechead{FPHDR real490 全量验收（490 页 / 32,420 槽）}{44h 53m 完成}
+    {\fontsize{5.9}{7.5}\selectfont
+    \begin{tabular}{@{}lccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 损伤分档} & \textcolor{white}{\bfseries GT 标注} & \textcolor{white}{\bfseries 匹配数} & \textcolor{white}{\bfseries 召回 R} & \textcolor{white}{\bfseries 认字 Acc} & \textcolor{white}{\bfseries 联合命中} \\
+      轻损 (light) & 8,033 & 762 & 9.49\% & 80.45\% & 7.63\% (613) \\
+      \rowcolor{rowalt}中损 (medium) & 33,442 & 23,184 & 69.33\% & 67.74\% & 46.96\% (15,704) \\
+      重损 (severe) & 7,220 & 6,765 & 93.70\% & 30.02\% & 28.13\% (2,031) \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ 合计} & \textbf{48,695} & \textbf{30,711} & \textbf{63.07\%} & \textbf{59.74\%*} & \textbf{37.68\% (18,348)} \\
+    \end{tabular}}\\[3pt]
+    {\fontsize{5.7}{7.6}\selectfont\color{bodytext}
+    \textbf{\color{teal}定位：}\texttt{P=94.73\% · R=63.07\% · F1=75.72\%}（UniHIR 论文 F1 91.42\%）。\\
+    \textbf{\color{amber}漏检：}轻+中损占 97.47\%（17,529/17,984）；AutoHDR 覆盖 7,944 轻损但筛选压至 760。\\
+    \textbf{\color{ink}空掩码：}4 页 DGL 全空（192 字）；15 页文献对齐 Acc 83.04\% vs 其余 58.40\%。}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{6.55cm}
+  \card{teal}{6.55cm}{%
+    \sechead{轻 / 中 / 重损分档指标对比}{}
+    \centering\includegraphics[width=6.15cm]{test490_severity.png}\\[2pt]
+    {\fontsize{5.5}{6.8}\selectfont\color{muted}轻损高准确低召回 · 重损高召回低准确}
+  }
+\end{minipage}
+
+\vspace{5pt}
+\noindent
+\begin{minipage}[t]{7.25cm}
+  \card{amber}{7.25cm}{%
+    \secheada{HSR50 原生 vs Qwen BF16 配对实验}{GPU 0 · LIVE}
+    {\fontsize{5.9}{7.4}\selectfont
+    \begin{tabular}{@{}lccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 前 3 页 (203 GT)} & \textcolor{white}{\bfseries P} & \textcolor{white}{\bfseries R} & \textcolor{white}{\bfseries F1} & \textcolor{white}{\bfseries 匹配 Acc} & \textcolor{white}{\bfseries 联合命中} \\
+      previous (real490) & 93.46\% & 70.44\% & 80.34\% & 68.53\% & 48.28\% \\
+      \rowcolor{rowalt}原生 DGL (50 步) & 92.86\% & 70.44\% & 80.11\% & 99.30\% & 69.95\% \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ 原生 HSR (6 轮)} & 92.66\% & 80.79\% & \textbf{86.32\%} & \textbf{99.39\%} & \textbf{80.30\%} \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.7}{7.4}\selectfont\color{bodytext}首页 \texttt{FS\_13\_157\_1} (35 损)：原图 26/35 $\to$ 原版 AR \textbf{30/35 (114.9 s)} = Qwen BF16 \textbf{30/35 (85.3 s)}。}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{7.25cm}
+  \card{teal}{7.25cm}{%
+    \sechead{3090 常驻 Qwen3.8-27B-UD-Q4\_K\_S 底座}{fphdr-q27}
+    {\fontsize{5.9}{7.4}\selectfont
+    \begin{tabular}{@{}lccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 测试场景} & \textcolor{white}{\bfseries Prefill} & \textcolor{white}{\bfseries Decode} & \textcolor{white}{\bfseries 显存 / 配置} \\
+      llama-bench (文本) & 1,559.9 t/s & 47.95 t/s & \texttt{-ngl 99 -fa 1 q8\_0} \\
+      \rowcolor{rowalt}HTTP 1-way (视觉) & 1,115.5 t/s & 46.11 t/s & \texttt{mmproj-F16.gguf} \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ HTTP 4-way} & — & \textbf{93.08 t/s (总)} & 18,883/24,576 MiB* \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.7}{7.4}\selectfont\color{bodytext}隧道 \texttt{4094:18148 $\to$ 3090:18048} 已验 0.38s 回复「白色」。*含 \texttt{pred50k} 2.3 GB，余 5.2 GB。}
+  }
+\end{minipage}
+
+\darkbar{关键启示：}{490 页暴露了纯视觉 DGL 漏检轻损与 4 页空掩码两大硬伤；3090 4 并发 Qwen3.8-27B 已就绪，直接支撑 GGL 几何引导复核。}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 10: GGL REGION NET
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{GGL · REGION NET}{10 / 12}{GGL：YD 整页特征与 TinyRegionUNet}{免训练 YD 几何特征验证 + 1,174 页冻结 YD 预计算（523s）+ 0.71M 轻量化整页检测器（<15 ms/页 · 0/112 空掩码）}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{7.55cm}
+  \card{teal}{7.55cm}{%
+    \sechead{TinyRegionUNet 三臂与集成（n=85,683 未见字）}{0.71M · <15 ms}
+    {\fontsize{5.0}{6.6}\selectfont\setlength{\tabcolsep}{2.0pt}
+    \begin{tabular}{@{}lccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 模型 / 集成} & \textcolor{white}{\bfseries ROC-AUC} & \textcolor{white}{\bfseries PR-AUC} & \textcolor{white}{\bfseries F1} & \textcolor{white}{\bfseries val F1/L*} & \textcolor{white}{\bfseries test F1/L*} \\
+      M0\_Y\_only & \texttt{0.9320} & \texttt{0.8735} & \texttt{0.7781} & 0.9031/55.7 & 0.7761/19.9 \\
+      \rowcolor{rowalt}M1\_YD\_only & \texttt{0.9233} & \texttt{0.8578} & \texttt{0.7634} & L=0.51/26.3 & L=0.51/13.8 \\
+      M2\_Y\_plus\_YD & \texttt{0.9301} & \texttt{0.8701} & \texttt{0.7746} & — & — \\
+      \rowcolor{rowalt}ENS (M0+M1) & \texttt{0.9352} & \texttt{0.8779} & — & — & — \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ ENS (M0+M1+M2)} & \textbf{\texttt{0.9356}} & \textbf{\texttt{0.8784}} & — & \textbf{0.9079} & \textbf{0.7795} \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.5}{7.0}\selectfont\color{bodytext}免训练 CV（12 页）：YD \texttt{dr\_wide} 胜 \texttt{test21}（PR 0.4201）；\texttt{R1s resid} 轻损召回 0.68；原始 rough 无效（AUC 0.545）。*口径见 \texttt{region\_exp}。}
+  }\vspace{4pt}
+  \card{amber}{7.55cm}{%
+    \secheada{YD 与几何特征 7 列直拍（FS\_2\_284\_1）}{非 490 页}
+    \centering\includegraphics[width=7.1cm,height=2.30cm,keepaspectratio]{FS_2_284_1_7col_v2.jpg}\\[1pt]
+    {\fontsize{5.2}{6.5}\selectfont\color{muted}原图 ｜ GT 框 ｜ YD 深度 ｜ 掠射光 ｜ dr\_wide ｜ R1s 残差 ｜ 几何候选}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{6.95cm}
+  \card{teal}{6.95cm}{%
+    \sechead{val2 竖排整页区域预测（FS\_2\_284\_1）}{}
+    \centering\includegraphics[width=6.4cm,height=2.35cm,keepaspectratio]{FS_2_284_1_region.jpg}\\[1pt]
+    {\fontsize{5.4}{6.6}\selectfont\color{muted}M0+M1+M2 整页概率图与候选框 · 0/112 空掩码}
+  }\vspace{4pt}
+  \card{teal}{6.95cm}{%
+    \sechead{test21 横排整页预测（FS\_21\_389\_2）}{}
+    \centering\includegraphics[width=6.55cm,height=1.05cm,keepaspectratio]{FS_21_389_2_region.jpg}\\[3pt]
+    {\fontsize{5.7}{7.6}\selectfont\color{bodytext}
+    \textbf{\color{amber}诚实结论 1：}单模型 M2 (Y+YD) 略低 M0（0.9301 vs 0.9320），但异构集成创最优 \textbf{AUC 0.9356 / PR 0.8784}，证实互补。\\
+    \textbf{\color{amber}诚实结论 2：}已停用 4090 旧 DGL 服务，直接采用 \texttt{HIRBench-DGL/real} 1,114 页 GT 框严谨对照。}
+  }
+\end{minipage}
+
+\darkbar{物理意义升级：}{\texttt{TinyRegionUNet} 以 0.71M 参数与 15 ms 延迟完成整页破损打框，完全避开逐字调用 VLM，为第 11--12 页提供候选区域。}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 11: GGL VLM AGENTS
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{GGL · VLM AGENTS}{11 / 12}{Agent v7 多工具复核消融（6-cell 条带 · n=240 均衡 GT 字）}{验证 YD 几何图、同页完好字锚点、分位数数值与 G4+4向掠射光升级对 Qwen3.8-27B 误报与召回的真实影响}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{7.55cm}
+  \card{teal}{7.55cm}{%
+    \sechead{核心工具消融对照（3090 Qwen3.8-27B）}{同预算公平对比}
+    {\fontsize{4.9}{6.5}\selectfont\setlength{\tabcolsep}{1.8pt}
+    \begin{tabular}{@{}lcccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 实验 / 工具} & \textcolor{white}{\bfseries Acc} & \textcolor{white}{\bfseries F1} & \textcolor{white}{\bfseries P} & \textcolor{white}{\bfseries R / FP\_r} & \textcolor{white}{\bfseries test FP} & \textcolor{white}{\bfseries 说明} \\
+      A3 单字纯图 & \texttt{0.658} & \texttt{0.494} & — & — & — & 无上下文 \\
+      \rowcolor{rowalt}orig (6-cell) & \texttt{0.646} & \texttt{0.669} & — & — & — & 纯视觉条带 \\
+      y2d\_heat & \texttt{0.692} & \texttt{0.664} & — & — & — & +4.6pp Acc \\
+      \rowcolor{mint}\textbf{\color{teal}yd\_only\_heat} & \textbf{\texttt{0.713}} & \textbf{\texttt{0.706}} & — & \texttt{0.53/0.57/0.97} & \texttt{0.56} & L/M/S 召回 \\
+      T1 同页锚点 & — & — & — & — & \textbf{\texttt{0.00}} & 清零误报 \\
+      \rowcolor{rowalt}T5 锚点+百分位 & \texttt{0.696} & \texttt{0.664} & \texttt{0.742} & FP\_r=0.08 & — & 替 z-score \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ T6 G4+raking} & \textbf{\texttt{0.713}} & \textbf{\texttt{0.699}} & \texttt{0.734} & FP\_r=0.10 & \texttt{0.06} & +21.3pp 疑难 \\
+      \rowcolor{amberbg}\textbf{\color{amber}T7 3$\times$3 双视窗} & — & \texttt{0.454} & — & — & — & 字小召回降 \\
+    \end{tabular}}\\[2pt]
+    {\fontsize{5.4}{6.8}\selectfont\color{muted}T6 在疑难升级子集 (n=84) 较 T5 提升 +21.3 pp F1；T7 数值特征 \texttt{nbr\_max\_dr} AUC=0.8009。}
+  }\vspace{4pt}
+  \card{teal}{7.55cm}{%
+    \sechead{T1 同页完好字锚点示例（strip\_same\_page）}{test FP\_r 0.56$\to$0.00}
+    \centering\includegraphics[width=7.0cm,height=1.95cm,keepaspectratio]{strip_same_page.png}
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{6.95cm}
+  \card{teal}{6.95cm}{%
+    \sechead{F1 跨方案演进（n=240 $\to$ 整页 U-Net）}{}
+    \centering\includegraphics[width=6.45cm,height=2.85cm,keepaspectratio]{ggl_f1_progression.png}\\[1pt]
+    {\fontsize{5.4}{6.6}\selectfont\color{muted}同页完好字锚点 + G4+raking 升级兼得高 F1 与低误报}
+  }\vspace{4pt}
+  \card{amber}{6.95cm}{%
+    \secheada{4 向平滑掠射光（raking\_4dir）}{$\sigma$=1.0, z=1.0}
+    \centering\includegraphics[width=5.4cm,height=1.95cm,keepaspectratio]{tool_raking_4dir_smooth.png}
+  }
+\end{minipage}
+
+\darkbar{核心教训：}{VLM 对绝对灰度极易误报，必须给出页内完好参照与归一化百分位；3D/多角度证据只适合按疑难区域按需升级调用。}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 12: 3D TURNTABLE & ROADMAP
+% -----------------------------------------------------------------------------
+\begin{frame}[t]
+\deckheader{3D TOOLS \& ROADMAP}{12 / 12}{博物馆级 3D 转台工具实测与项目整体路线图}{对 TinyRegionUNet 提出的 60 个完整候选区域（30 TP + 30 FP）进行平滑高度场、陶土浮雕与多角度虚拟打光复核}
+
+\begin{adjustbox}{max width=\textwidth,max totalheight=6.88cm,center}\begin{minipage}[t]{14.95cm}
+\noindent
+\begin{minipage}[t]{4.72cm}\card{teal}{4.72cm}{\centering
+  \includegraphics[width=4.3cm,height=3.30cm,keepaspectratio]{v2_tp_large_FS_21_270_2.png}\\[2pt]
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{ink}TP 大面积剥落 · FS\_21\_270\_2}\\
+  {\fontsize{5.5}{6.8}\selectfont\color{muted}宽尺度凹陷与断崖清晰可见}
+}\end{minipage}\hfill
+\begin{minipage}[t]{4.72cm}\card{teal}{4.72cm}{\centering
+  \includegraphics[width=4.3cm,height=3.30cm,keepaspectratio]{v2_tp_med_FS_21_51_1.png}\\[2pt]
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{ink}TP 中等缺损 · FS\_21\_51\_1}\\
+  {\fontsize{5.5}{6.8}\selectfont\color{muted}绿色 3D 轮廓紧贴候选区}
+}\end{minipage}\hfill
+\begin{minipage}[t]{4.72cm}\card{redcol}{4.72cm}{\centering
+  \includegraphics[width=4.3cm,height=3.30cm,keepaspectratio]{v2_fp_FS_2_176_1.png}\\[2pt]
+  {\fontsize{6.6}{8}\selectfont\bfseries\color{ink}FP 完好字误报被拒 · FS\_2\_176\_1}\\
+  {\fontsize{5.5}{6.8}\selectfont\color{muted}整齐刻槽特征 $\to$ 精准拒绝}
+}\end{minipage}
+
+\vspace{5pt}
+\card{amber}{14.84cm}{%
+  \begin{minipage}[c]{9.15cm}
+    \sechead{整区 3D 转台定量复核（60 区域：30 TP + 30 FP）}{}
+    {\fontsize{5.0}{6.5}\selectfont\setlength{\tabcolsep}{2.0pt}
+    \begin{tabular}{@{}lccccc@{}}
+      \rowcolor{teal}\textcolor{white}{\bfseries 渲染模式} & \textcolor{white}{\bfseries Acc} & \textcolor{white}{\bfseries F1} & \textcolor{white}{\bfseries P} & \textcolor{white}{\bfseries R} & \textcolor{white}{\bfseries FP 拒识 / TP} \\
+      R1\_topdown / R2 v1 噪点 & 0.583/0.533 & 0.590/0.125 & 0.581/1.000 & 0.600/0.067 & v1 仅 2 TP \\
+      \rowcolor{mint}\textbf{\color{teal}$\star$ R3 v2 陶土+3D 轮廓} & \textbf{0.600} & \textbf{0.368} & \textbf{0.875} & 0.233 & \textbf{TN=29/30 (96.7\%)} \\
+    \end{tabular}}
+  \end{minipage}\hspace{0.4cm}
+  \begin{minipage}[c]{4.45cm}{\fontsize{5.7}{7.6}\selectfont\color{bodytext}
+    \textbf{\color{ink}v2 修复：}高斯平滑 · \texttt{z\_scale=7.5} · 暖陶土无纹理着色 · 绿色 3D 轮廓。\\
+    \textbf{\color{amber}诚实局限：}精确率 0.875 极高，但召回 0.233 偏保守，宜作高置信拒伪复核。}
+  \end{minipage}
+}
+
+\vspace{5pt}
+\noindent\begin{tikzpicture}
+  \node[fill=dark,rounded corners=4pt,inner sep=7pt,text width=\dimexpr\textwidth-14pt\relax]{%
+    \begin{minipage}[t]{0.32\linewidth}{\fontsize{7.2}{9}\selectfont\bfseries\color{minttext}① 当前运行中（勿打扰）}\\[2pt]
+      {\fontsize{5.8}{8.0}\selectfont\color{darktext}
+      • 4094 GPU 2：YD refine (\texttt{step 11,050})\\
+      • 4094 GPU 3：Qwen21 256² (\texttt{2,575})$\to$192²\\
+      • 4094 GPU 0：HSR50（3/50 已分析）\\
+      • 3090：qwen27 (\texttt{18048}) 常驻在线}\end{minipage}\hfill
+    \begin{minipage}[t]{0.32\linewidth}{\fontsize{7.2}{9}\selectfont\bfseries\color{amberbg}② 短期收口与评测}\\[2pt]
+      {\fontsize{5.8}{8.0}\selectfont\color{darktext}
+      • YD V7.1 完成 P6 与一次性 real490 评测\\
+      • 重做去域差 P2 DS 校准（高通+R1 噪声）\\
+      • 对比 Qwen21 256² vs 192² 实机精度\\
+      • 验证 Qwen3.5-0.8B 纯文本 TE 蒸馏}\end{minipage}\hfill
+    \begin{minipage}[t]{0.32\linewidth}{\fontsize{7.2}{9}\selectfont\bfseries\color{minttext}③ 中期 GGL $\to$ 修复闭环}\\[2pt]
+      {\fontsize{5.8}{8.0}\selectfont\color{darktext}
+      • 提升 R3 3D 转台召回率与视角提示\\
+      • TinyRegionUNet 集成替换 DGL\\
+      • 输出 Damage / Preserve / Uncertainty\\
+      • GPU 0 释放后再评估 Qwen-Image 工具}\end{minipage}%
+  };
+\end{tikzpicture}
+\end{minipage}\end{adjustbox}
+\end{frame}
+
+\end{document}
