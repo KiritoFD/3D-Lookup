@@ -614,7 +614,7 @@
       }
       $('selId').textContent = cid;
       const obsHtml = (c.observations || []).map(o =>
-        `<div class="obs-item"><strong>${escapeHtml(o.source || '')}</strong> · ${escapeHtml(o.observed_character ?? '未识读')} · ${escapeHtml(o.status || '')} (${Number(o.conf||0).toFixed(2)})${Number.isInteger(o.loss_pct) ? ' · 损失 ' + o.loss_pct + '%' : ''}</div>`
+        `<div class="obs-item"><strong>${escapeHtml(o.source || '')}</strong> · ${escapeHtml(o.observed_character ?? '未识读')} · ${escapeHtml(o.status || '')} (${Number(o.conf||0).toFixed(2)})</div>`
       ).join('') || '<div style="color:var(--muted)">暂无观测</div>';
       $('inspector').innerHTML = `
         <div class="kv">
@@ -624,7 +624,8 @@
           <div class="k">库外推断</div><div>${c.ooc_char ? `<strong style="color:var(--cyan)">${escapeHtml(c.ooc_char)}</strong> (${escapeHtml(c.ooc_tier || '')})` : '—'} ${c.ooc_top_k?.length ? `TopK: ${escapeHtml(c.ooc_top_k.join('/'))}` : ''}</div>
           <div class="k">最终决策</div><div><strong>${escapeHtml(c.disposition || 'pending')}</strong> → ${escapeHtml(c.recovered_char ?? '—')}</div>
           <div class="k">字框来源</div><div>${({blue:'DGL 单字', split:'DGL 连片拆分', grid:'原框'})[c.box_source] || '—'}</div>
-          <div class="k">笔画损失</div><div>${c.repair_strength ? '估计 ' + c.repair_strength.loss_pct + '% · 模型条件 ' + Math.round(100 * c.repair_strength.effective_stroke_loss_ratio) + '%' : (c.disposition === 'submit' ? '图像估算' : '—')}</div>
+          <div class="k">单字纵向调整</div><div>${c.y_audit?.dy ? (c.y_audit.dy > 0 ? '下移' : '上移') + Math.abs(c.y_audit.dy) + ' px' : (c.y_audit ? '保持原位' : '—')}</div>
+          <div class="k">图像损伤分档</div><div>${({light:'轻度', medium:'中度', severe:'重度 · 1.2 倍回填'})[c.damage_bin] || '—'}</div>
           <div class="k">回填范围</div><div>${c.edit_bbox ? (c.edit_bbox[2] - c.edit_bbox[0]) + ' × ' + (c.edit_bbox[3] - c.edit_bbox[1]) + ' px' : '—'}</div>
           <div class="k">依据标签</div><div><code>${escapeHtml(c.evidence_type || '—')}</code></div>
         </div>

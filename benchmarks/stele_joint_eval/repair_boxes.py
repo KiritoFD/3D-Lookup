@@ -61,7 +61,65 @@ def edit_window(box, pitch, size):
     return [max(0, cx - rx), max(0, cy - ry), min(size[0], cx + rx), min(size[1], cy + ry)]
 
 
-def plan_repair_boxes(ledger, mask: Image.Image | None, size, *, smart=False, min_blue=SMART_MIN_BLUE):
+def image_damage(gray, box):
+    """Run4's image proxy, measured only inside the final glyph in external polarity."""
+    x0, y0, x1, y1 = box
+    h, w = gray.shape
+    if not (0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h):
+        raise ValueError(f"invalid damage assessment box {box}")
+    white = float((gray[y0:y1, x0:x1] >= 170).mean())
+    tier = "severe" if white >= 0.38 else "medium" if white >= 0.16 else "light"
+    return tier, white
+
+
+def severe_window(box, size):
+    """Grow each side by 10% of the glyph's own extent before page clipping."""
+    x0, y0, x1, y1 = box
+    dx, dy = round((x1 - x0) / 10), round((y1 - y0) / 10)
+    return [max(0, x0 - dx), max(0, y0 - dy), min(size[0], x1 + dx), min(size[1], y1 + dy)]
+
+
+def apply_image_policy(ledger, gray):
+    """Recompute from the source even when replaying a ledger with cached VLM scores."""
+    h, w = gray.shape
+    cells = {c["cell_id"]: c for c in ledger.get("cells", [])}
+    pitch = ledger.get("boxing", {}).get("pitch")
+    if pitch is None and cells:
+        boxes = np.asarray([c["bbox_px"] for c in cells.values()])
+        pitch = np.median(boxes[:, 2:] - boxes[:, :2], axis=0).tolist()
+    ledger.pop("strength_summary", None)
+    ledger["strength_mode"] = "image"
+    for slot in ledger["slots"]:
+        slot.pop("repair_strength", None)
+        if slot.get("disposition") != "submit":
+            continue
+        box = slot.get("glyph_bbox") or slot["bbox"]
+        local_pitch = pitch or (box[2] - box[0], box[3] - box[1])
+        tier, white = image_damage(gray, box)
+        slot["damage_bin"] = tier
+        slot["white_fraction"] = white
+        slot["edit_bbox"] = (
+            severe_window(box, (w, h)) if tier == "severe" else edit_window(box, local_pitch, (w, h))
+        )
+        # For severe loss there may be no strokes to anchor the scale. Use the
+        # page's row pitch instead of magnifying the whole DGL component.
+        if tier == "severe":
+            left, top, right, bottom = slot["edit_bbox"]
+            cx, cy = round((box[0] + box[2]) / 2), round((box[1] + box[3]) / 2)
+            min_side = 2 * max(cx - left, right - cx, cy - top, bottom - cy)
+            side = max(round(1.35 * local_pitch[1]), min_side)
+            slot["crop_side"] = side + side % 2
+        else:
+            slot["crop_side"] = None
+        if slot["cell_id"] in cells:
+            cell = cells[slot["cell_id"]]
+            cell["edit_bbox_px"] = slot["edit_bbox"]
+            cell["damage_bin"] = tier
+
+
+def plan_repair_boxes(
+    ledger, mask: Image.Image | None, size, *, smart=False, min_blue=SMART_MIN_BLUE, gray=None
+):
     """Update the live ledger or replay a saved smart ledger without another VLM call."""
     if not 0 <= min_blue <= 1:
         raise ValueError("min_blue must be in [0, 1]")
@@ -85,6 +143,9 @@ def plan_repair_boxes(ledger, mask: Image.Image | None, size, *, smart=False, mi
         replay = smart and evidence == "hold_intact_match" and slot["disposition"] == "hold"
         if slot["disposition"] != "submit" and not replay:
             continue
+        # A fresh DGL pass invalidates the comparison against the previous mask.
+        slot.pop("before_y_bbox", None)
+        slot.pop("y_audit", None)
         cid = slot["cell_id"]
         cell = cells.get(cid)
         box = slot.get("grid_glyph_bbox") or slot.get("glyph_bbox") or slot["bbox"]
@@ -146,6 +207,8 @@ def plan_repair_boxes(ledger, mask: Image.Image | None, size, *, smart=False, mi
         "proposals": len(proposals),
         "sources": dict(counts),
     }
+    if gray is not None:
+        apply_image_policy(ledger, gray)
     return ledger["boxing"]
 
 

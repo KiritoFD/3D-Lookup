@@ -31,12 +31,13 @@ nohup python3 -u /root/Test/demo/restore_demo/server.py \
 - VLM 后端：`qwen4_35b_3090`（`workers=4`, `plain_column`, 失配回退半列）
 - 网格定位使用 `locate_grid_v8`。台账定稿后，单字优先用 DGL 蓝块外接框，连片按字距切分，再做一对一匹配。点击字格可查看白色虚线标出的回填范围。
 - 默认采用 `gate_mode="dgl_smart"`。视觉完整且读字与文献一致时，蓝色覆盖率至少达到 `min_blue=0.35` 且匹配到独立蓝框才提交。仍可选 `dgl_assisted`、`col_or_local_erased` 或 `dgl_and_col`。
-- 默认在整列、半列或既有局部复核的同一条观测里输出字形和损伤比例。单独评分仅在请求明确指定 `strength_mode="separate"` 时运行。
+- 单字上下校框默认开启。蓝框匹配后，逐字检查上沿、下沿和邻字，VLM 对可行候选交换左右位置复核。点击字格可查看最终纵向位移。请求传入 `glyph_y=false` 可保留校框前的结果。
+- Qwen 的损伤分档只使用最终单字框内的原图亮像素比例，旧台账的 VLM 评分不参与生成。重度字按单字框宽高各 1.2 倍回填，轻中度使用约两字宽的渐变窗口。
 - 边缘 OOC：`_gutter_tick_strip()` 左栏无压字行号刻度 + OCR 优先 `start_row..end_row`
 - 后段生成：`Full AR 2048×50`（端到端 `FS138` **`216.4s`** / `FS159` **`214.9s`**）
 
 ## 详细文档
-- [蓝框定位、联合识读与 Qwen 2.1 条件回填](../../docs/exp/dgl-joint-repair.md)
+- [蓝框定位、图像损伤分档与 Qwen 2.1 回填](../../docs/exp/dgl-joint-repair.md)
 - 双机部署与端口/GPU 红线：[../../docs/deploy/README.md](../../docs/deploy/README.md)
 - `3090` FreeToken 4 并发调优：[../../docs/deploy/qwen4-3090.md](../../docs/deploy/qwen4-3090.md)
 - `4094` 接口协议、前端 CSS `fitCanvas()` 坑位与排障：[../../docs/deploy/demo-server-4094.md](../../docs/deploy/demo-server-4094.md)

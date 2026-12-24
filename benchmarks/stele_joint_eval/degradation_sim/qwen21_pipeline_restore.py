@@ -1,7 +1,7 @@
 """Integrate Qwen-Image-2.1-Turbo LoRA (run4) into the real stele restoration pipeline.
 
 Reads the real detected boxes + VLM ledger (e.g. `v5_dgl_agent_20261218/ledger.json`),
-crops each target slot's ~3x3 character neighborhood (matching run4 training FOV),
+uses a tight pitch-based crop for severe damage and wider context for other glyphs,
 runs three-phase Turbo inference with the checkpoint schedule,
 and composites the restored glyphs back onto the full stele image alongside direct
 comparisons against existing UniHIR outputs (`vlm_full.png`, `vlm_local_phase_b.png`).
@@ -25,40 +25,20 @@ from PIL import Image, ImageDraw
 
 from benchmarks.stele_joint_eval.repair_boxes import (
     SMART_MIN_BLUE,
-    edit_window,
+    apply_image_policy,
     plan_repair_boxes,
     window_weights,
 )
-from benchmarks.stele_joint_eval.repair_strength import (
-    annotate_strength,
-    bind_joint_strength,
-    strength_condition,
-)
 
 
-def estimate_damage_meta(gray_arr: np.ndarray, bbox: list[int], damage_type: str, char: str,
-                         crop_bbox_512: list[float], size: int) -> dict:
-    h, w = gray_arr.shape
-    x1, y1, x2, y2 = [round(v) for v in bbox]
-    x1, y1 = max(0, x1), max(0, y1)
-    x2, y2 = min(w, x2), min(h, y2)
-    patch = gray_arr[y1:y2, x1:x2]
-    # Rough proxy for white-blotch / chalk coverage inside the cell box
-    white_frac = float((patch >= 170).mean()) if patch.size else 0.0
-    if damage_type == "erased":
-        tier = "severe"
-        ratio = max(0.45, min(0.60, white_frac * 0.9 + 0.30))
-        phys = ["spalling"]
-    elif white_frac >= 0.38:
-        tier = "severe"
+def estimate_damage_meta(tier: str, white_frac: float, char: str, crop_bbox_512: list[float], size: int) -> dict:
+    if tier == "severe":
         ratio = min(0.58, white_frac)
         phys = ["spalling"]
-    elif white_frac >= 0.16:
-        tier = "medium"
+    elif tier == "medium":
         ratio = min(0.35, max(0.18, white_frac * 0.9))
         phys = ["spalling"]
     else:
-        tier = "light"
         ratio = min(0.15, max(0.06, white_frac * 0.8 + 0.05))
         phys = ["rubbing_artifact"]
     return {
@@ -73,13 +53,12 @@ def estimate_damage_meta(gray_arr: np.ndarray, bbox: list[int], damage_type: str
     }
 
 
-def crop_with_pad(gray_arr: np.ndarray, bbox: list[int], scale: float, size: int, *, min_side: int = 0):
+def crop_with_pad(gray_arr: np.ndarray, bbox: list[int], scale: float, size: int, *, min_side: int = 0, crop_side: int | None = None):
     h, w = gray_arr.shape
     x1, y1, x2, y2 = [float(v) for v in bbox]
     bw, bh = max(1.0, x2 - x1), max(1.0, y2 - y1)
     cx, cy = (x1 + x2) * 0.5, (y1 + y2) * 0.5
-    side = round(max(bw, bh) * scale)
-    side = max(96, side, min_side)
+    side = max(min_side, crop_side or max(96, round(max(bw, bh) * scale)))
     if side % 2 == 1:
         side += 1
     half = side // 2
@@ -144,8 +123,9 @@ def composite_outputs(base_gray: np.ndarray, slots: list[dict], crops_info: list
 
         # (A) Target bbox + pad, softly feathered
         bx1, by1, bx2, by2 = [round(v) for v in s["target_bbox"]]
-        ix1, iy1 = max(0, max(gx1, bx1 - box_pad)), max(0, max(gy1, by1 - box_pad))
-        ix2, iy2 = min(w, min(gx2, bx2 + box_pad)), min(h, min(gy2, by2 + box_pad))
+        pad = 0 if s["target_bbox"] == s["edit_bbox"] else box_pad
+        ix1, iy1 = max(0, gx1, bx1 - pad), max(0, gy1, by1 - pad)
+        ix2, iy2 = min(w, gx2, bx2 + pad), min(h, gy2, by2 + pad)
         if ix2 > ix1 and iy2 > iy1:
             sub = patch[iy1 - gy1:iy2 - gy1, ix1 - gx1:ix2 - gx1]
             m = make_soft_rect_mask(iy2 - iy1, ix2 - ix1, feather=box_feather)
@@ -202,9 +182,6 @@ def main():
     ap.add_argument("--dgl-mask", type=Path, help="Replan from a cached DGL mask before inference")
     ap.add_argument("--gate-mode", choices=("dgl_smart", "as_saved"), default="dgl_smart")
     ap.add_argument("--min-blue", type=float, default=SMART_MIN_BLUE)
-    ap.add_argument("--separate-vlm-endpoint", dest="vlm_endpoint", help="Optional separate scoring ablation (/v1)")
-    ap.add_argument("--vlm-model")
-    ap.add_argument("--vlm-key-file", type=Path)
     ap.add_argument("--lora-path", default="/root/bagel_exp/qwen21_lora/run4_simkai_v3_512_r16/lora_step_00600.safetensors")
     ap.add_argument("--model-dir", default="/root/models/Qwen-Image-2.1-Turbo")
     ap.add_argument("--unihir-local", default="/root/Test/results/v5_dgl_ar_20261218/vlm_local_phase_b.png")
@@ -221,8 +198,6 @@ def main():
     ap.add_argument("--vae-bs", type=int, default=4)
     ap.add_argument("--vl-bs", type=int, default=2)
     args = ap.parse_args()
-    if bool(args.vlm_endpoint) != bool(args.vlm_model):
-        ap.error("--separate-vlm-endpoint and --vlm-model must be supplied together")
 
     from diffusers import (
         AutoencoderKLQwenImage21,
@@ -255,20 +230,8 @@ def main():
     if args.dgl_mask:
         with Image.open(args.dgl_mask) as mask:
             plan_repair_boxes(ledger, mask, (W, H), smart=args.gate_mode == "dgl_smart", min_blue=args.min_blue)
-    if args.vlm_endpoint:
-        from benchmarks.stele_joint_eval.run_real_vlm_agent5 import chat_json
-
-        key = args.vlm_key_file.read_text(encoding="utf-8").strip() if args.vlm_key_file else ""
-
-        def read(prompt, image):
-            return chat_json(args.vlm_endpoint, args.vlm_model, prompt, image, max_tokens=550, api_key=key)
-
-        ledger["strength_summary"] = annotate_strength(raw_rgb, ledger["slots"], read, model=args.vlm_model)
-        print("VLM strength:", ledger["strength_summary"], flush=True)
-    elif not ledger.get("strength_summary") or args.dgl_mask:
-        ledger["strength_summary"] = bind_joint_strength(ledger["slots"], model=ledger.get("vlm_model"))
-    if args.dgl_mask or args.vlm_endpoint:
-        (out_dir / "planned_ledger.json").write_text(json.dumps(ledger, ensure_ascii=False), encoding="utf-8")
+    apply_image_policy(ledger, raw_gray)
+    (out_dir / "planned_ledger.json").write_text(json.dumps(ledger, ensure_ascii=False), encoding="utf-8")
     slots = []
     for s in ledger.get("slots", []):
         if s.get("disposition") != "submit":
@@ -284,10 +247,10 @@ def main():
         slots.append({
             "cell_id": s["cell_id"],
             "target_bbox": [round(v) for v in bb],
-            "edit_bbox": s.get("edit_bbox") or edit_window(bb, (bb[2] - bb[0], bb[3] - bb[1]), (W, H)),
-            "damage_type": s.get("damage_type", "partial"),
-            "repair_strength": s.get("repair_strength"),
-            "box_source": s.get("box_source"),
+            "edit_bbox": s["edit_bbox"],
+            "damage_bin": s["damage_bin"],
+            "white_fraction": s["white_fraction"],
+            "crop_side": s["crop_side"],
             "char": ch,
         })
     if args.max_slots > 0:
@@ -304,13 +267,10 @@ def main():
             raise ValueError(f"Invalid target or edit window for {s['cell_id']}")
         cx, cy = round((x0 + x1) / 2), round((y0 + y1) / 2)
         min_side = 2 * max(cx - left, right - cx, cy - top, bottom - cy)
-        im, info, cbox = crop_with_pad(raw_gray, s["target_bbox"], scale=args.fov_scale, size=size, min_side=min_side)
-        meta = estimate_damage_meta(raw_gray, s["target_bbox"], s["damage_type"], s["char"], cbox, size)
-        strength = s["repair_strength"]
-        if strength is not None:
-            condition = strength_condition(strength["loss_pct"], blue_target=s["box_source"] in ("blue", "split"))
-            meta["damage_bin"] = condition["damage_bin"]
-            meta["severity"]["effective_stroke_loss_ratio"] = condition["effective_stroke_loss_ratio"]
+        im, info, cbox = crop_with_pad(raw_gray, s["target_bbox"], scale=args.fov_scale, size=size,
+                                       min_side=min_side, crop_side=s["crop_side"])
+        s["crop_side"] = info[-1]
+        meta = estimate_damage_meta(s["damage_bin"], s["white_fraction"], s["char"], cbox, size)
         crops_pil.append(im)
         crops_info.append(info)
         metas.append(meta)
@@ -318,7 +278,7 @@ def main():
 
     conditions = [
         {"cell_id": slot["cell_id"], "glyph_bbox": slot["target_bbox"], "edit_bbox": slot["edit_bbox"],
-         "source": (slot["repair_strength"] or {}).get("source", "image"), "damage_bin": meta["damage_bin"],
+         "source": "image", "damage_bin": meta["damage_bin"], "crop_side": slot["crop_side"],
          "loss_ratio": meta["severity"]["effective_stroke_loss_ratio"], "prompt": prompt}
         for slot, meta, prompt in zip(slots, metas, prompts)
     ]
@@ -454,7 +414,7 @@ def main():
     ov = raw_rgb.copy()
     dr = ImageDraw.Draw(ov)
     for s in slots:
-        col = (255, 165, 0) if s["damage_type"] == "erased" else (60, 230, 120)
+        col = (255, 165, 0) if s["damage_bin"] == "severe" else (60, 230, 120)
         dr.rectangle(s["target_bbox"], outline=col, width=2)
     ov.save(out_dir / "fs159_raw_boxes_overlay.jpg", quality=92)
 
@@ -465,7 +425,7 @@ def main():
     # 2x2 full-page compare
     tw, th = 1200, round(1200 * H / W)
     panels = [
-        (f"RAW + {len(slots)} targets (green=partial, orange=erased)", ov),
+        (f"RAW + {len(slots)} targets (green=light/medium, orange=severe)", ov),
         ("Qwen21 run4 LoRA (boxes)", Image.fromarray(out_box_u8).convert("RGB")),
         ("Qwen21 run4 LoRA (two-character blend)", Image.fromarray(out_nb_u8).convert("RGB")),
         ("UniHIR reference" if u_local else "RAW", u_local if u_local else raw_rgb),
@@ -502,9 +462,9 @@ def main():
             zsheet.paste(crop, (x0, y0 + 26))
     zsheet.save(out_dir / "fs159_seam_zoom.jpg", quality=92)
 
-    # Per-slot zoomed contact sheet (12 partial + 12 erased)
-    part_idx = [i for i, s in enumerate(slots) if s["damage_type"] != "erased"][:12]
-    eras_idx = [i for i, s in enumerate(slots) if s["damage_type"] == "erased"][:12]
+    # Per-slot zoomed contact sheet (up to 12 non-severe + 12 severe)
+    part_idx = [i for i, s in enumerate(slots) if s["damage_bin"] != "severe"][:12]
+    eras_idx = [i for i, s in enumerate(slots) if s["damage_bin"] == "severe"][:12]
     pick = part_idx + eras_idx
     csz = 96
     ncols = 4  # raw | qwen21 | unihir_local | unihir_full
@@ -530,7 +490,7 @@ def main():
         ]
         for ci, im in enumerate(imgs_row):
             csheet.paste(im.resize((csz, csz), Image.Resampling.BILINEAR), (ox + ci * csz, oy))
-        tag = f"{slots[si]['cell_id']} {slots[si]['damage_type'][:3]} {slots[si]['char']}"
+        tag = f"{slots[si]['cell_id']} {slots[si]['damage_bin'][:3]} {slots[si]['char']}"
         cdr.text((ox + 4, oy + csz + 2), tag, fill=(255, 255, 255))
     csheet.save(out_dir / "fs159_slots_contact.jpg", quality=92)
 
@@ -540,11 +500,11 @@ def main():
         "lora": args.lora_path,
         "n_slots": len(slots),
         "boxing": ledger.get("boxing"),
-        "vlm_conditions": sum(c["source"] in ("vlm", "joint") for c in conditions),
+        "strength_mode": "image",
         "seed": args.seed,
         "denoise_steps": len(sigmas),
-        "n_erased": sum(1 for s in slots if s["damage_type"] == "erased"),
-        "n_partial": sum(1 for s in slots if s["damage_type"] != "erased"),
+        "damage_bins": {tier: sum(s["damage_bin"] == tier for s in slots)
+                        for tier in ("light", "medium", "severe")},
         "use_int8_transformer": use_int8,
         "fov_scale": args.fov_scale,
         "size": size,

@@ -10,6 +10,7 @@ from benchmarks.stele_joint_eval.agent_v5_core import (
     update_visual_consensus,
 )
 from benchmarks.stele_joint_eval.repair_boxes import (
+    apply_image_policy,
     edit_window,
     plan_repair_boxes,
     window_weights,
@@ -138,7 +139,8 @@ def test_duplicate_reading_rows_rejected(monkeypatch):
     with pytest.raises(ValueError, match="row IDs"):
         reader._read_column_half("", "", image, grid(), 1, 2, joint=True)
     monkeypatch.setattr(server, "_safe_chat_json", lambda *args, **kwargs: duplicate)
-    assert server._read_plain_column("", "", "", image, grid()) == ([], "")
+    with pytest.raises(ValueError, match="row IDs"):
+        server._read_plain_column("", "", "", image, grid())
 
 
 def test_zero_guard_and_invalid_estimates():
@@ -199,19 +201,124 @@ def test_two_character_composite_is_order_independent():
     assert np.all(out[:, :20] == 30) and np.all(out[:, 140:] == 30)
 
 
-def test_plain_and_local_reads_also_emit_loss(monkeypatch):
+def test_demo_ocr_ignores_vlm_damage(monkeypatch):
     calls = []
+    row = {"row": 1, "char": "石", "status": "erased", "conf": 0.9, "loss_pct": 100}
 
     def read(endpoint, model, prompt, image, **kwargs):
         calls.append(prompt)
-        return {"rows": [{"row": 1, "char": "石", "status": "partial", "conf": 0.9, "loss_pct": 25}]}
+        return {"rows": [row]} if "rows" in prompt else row
 
     image = Image.new("RGB", (120, 160))
     cells = grid(1)
     monkeypatch.setattr(server, "_safe_chat_json", read)
     rows, text = server._read_plain_column("", "", "", image, cells)
-    assert rows[0]["loss_pct"] == 25 and text == "石"
-    monkeypatch.setattr(reader, "chat_json", lambda *a, **k: read(*a, **k)["rows"][0])
-    for fn in (reader._read_cell, reader._verify_cell_with_candidates):
-        assert fn("", "", image, cells[0], joint=True)["loss_pct"] == 25
-    assert len(calls) == 3 and all("loss_pct" in p and "char" in p for p in calls)
+    assert text == "石"
+    server._record_ocr(cells[0], "a", "column_read", rows[0])
+    for verify in (True, False):
+        item = server._read_local_ocr({"endpoint": "", "api_key": "", "model": ""}, image, cells[0], verify)
+        server._record_ocr(cells[0], "b", "local_crop", item)
+    assert len(calls) == 3 and all("loss_pct" not in p and "status" not in p and "char" in p for p in calls)
+    for obs in cells[0]["observations"]:
+        assert obs["observed_character"] == "石"
+        assert obs["status"] == "intact" and "loss_pct" not in obs
+
+
+def test_image_only_severe_edit_uses_120_percent():
+    ledger = read_ledger(3)
+    gray = np.zeros((160, 120), np.uint8)
+    for s, n_white in zip(ledger["slots"], (608, 607, 100), strict=True):
+        s["repair_strength"] = {"source": "joint", "loss_pct": 0}
+        x, y, u, v = s["glyph_bbox"]
+        gray[y:v, x:u].flat[:n_white] = 170
+    apply_image_policy(ledger, gray)
+    heavy, medium, light = ledger["slots"]
+    assert [s["damage_bin"] for s in ledger["slots"]] == ["severe", "medium", "light"]
+    assert all("repair_strength" not in s for s in ledger["slots"])
+    assert heavy["glyph_bbox"] == [20, 20, 60, 60]
+    assert heavy["edit_bbox"] == [16, 16, 64, 64]
+    assert ledger["cells"][0]["edit_bbox_px"] == heavy["edit_bbox"]
+    assert medium["edit_bbox"] == [0, 40, 80, 120]
+    assert light["edit_bbox"] == [0, 80, 80, 160]
+
+
+def test_severe_composite_fits_odd_glyph_and_stays_inside_expanded_window():
+    pytest.importorskip("torch")
+    pytest.importorskip("cv2")
+    from benchmarks.stele_joint_eval.degradation_sim.qwen21_pipeline_restore import (
+        composite_outputs,
+        crop_with_pad,
+    )
+
+    gray = np.full((160, 140), 180, np.uint8)
+    box = [41, 39, 98, 102]
+    slot = {"cell_id": "A", "disposition": "submit", "glyph_bbox": box, "target_bbox": box}
+    apply_image_policy({"slots": [slot], "boxing": {"pitch": [57, 53]}}, gray)
+    assert slot["edit_bbox"] == [35, 33, 104, 108]
+    _, info, _ = crop_with_pad(gray, box, 3.2, 512, crop_side=slot["crop_side"])
+    assert info[-1] == 76
+    for output in composite_outputs(gray, [slot], [info], [Image.new("L", (512, 512), 255)]):
+        assert output[64, 64] == 255
+        assert 180 < output[64, 40] < 255
+        output[33:108, 35:104] = 180
+        np.testing.assert_array_equal(output, gray)
+
+
+def test_severe_edit_clips_at_page_boundary():
+    slot = {"cell_id": "A", "disposition": "submit", "glyph_bbox": [0, 0, 50, 50]}
+    apply_image_policy({"slots": [slot]}, np.full((70, 70), 190, np.uint8))
+    assert slot["edit_bbox"] == [0, 0, 55, 55]
+
+
+def test_m4_background_dilation_cannot_expand_severe_box():
+    ledger = read_ledger(1)
+    image = np.zeros((120, 120), dtype=np.uint8)
+    image[20:60, 20:60] = 220
+    plan_repair_boxes(ledger, None, (120, 120), gray=image)
+    base = Image.new("L", (120, 120))
+    base.paste(255, (15, 15, 65, 65))
+    src = Image.fromarray(image).convert("RGB")
+    _, mask = server._apply_m4_stele(src, src, base, ledger["cells"], ledger["slots"], image == 255)
+    assert mask.getbbox() == (16, 16, 64, 64)
+
+
+def test_vertical_refinement_after_matching(monkeypatch):
+    from benchmarks.stele_joint_eval import glyph_y
+
+    ledger = read_ledger(1)
+    gray = np.zeros((120, 120), np.uint8)
+    plan_repair_boxes(ledger, None, (120, 120), gray=gray)
+    slot = ledger["slots"][0]
+    slot["glyph_bbox"] = [20, 28, 60, 68]
+    ink = np.zeros_like(gray, dtype=bool)
+    ink[24:56, 26:54] = True
+    # Actual ink profile must propose an upward correction.
+    assert glyph_y.propose_y(ink, slot["glyph_bbox"], 40) < 0
+    monkeypatch.setattr(glyph_y, "propose_y", lambda *_: -8)
+    image = Image.fromarray(gray)
+    votes = iter(["R", "L"])
+    result = glyph_y.refine_glyph_y(ledger, image, ink, lambda *_: {"choice": next(votes)})
+    assert result == {"move": 1}
+    assert slot["glyph_bbox"] == slot["bbox"] == [20, 20, 60, 60]
+    assert slot["edit_bbox"] == [0, 0, 80, 80]
+    assert slot["cell_id"] == "C01_R01" and slot["recovered_character"] == "石"
+    assert ledger["cells"][0]["glyph_bbox_px"] == slot["glyph_bbox"]
+    result = glyph_y.refine_glyph_y(ledger, image, ink, lambda *_: {"choice": "L"})
+    assert result == {"uncertain": 1} and slot["glyph_bbox"] == [20, 28, 60, 68]
+
+
+def test_vertical_guard_blocks_neighbor_and_rejects_drift(monkeypatch):
+    from benchmarks.stele_joint_eval import glyph_y
+
+    ledger = read_ledger()
+    gray = np.zeros((120, 120), np.uint8)
+    plan_repair_boxes(ledger, None, (120, 120))
+    image = Image.fromarray(gray)
+    monkeypatch.setattr(glyph_y, "propose_y", lambda _, box, pitch: 6 if box[1] == 20 else -6)
+    votes = iter(["R", "L", "R", "L"])
+    counts = glyph_y.refine_glyph_y(ledger, image, gray, lambda *_: {"choice": next(votes)}, workers=1)
+    assert counts == {"neighbor_guard": 2}
+    assert all(s["glyph_bbox"] == s["grid_glyph_bbox"] for s in ledger["slots"])
+    monkeypatch.setattr(glyph_y, "propose_y", lambda *_: 9)
+    counts = glyph_y.refine_glyph_y(ledger, image, gray, lambda *_: pytest.fail("invalid candidate"))
+    assert counts == {"row_guard": 2}

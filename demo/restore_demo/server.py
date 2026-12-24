@@ -92,17 +92,15 @@ from benchmarks.stele_joint_eval.edge_agent_v9 import (  # noqa: E402
 )
 from benchmarks.stele_joint_eval.edge_ooc_reasoner import infer_doc_juan_context  # noqa: E402
 from benchmarks.stele_joint_eval.full_mask_protect import apply_mask_protection, compute_image_metrics, estimate_intact_stroke_mask  # noqa: E402
-from benchmarks.stele_joint_eval.repair_boxes import SMART_MIN_BLUE, plan_repair_boxes, window_weights
-from benchmarks.stele_joint_eval.repair_strength import annotate_strength, bind_joint_strength
+from benchmarks.stele_joint_eval.repair_boxes import SMART_MIN_BLUE, edit_window, plan_repair_boxes, window_weights
+from benchmarks.stele_joint_eval.glyph_y import refine_glyph_y
 from benchmarks.stele_joint_eval.retrieval_eval import JointRetriever  # noqa: E402
 from benchmarks.stele_joint_eval.run_real_vlm_agent5 import (  # noqa: E402
-    LOSS_GUIDE,
     _add_observation,
-    _read_cell,
-    _read_column_half,
-    _verify_cell_with_candidates,
+    _cell_crop,
+    _column_half_image,
+    _verification_candidates,
     chat_json,
-    valid_joint_rows,
 )
 
 
@@ -401,24 +399,45 @@ def _safe_chat_json(
     return {}
 
 
-def _read_plain_column(
-    endpoint: str, model: str, api_key: str, img: Image.Image, col_cells: list[dict[str, Any]]
-) -> tuple[list[dict[str, Any]], str]:
-    col_cells = sorted(col_cells, key=lambda c: int(c["row"]))
-    strip = _plain_column_strip(img, col_cells)
-    n = len(col_cells)
+def _read_ocr_rows(endpoint, model, api_key, strip, expected, description):
+    expected = list(expected)
     prompt = (
-        "这是同一列碑刻拓片（左原图，右增强图）。从上到下只读一列，按可见笔画填写繁体单字。"
-        f"共{n}个字格，从1编号，无法识读或空白的格子保留行号，char填null。"
-        "status为intact（完整）、partial（残损）、erased（全毁或空白）。"
-        + LOSS_GUIDE + '只输出JSON {"rows":[{"row":行号,"char":"字或null","status":"状态","conf":0到1,"loss_pct":整数或null}]}'
+        description + f"行号依次为 {','.join(map(str, expected))}。逐行只读可见繁体单字，保留异体字，"
+        "无法识读或空白填 null。不要根据上下文猜字。conf 为识读置信度。"
+        '只输出 JSON {"rows":[{"row":行号,"char":"字或null","conf":0到1}]}'
     )
-    res = _safe_chat_json(endpoint, model, prompt, strip, max_tokens=80 * n + 64, api_key=api_key)
-    rows = res.get("rows")
-    if not valid_joint_rows(rows, [c["row"] for c in col_cells]):
-        return [], ""
-    rows.sort(key=lambda r: r["row"])
-    return rows, "".join(r.get("char") or "□" for r in rows)
+    result = _safe_chat_json(endpoint, model, prompt, strip, max_tokens=64 * len(expected) + 64, api_key=api_key)
+    rows = result.get("rows")
+    if (not isinstance(rows, list)
+            or any(not isinstance(r, dict) or type(r.get("row")) is not int for r in rows)
+            or sorted(r["row"] for r in rows) != expected):
+        raise ValueError("OCR row IDs do not match the grid")
+    return sorted(rows, key=lambda r: r["row"])
+
+
+def _read_plain_column(endpoint, model, api_key, img, col_cells):
+    rows = _read_ocr_rows(endpoint, model, api_key, _plain_column_strip(img, col_cells),
+                          sorted(c["row"] for c in col_cells), "左图与右侧增强图是同一列，只读一遍。")
+    return rows, "".join(r["char"] if isinstance(r.get("char"), str) else "□" for r in rows)
+
+
+def _read_local_ocr(backend, img, cell, verify):
+    candidates = _verification_candidates(cell) if verify else []
+    hint = f"候选字为{'、'.join(candidates)}，也可能都不对。" if candidates else ""
+    prompt = (hint + "只根据中央字格可见笔画识读一个繁体字，保留异体字，无法辨认填 null。"
+              '只输出 JSON {"char":"字或null","conf":0到1}。')
+    return _safe_chat_json(backend["endpoint"], backend["model"], prompt,
+                           _cell_crop(img, cell, "adaptive", 0.12), max_tokens=120, api_key=backend["api_key"])
+
+
+def _record_ocr(cell, view_id, source, raw):
+    # Preserve the gate's status vocabulary, but never trust damage labels from OCR.
+    chalk = float(cell.get("chalk_fraction", 0.0))
+    status = "erased" if chalk >= 0.45 else "partial" if chalk >= 0.16 else "intact"
+    conf = raw.get("conf")
+    if type(conf) not in (int, float) or not 0 <= conf <= 1:
+        conf = 0.0
+    _add_observation(cell, view_id, source, {"char": raw.get("char"), "conf": conf, "status": status})
 
 
 def _detect_col_ink_groups(
@@ -1551,6 +1570,7 @@ def _apply_m4_stele(src, raw, base_mask, cells, subs, outer_paper):
     intact = estimate_intact_stroke_mask(src, boxes)
     extra = np.zeros((src.height, src.width), dtype=np.float32)
     protected = np.zeros_like(extra, dtype=bool)
+    severe_zone = np.zeros_like(protected)
     submitted = {s["cell_id"] for s in subs}
     for cell in cells:
         if cell["cell_id"] not in submitted and float(cell.get("chalk_fraction") or 0) >= 0.45:
@@ -1558,13 +1578,18 @@ def _apply_m4_stele(src, raw, base_mask, cells, subs, outer_paper):
             protected[y0:y1, x0:x1] = True
     for slot in subs:
         x0, y0, x1, y1 = slot["glyph_bbox"]
+        if slot.get("damage_bin") == "severe":
+            # M4's background mask already contains a dilation. Remove its halo
+            # here, preserving any independently submitted neighboring window.
+            a, b, u, v = edit_window(slot["glyph_bbox"], (x1 - x0, y1 - y0), src.size)
+            severe_zone[b:v, a:u] = True
         protected[y0:y1, x0:x1] = False
         left, top, right, bottom = slot["edit_bbox"]
         region = extra[top:bottom, left:right]
         weights = window_weights(slot["glyph_bbox"], slot["edit_bbox"])
         np.maximum(region, weights, out=region)
     extra[intact | outer_paper] = 0
-    alpha = np.maximum(np.asarray(base_mask), np.rint(255 * extra).astype(np.uint8))
+    alpha = np.maximum(np.where(severe_zone, 0, np.asarray(base_mask)), np.rint(255 * extra).astype(np.uint8))
     alpha[protected] = 0
     mask = Image.fromarray(alpha)
     return Image.composite(raw, src, mask), mask
@@ -1734,12 +1759,12 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     for rs, re_ in [(1, mid), (mid + 1, len(c_list))]:
                         if rs > re_:
                             continue
-                        rows.extend(_read_column_half(
-                            bcfg["endpoint"], bcfg["model"], img, c_list, rs, re_, tool="edge",
-                            api_key=bcfg["api_key"], joint=True))
+                        strip = _column_half_image(img, c_list, rs, re_, "edge")
+                        rows.extend(_read_ocr_rows(bcfg["endpoint"], bcfg["model"], bcfg["api_key"],
+                                                   strip, range(rs, re_ + 1), "左边红色数字是行号，右侧是碑文。"))
                 by_row = {r["row"]: r for r in rows}
                 for c in c_list:
-                    _add_observation(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_row[c["row"]])
+                    _record_ocr(c, f"col{col_id:02d}_r{c['row']:02d}", "column_read", by_row[c["row"]])
                 text = "".join(c["observations"][-1]["observed_character"] or "□" for c in c_list)
                 return col_id, c_list, round(time.perf_counter() - tc0, 2), text
 
@@ -1915,12 +1940,9 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                 vis = cell.get("visual_char")
                 hyp = (cell.get("alignment") or {}).get("character")
                 dgl_flag = bool((cell.get("dgl_draft") or {}).get("damaged"))
-                if (vis and hyp and _sim(vis) != _sim(hyp)) or (dgl_flag and hyp):
-                    raw = _verify_cell_with_candidates(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12, joint=True)
-                    src = "verify_recheck"
-                else:
-                    raw = _read_cell(bcfg["endpoint"], bcfg["model"], img, cell, "adaptive", bcfg["api_key"], 0.12, joint=True)
-                    src = "local_crop"
+                verify = bool(hyp and (dgl_flag or (vis and _sim(vis) != _sim(hyp))))
+                raw = _read_local_ocr(bcfg, img, cell, verify)
+                src = "verify_recheck" if verify else "local_crop"
                 return cell, src, raw
 
             if disputed:
@@ -1929,7 +1951,7 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
                     for fut in as_completed(futs):
                         try:
                             c, src, raw = fut.result()
-                            _add_observation(c, f"{src}_{c['cell_id']}", src, raw)
+                            _record_ocr(c, f"{src}_{c['cell_id']}", src, raw)
                             update_visual_consensus([c])
                             done_l += 1
                             _emit(job, "cell_batch", {
@@ -2105,24 +2127,21 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
         if n_clamped:
             _emit(job, "log", {"msg": f"Edge v9 字框等高收敛：{n_clamped} 格超长框已居中裁剪至 ≤{int(round(float(meta['pitch_y']) * 1.04))}px"})
         boxing = plan_repair_boxes(ledger, dgl_mask_img, img.size, smart=gate_mode == "dgl_smart",
-                                   min_blue=float(cfg.get("min_blue", SMART_MIN_BLUE)))
+                                   min_blue=float(cfg.get("min_blue", SMART_MIN_BLUE)), gray=gray)
         subs = [s for s in ledger["slots"] if s["disposition"] == "submit"]
         _emit(job, "log", {"msg": f"定位完成，蓝框 {boxing['sources'].get('blue', 0)}，连片拆分 {boxing['sources'].get('split', 0)}，原框 {boxing['sources'].get('grid', 0)}"})
-        if subs and cfg.get("strength_mode") == "separate":
-            t_score = time.perf_counter()
-            _emit(job, "stage", {"stage": "strength", "label": f"VLM 评估 {len(subs)} 字笔画损失…"})
+        if subs and cfg.get("glyph_y", True):
+            judge = q27_cfg if q27_online else bcfg
+            _emit(job, "log", {"msg": f"逐字检查 {len(subs)} 个修复框的上下位置，复核疑似切字的候选框"})
+            t_y = time.perf_counter()
 
-            def read_strength(prompt, sheet):
-                return chat_json(bcfg["endpoint"], bcfg["model"], prompt, sheet, max_tokens=550, api_key=bcfg["api_key"])
+            def compare_y(prompt, sheet):
+                return _safe_chat_json(judge["endpoint"], judge["model"], prompt, sheet,
+                                       max_tokens=40, api_key=judge["api_key"], retries=0)
 
-            summary = annotate_strength(img, subs, read_strength, model=bcfg["model"])
-            ledger["strength_summary"] = summary
-            timings["strength_s"] = round(time.perf_counter() - t_score, 2)
-            _emit(job, "log", {"msg": f"VLM 强度评分 {summary['scored']}/{len(subs)}，其余使用图像估算"})
-        else:
-            summary = bind_joint_strength(subs, model=bcfg["model"])
-            ledger["strength_summary"] = summary
-            _emit(job, "log", {"msg": f"识读同步返回笔画损失 {summary['scored']}/{len(subs)}，缺项使用图像估算"})
+            results = refine_glyph_y(ledger, img, v8_mats["carved_ink"], compare_y, workers=3)
+            timings["glyph_y_s"] = round(time.perf_counter() - t_y, 2)
+            _emit(job, "log", {"msg": f"单字纵向调整 {results.get('move', 0)} 个，复核失败 {results.get('error', 0)} 个"})
         simp_cnt = sum(1 for s in subs if is_simplified_only(s["recovered_character"]))
         (job_dir / "ledger.json").write_text(
             json.dumps({**ledger, "juan_ctx": juan_ctx, "timings": timings}, ensure_ascii=False, indent=2),
@@ -2133,7 +2152,8 @@ def _run_pipeline(rt: Runtime, job: dict[str, Any]) -> None:
             "ooc_submitted_count": ooc_submitted_count,
             "simplified_only": simp_cnt,
             "cells": [{"cell_id": s["cell_id"], "bbox_px": s["glyph_bbox"], "edit_bbox": s["edit_bbox"],
-                       "box_source": s["box_source"], "repair_strength": s.get("repair_strength"),
+                       "box_source": s["box_source"], "damage_bin": s["damage_bin"],
+                       "y_audit": s.get("y_audit"),
                        "recovered_char": s["recovered_character"], "disposition": "submit",
                        "evidence_type": s["evidence_type"]} for s in subs],
             "ledger_url": f"/api/jobs/{job['id']}/file/ledger.json",
