@@ -1,6 +1,6 @@
 # 实验与探索报告总览
 
-本目录记录了 3D-Lookup 碑刻智能修复管线从 **`v5 → v6 → v7 → 实时流式 Demo`** 全部关键实验与消融结果。**所有引用配图均已拷贝至 `../assets/`**，可离线完整浏览。
+本目录记录了 3D-Lookup 碑刻智能修复管线从 **`v5 → v6 → v7 → 实时流式 Demo → 轻量化训练`** 全部关键实验与消融结果。历史配图位于 `../assets/`，新增专题配图位于 `assets/`，均可离线完整浏览。
 
 ---
 
@@ -8,6 +8,9 @@
 
 | 报告 | 核心对象 | 规模 / 配置 | 关键结论 |
 | --- | --- | --- | --- |
+| **[qwen21-compression.md](qwen21-compression.md)** | **Qwen-Image-2.1-Turbo 轻量化（跳过视觉塔 + 纯 `BF16` + `256²→192²` 4ep 训练）** | **`Qwen3-VL-NoViT` (`15.14 GB`) / `Qwen3.5-0.8B` (`1.77 GB`)；`gc=0 + block.compile` (`bs=2×16=32`, 持久化缓存)；`128K` V3** | **`V4_skip_vit_zero` 零训 `8/8`、反事实 `4/4`；纯 `BF16` 优于 `INT8 W8A16`（`+1–6%`）；`gc=0 + compile` 提速 `1.81×`（`3.45→6.23 imgs/s`，`4.56 h/ep`）；已清理废弃缓存释放 `134 GB` 并串行启动 `256²→192²`** |
+| **[internvlu-lora-and-std-unet.md](internvlu-lora-and-std-unet.md)** | **128K Stele V3 数据集、`InternVL-U (4.3B)` LoRA 与无 TE `STD-UNet` 支线** | **128K（`27,440` 字，`12` 位置模式，`61 GB`）；`InternVL-U` `r=64` `@13K`；`S1 v1 22K` / `v2_pure 16K`** | **`InternVL-U` `15/16` 对但 `519.9 s/页` 慢于 Qwen2.1（归档）；`S1 v1` `0.47 s` 但忽略 STD；`v2_pure` 增强 `17×` STD 利用仍弱于大模型重损生成** |
+| **[fphdr-test490.md](fphdr-test490.md)** | **FPHDR `test490` 真实图批处理运行记录** | **`490` 页真实图；`serial_gpu0` 调度 + 第 178 页起切换原生 `BF16` Transformer** | **完整记录 `tmux` 运维、进度检查、断点续跑与 `INT8→BF16` 精度分界** |
 | **[stele-v71-yd-ds.md](stele-v71-yd-ds.md)** | **YD-Net × DS V7.1（`512×512` 原生整片 `YD` + 独立 `256` 单字 `DS` 校准）** | **`YD-Net 15.83M`（`608/512`, `scales=[3,9,17]`, `s12/r6`, `36` worker）+ `ImageCritic 1.27M`；`real_full_fphdr` `<=3×`（`42/51/7`），`90%` 损伤合成；`64h` 串行 / `48h` 净更新** | **`B vs A` 坐实配对几何必要性（`ood`: `0.0516` vs `0.4663`，`pure_ink_spot`: `0.0076` vs `0.3873`）；`P2` 因 `Critic AUC=1.0` 饱和安全回退 `DS0`；`B-cont@28,076` 单调达 `v3=0.0557/1.61°`、`ood=0.0501/1.52°`、`real_obs=0.0162`** |
 | **[stele-damage-simulator.md](stele-damage-simulator.md)** | **Stele Damage Simulator v1（TTF 标准字 + 真实损伤特征 + 2.5D 高度场）** | **32,000 样本（25.6k/3.2k/3.2k；75% 128 + 25% 256；10/60/30 单/复合/完好）+ 1,142 真实纹理块 + 3,182 HDR28K 损伤形状 + 四维标签（类型/位置/深度/程度）** | **字形只用标准正立 TTF，不做扭曲；损伤叠加在二维与 2.5D 高度场上（`H=B-D`）；产出 clean/damaged/masks/height/normal/4 向掠射光/参考字；校验 0 错误 0 泄漏；HDR28K 只作损伤特征来源** |
 | **[character-grounding.md](character-grounding.md)** | **Character Grounding 阶段（框识别重构）** | **任务重定义（P0 绑定/中心）+ AutoHDR 检测器尝试 + 中心融合参数搜索** | **新 schema 已落地（anchor/glyph/context/damage/conf）；融合默认参数即达最优邻域（中心误差 0.033 字间距、覆盖 0.99、尺寸比 1.21 vs 格框 1.32–1.47）；AutoHDR 权重仅百度网盘受阻、YOLO 包下载停滞——阻塞项与解除条件见报告 §2/§4** |
