@@ -2,10 +2,27 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', 'Noto Serif SC', system-ui, sans-serif;
+    --font-display: 'Fraunces', 'Noto Serif SC', Georgia, serif;
+    --font-sans-ui: 'Plus Jakarta Sans', 'DM Sans', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
     --font-body: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
     --font-serif-glyph: 'Noto Serif SC', 'Songti SC', serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Archival Paper + Institutional Teal palette (synced with docs/ppt/1224) */
+    --paper-bg: #F6F3EC;
+    --paper-card: #FFFFFF;
+    --paper-tint: #EFEAE0;
+    --paper-line: #DDD6C8;
+    --ink-primary: #1B2430;
+    --ink-muted: #5F6875;
+    --teal: #1D6B5C;
+    --teal-soft: #E8F3F0;
+    --amber: #B36B16;
+    --amber-soft: #FBF1E3;
+    --crimson: #B23A2E;
+    --crimson-soft: #FBECEA;
+
+    /* Legacy dark stone vars preserved for Workbench3DView */
     --stone-bg: #11100f;
     --stone-panel: #171513;
     --stone-elevated: #1f1c19;
@@ -17,11 +34,11 @@
   html,
   body,
   #root {
-    height: 100%;
+    min-height: 100%;
     font-family: var(--font-body);
-    background-color: #11100f;
-    color: #ece7de;
-    letter-spacing: 0.01em;
+    background-color: #F6F3EC;
+    color: #1B2430;
+    letter-spacing: 0.005em;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -38,6 +55,10 @@
   font-family: var(--font-display);
 }
 
+.font-sans-ui {
+  font-family: var(--font-sans-ui);
+}
+
 .font-glyph {
   font-family: var(--font-serif-glyph);
 }
@@ -49,16 +70,16 @@
 
 /* Archival hairline scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(236, 231, 222, 0.14);
-  border-radius: 2px;
+  background: rgba(27, 36, 48, 0.18);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(236, 231, 222, 0.26);
+  background: rgba(27, 36, 48, 0.34);
 }

@@ -1,9 +1,9 @@
 # 3D-Lookup 项目进展总汇（2026-12-24）
 
 > 快照时间：**2026-12-24 23:05 CST**  
-> 配套演示文稿（已归档至独立目录 `docs/ppt/1224/`）：[stele_damage_data_construction.pptx](../ppt/1224/stele_damage_data_construction.pptx) · [stele_progress_1224.tex](../ppt/1224/stele_progress_1224.tex) · [stele_progress_1224.pdf](../ppt/1224/stele_progress_1224.pdf)（共 **12 页**，第 5 页为极简版 `YD-DS` 架构图；原始 3 页备份保留为 [stele_damage_data_construction.bak3p.pptx](../data/build_damage/stele_damage_data_construction.bak3p.pptx)）
+> 配套演示文稿（已归档并精修扩充至 **16 页**，位于独立自包含目录 `docs/ppt/1224/`）：[README](../ppt/1224/README.md) · [stele_damage_data_construction.pptx](../ppt/1224/stele_damage_data_construction.pptx) · [stele_progress_1224.tex](../ppt/1224/stele_progress_1224.tex)（含 60 份高清自包含配图与新版展示前端同步）
 
-本文件统合了当前各条会话线上的已验证结果、运行中任务与失败/混合诊断，覆盖：**仿真器与渲染器 → YD-Net × DS V7.1 → Qwen-Image-2.1-Turbo 轻量化训练 → InternVL-U / STD-UNet 基线 → real490 & HSR50 端到端评测 → 3090 Qwen3.8-27B 常驻底座 → GGL (YD + VLM + TinyRegionUNet + 3D 转台)**。
+本文件统合了当前各条会话线上的已验证结果、运行中任务与失败/混合诊断，覆盖：**仿真器与渲染器 → YD-Net × DS V7.1 → Qwen-Image-2.1-Turbo 轻量化训练 → InternVL-U / STD-UNet 基线 → real490 & HSR50 端到端评测 → 3090 Qwen3.8-27B 常驻底座 → GGL (YD + VLM + TinyRegionUNet + 3D 转台) → 前段 VLM 评测、打框三义、Edge Agent v9.4.2 与 BAGEL 工具对比**。
 
 ---
 
@@ -24,12 +24,12 @@
 
 ## 二、专题报告导航
 
-- **数据仿真与渲染**：[stele-damage-simulator.md](stele-damage-simulator.md) · [stele-v61-kai-v3-training.md](stele-v61-kai-v3-training.md)
+- **数据仿真与渲染**：[stele-damage-simulator.md](stele-damage-simulator.md) · [stele-v61-cpu.md](stele-v61-cpu.md) · [stele-v61-kai-v3-training.md](stele-v61-kai-v3-training.md)
 - **YD-Net × DS V7.1**：[stele-v71-yd-ds.md](stele-v71-yd-ds.md)
 - **Qwen-Image-2.1-Turbo 轻量化与训练**：[qwen21-compression.md](qwen21-compression.md)
 - **并行生成基线**：[internvlu-lora-and-std-unet.md](internvlu-lora-and-std-unet.md)
-- **端到端真实评测**：[fphdr-test490.md](fphdr-test490.md) · [test490-results.md](test490-results.md) · [hsr50-bf16.md](hsr50-bf16.md)
-- **Agent / 打框 / 工具历史**：[ablations-v6-v7.md](ablations-v6-v7.md) · [frontend-vlm-benchmark.md](frontend-vlm-benchmark.md) · [agent-tools-tuning.md](agent-tools-tuning.md) · [boxing-and-dgl.md](boxing-and-dgl.md) · [character-grounding.md](character-grounding.md)
+- **端到端真实评测**：[fphdr-test490.md](fphdr-test490.md) · [dgl-joint-repair.md](dgl-joint-repair.md)
+- **前段 VLM、打框与 Edge Agent 攻坚**：[frontend-vlm-benchmark.md](frontend-vlm-benchmark.md) · [boxing-and-dgl.md](boxing-and-dgl.md) · [character-grounding.md](character-grounding.md) · [edge-agent-v94-chalk.md](edge-agent-v94-chalk.md) · [bagel-hsr-tools.md](bagel-hsr-tools.md) · [agent-tools-tuning.md](agent-tools-tuning.md) · [ablations-v6-v7.md](ablations-v6-v7.md)
 
 ---
 
@@ -97,11 +97,11 @@
 
 ## 七、`real490` 全量验收、`HSR50` 与 `3090 Qwen3.8-27B` 底座
 
-1. **`real490` 终审（[test490-results.md](test490-results.md)）**：`490/490` 页、`32,420` 槽、`48,695` GT 受损字全部交付（`44h 53m`）。
+1. **`real490` 终审（运维记录见 [fphdr-test490.md](fphdr-test490.md)）**：`490/490` 页、`32,420` 槽、`48,695` GT 受损字全部交付（`44h 53m`）。
    - 全局微平均：**`P=94.73% · R=63.07% · F1=75.72% · 匹配 Acc=59.74%`**（严格字面 `58.88%`）**`· 联合命中=37.68% (18,348/48,695)`**。
    - 损伤分档（`R / Acc / 联合`）：轻损 `9.49% / 80.45% / 7.63%` · 中损 `69.33% / 67.74% / 46.96%` · 重损 `93.70% / 30.02% / 28.13%`。
    - **漏检根因**：`17,984` 漏检中轻+中损占 `97.47%`（`17,529`）；AutoHDR 已覆盖 `7,944/8,033` 轻损，但候选筛选骤降至 `760`；另有 `4` 页 DGL 全空掩码（`192` 受损字：`FS_13_233_1`, `FS_13_412_1`, `FS_18_280_2`, `FS_27_46_1`）。
-2. **`HSR50` 配对评测（[hsr50-bf16.md](hsr50-bf16.md)，`4094` GPU 0 运行中）**：
+2. **`HSR50` 配对评测（`4094` GPU 0 运行中）**：
    - 前 3 页已分析（`203` GT）：`previous (real490)` `F1=80.34% / joint=48.28%` · 原生 `DGL` `F1=80.11% / joint=69.95%` · **`HSR` `F1=86.32% / 匹配 Acc=99.39% / joint=80.30%`**。
    - 首页 `FS_13_157_1`（`35` 损）：固定框单字 OCR 原图 `26/35` → 原版 AR `30/35 (114.9s)` = Qwen BF16 `30/35 (85.3s)`。
 3. **`3090` 常驻 `Qwen3.8-27B-UD-Q4_K_S`（`fphdr-q27`）**：
@@ -161,8 +161,24 @@
 
 ---
 
-## 九、后续路线图
+## 九、前段 VLM 公平评测、打框三义、Edge Agent v9.4.2 与 BAGEL 工具对比
+
+本节统合 [frontend-vlm-benchmark.md](frontend-vlm-benchmark.md)、[boxing-and-dgl.md](boxing-and-dgl.md)、[character-grounding.md](character-grounding.md)、[edge-agent-v94-chalk.md](edge-agent-v94-chalk.md) 与 [bagel-hsr-tools.md](bagel-hsr-tools.md) 的关键实证，作为第 13–15 页扩充演示的数据基准：
+
+1. **前段 VLM 公平评测与读取粒度（`G1–G5`）**：
+   - 同网格四变体（无下游对齐）：**`Q4P`** `0.9060 / 0.9236`（`~19s/页`）全面胜于 `Q27H`（`0.8702 / 0.9127`, `~102s`）、`BAGELN`（`0.8412 / 0.9214`, `~42s`）与 `BAGELP`（`0.6667 / 0.6856`）。
+   - 读取粒度（固定 `Qwen27`）：**`G3` 整列 plain（`0.9174 / 0.9432`, `~20s`）** 显著优于 `G2` 半列（`+4.5 / +3.1 pp`）与 `G1` 逐格（`0.7567 / 0.7969`）；完整 Agent `FULL` 达 **`0.9911 / 1.0000`**（按有字格 `99.8%`），去掉检索对齐立降 `-52 / -39` 字，弹性网格在无搜索下使空白拒识由 `3/11` 升至 **`11/11`**。
+2. **打框三义与 Character Grounding**：
+   - 严格区分 **格框（身份）/ 紧框（笔画）/ 损伤框（DGL 门控）**；墨迹紧框中心误差 **`2.24 / 2.55 px`**（`R=0.991 / 0.996`），`AutoHDR` 在重白斑区成片漏检（视觉子集 `R=0.655`），与晶格融合 `A6` 后补回至 **`1.00`**。
+3. **Edge Agent v9.4 / v9.4.2 白斑与边缘攻坚**：
+   - 白斑免疫弹性 y 网格 + 累积漂移锚定（`C15_R17 cy=946.0→937.5`）、白斑安全 `M4_stele` 掩码使未提交高白斑泄漏 **`18/7 → 0/0`**、跨列尾段桥接 + `1,980` 字滑窗将 `FS159` 正文对齐拉升至 **`447/459`**（`FS138 458/459`），`steles_test_60` 全量 60 张 **`0` 重叠**（最大行高比 `1.011`），`28/28` 单测全过。
+4. **BAGEL-as-Agent 工具对比（`Arm A–E2`）**：
+   - `caption_only` 草稿仅命中 `6/59`（vs 原生带 DGL 草稿 `41/59`）；交换裁判 `0/3`（vs `Qwen27 8/8`）；整页 `HSR` 区域循环（初始 `0.625`）：**纯文本状态 `0.708 → 0.708`** 胜于每轮生成新图回灌（`0.708 → 0.625` 自幻觉）与证据注入（`0.542 → 0.458`）——验证 BAGEL 应留在原生管线，工具裁判继续用通用 VLM + 确定性门控。
+
+---
+
+## 十、后续路线图
 
 1. **收口当前长跑**：待 `YD V7.1` 完成 `P5/P6` 后评测一次性 `real490`；待 `Qwen21 256²→192²` 与 `HSR50` 出结果后补全对照表。
-2. **下一轮迭代**：重做去域差 `P2` DS 校准（高通/归一化域 + R1/实例噪声 + label smoothing）；评估 `Qwen3.5-0.8B` 纯文本 TE 蒸馏。
-3. **GGL → 修复闭环**：改进 `R3` 3D 转台视角与提示以提升召回率，将 `TinyRegionUNet` 集成接入管线替换 DGL 并补全轻损召回，产出 `Damage / Preserve / Uncertainty` 三图；**待 GPU 0 释放后**再评估把 `Qwen-Image` 接入 VLM 工具。
+2. **下一轮迭代**：重做去域差 `P2` DS 校准（高通/归一化域 + R1/实例噪声 + label smoothing）；评估 `Qwen3.5-0.8B` 纯文本 TE 蒸馏；推进 `StdAlignUNet v2` 教师蒸馏与双模型路由。
+3. **GGL → 修复闭环**：改进 `R3` 3D 转台视角与提示以提升召回率，将 `TinyRegionUNet` 集成接入管线替换 DGL 并补全轻损召回，产出 `Damage / Preserve / Uncertainty` 三图；部署 `Q27` 整列 plain 呈现；**待 GPU 0 释放后**再评估把 `Qwen-Image` 接入 VLM 工具。

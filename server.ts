@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
@@ -575,6 +576,87 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'stele3d', port: PORT });
+  });
+
+  const DOCS_ROOT = path.resolve(__dirname, 'docs');
+  const PPT_1224_ROOT = path.resolve(__dirname, 'docs', 'ppt', '1224');
+  const ALLOWED_PPT_FILES = new Map<string, string>([
+    [
+      'stele_damage_data_construction.pptx',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    ],
+    ['stele_progress_1224.tex', 'application/x-tex; charset=utf-8'],
+    ['README.md', 'text/markdown; charset=utf-8'],
+  ]);
+
+  async function collectMarkdownFiles(dir: string, relPrefix = ''): Promise<Array<{ path: string; size: number }>> {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const results: Array<{ path: string; size: number }> = [];
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue;
+      const full = path.join(dir, entry.name);
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (entry.name === 'assets' || entry.name === 'node_modules') continue;
+        const sub = await collectMarkdownFiles(full, rel);
+        results.push(...sub);
+      } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+        const st = await fs.stat(full);
+        results.push({ path: rel, size: st.size });
+      }
+    }
+    return results.sort((a, b) => a.path.localeCompare(b.path));
+  }
+
+  app.get('/api/docs/list', async (_req, res) => {
+    try {
+      const files = await collectMarkdownFiles(DOCS_ROOT);
+      res.json({ root: 'docs', count: files.length, files });
+    } catch (err: unknown) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to list docs' });
+    }
+  });
+
+  app.get('/api/docs/read', async (req, res) => {
+    const rawPath = String(req.query.path ?? '').trim().replace(/^\/+/, '');
+    if (!rawPath || rawPath.includes('\0') || !rawPath.toLowerCase().endsWith('.md')) {
+      res.status(400).json({ error: '仅支持读取 docs/ 目录下的 .md 文档路径。' });
+      return;
+    }
+    const resolved = path.resolve(DOCS_ROOT, rawPath);
+    if (!resolved.startsWith(DOCS_ROOT + path.sep)) {
+      res.status(403).json({ error: '禁止访问 docs/ 目录之外的文件路径。' });
+      return;
+    }
+    try {
+      const content = await fs.readFile(resolved, 'utf-8');
+      const st = await fs.stat(resolved);
+      res.json({ path: rawPath, size: st.size, content });
+    } catch {
+      res.status(404).json({ error: `未找到文档：docs/${rawPath}` });
+    }
+  });
+
+  app.get('/api/ppt/download/:file', async (req, res) => {
+    const fileName = String(req.params.file ?? '');
+    const mime = ALLOWED_PPT_FILES.get(fileName);
+    if (!mime) {
+      res.status(404).json({ error: '请求的演示文稿文件不存在。' });
+      return;
+    }
+    const fullPath = path.resolve(PPT_1224_ROOT, fileName);
+    if (!fullPath.startsWith(PPT_1224_ROOT + path.sep)) {
+      res.status(403).json({ error: '非法文件路径。' });
+      return;
+    }
+    try {
+      await fs.access(fullPath);
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.sendFile(fullPath);
+    } catch {
+      res.status(404).json({ error: `文件未生成或不存在：${fileName}` });
+    }
   });
 
   app.get('/api/model/status', async (_req, res) => {
