@@ -8,6 +8,7 @@
 
 | 报告 | 核心对象 | 规模 / 配置 | 关键结论 |
 | --- | --- | --- | --- |
+| **[stele-v71-yd-ds.md](stele-v71-yd-ds.md)** | **YD-Net × DS V7.1（`512×512` 原生整片 `YD` + 独立 `256` 单字 `DS` 校准）** | **`YD-Net 15.83M`（`608/512`, `scales=[3,9,17]`, `s12/r6`, `36` worker）+ `ImageCritic 1.27M`；`real_full_fphdr` `<=3×`（`42/51/7`），`90%` 损伤合成；`64h` 串行 / `48h` 净更新** | **`B vs A` 坐实配对几何必要性（`ood`: `0.0516` vs `0.4663`，`pure_ink_spot`: `0.0076` vs `0.3873`）；`P2` 因 `Critic AUC=1.0` 饱和安全回退 `DS0`；`B-cont@28,076` 单调达 `v3=0.0557/1.61°`、`ood=0.0501/1.52°`、`real_obs=0.0162`** |
 | **[stele-damage-simulator.md](stele-damage-simulator.md)** | **Stele Damage Simulator v1（TTF 标准字 + 真实损伤特征 + 2.5D 高度场）** | **32,000 样本（25.6k/3.2k/3.2k；75% 128 + 25% 256；10/60/30 单/复合/完好）+ 1,142 真实纹理块 + 3,182 HDR28K 损伤形状 + 四维标签（类型/位置/深度/程度）** | **字形只用标准正立 TTF，不做扭曲；损伤叠加在二维与 2.5D 高度场上（`H=B-D`）；产出 clean/damaged/masks/height/normal/4 向掠射光/参考字；校验 0 错误 0 泄漏；HDR28K 只作损伤特征来源** |
 | **[character-grounding.md](character-grounding.md)** | **Character Grounding 阶段（框识别重构）** | **任务重定义（P0 绑定/中心）+ AutoHDR 检测器尝试 + 中心融合参数搜索** | **新 schema 已落地（anchor/glyph/context/damage/conf）；融合默认参数即达最优邻域（中心误差 0.033 字间距、覆盖 0.99、尺寸比 1.21 vs 格框 1.32–1.47）；AutoHDR 权重仅百度网盘受阻、YOLO 包下载停滞——阻塞项与解除条件见报告 §2/§4** |
 | **[boxing-and-dgl.md](boxing-and-dgl.md)** | **打框（框识别）专题：DGL vs 晶格/紧框 vs 专用检测器** | **格框/紧框/损伤框三义拆分 + DGL/RapidOCR/墨迹紧框同口径实测** | **DGL 是损伤定位器（损伤召回 0.72/0.91、中心误差 6.5px）；我们的晶格+墨迹紧框中心误差 ~2px 为当前最优打框；RapidOCR 竖排合并不可用；YOLO 微调缺数据且包下载受阻——困难在晶格先验成立域、紧框歧义与评估同源陷阱** |
