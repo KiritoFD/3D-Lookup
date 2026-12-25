@@ -1,0 +1,32 @@
+{
+  "Arm0_V71_P5_frozen": {
+    "real_eta_edge_touch": 0.651,
+    "real_r_obs_l1": 0.10347,
+    "real_corr_Y_D": 0.8993,
+    "synth_depth_l1": 0.24801,
+    "synth_normal_deg": 1.884,
+    "multi_ink_invariance_l1": 0.18946,
+    "phantom_ink_spot_mean_leak": 0.01717,
+    "phantom_ink_spot_p95_leak": 0.07925
+  },
+  "Arm1_R1s_V4a_field": {
+    "real_eta_edge_touch": 0.0,
+    "real_r_obs_l1": 0.062,
+    "real_corr_Y_D": 0.854,
+    "synth_depth_l1": 0.01519,
+    "synth_normal_deg": 0.64,
+    "multi_ink_invariance_l1": 0.01675,
+    "phantom_ink_spot_mean_leak": 0.07078,
+    "phantom_ink_spot_p95_leak": 0.73549
+  },
+  "Arm2_R1s_V4b_invar": {
+    "real_eta_edge_touch": 0.0,
+    "real_r_obs_l1": 0.06192,
+    "real_corr_Y_D": 0.856,
+    "synth_depth_l1": 0.00982,
+    "synth_normal_deg": 0.613,
+    "multi_ink_invariance_l1": 0.00563,
+    "phantom_ink_spot_mean_leak": 0.01678,
+    "phantom_ink_spot_p95_leak": 0.10437
+  }
+}

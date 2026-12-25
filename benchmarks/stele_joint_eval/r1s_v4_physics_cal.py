@@ -343,6 +343,17 @@ def load_real_crops(folder: Path, crop_size: int, n_crops: int, seed: int) -> to
     return torch.from_numpy(np.stack(crops, axis=0))
 
 
+def apply_smooth_photometric_ramp(y: torch.Tensor, rng: np.random.Generator) -> torch.Tensor:
+    """Apply random smooth 4x4 2D illumination/ink-roller contrast & offset ramp (ZERO 3D geometry change)."""
+    B, _, H, W = y.shape
+    dev = y.device
+    a_g = torch.tensor(rng.uniform(0.78, 1.22, size=(B, 1, 4, 4)), device=dev, dtype=torch.float32)
+    b_g = torch.tensor(rng.uniform(-0.10, 0.12, size=(B, 1, 4, 4)), device=dev, dtype=torch.float32)
+    a_map = F.interpolate(a_g, size=(H, W), mode="bilinear", align_corners=False)
+    b_map = F.interpolate(b_g, size=(H, W), mode="bilinear", align_corners=False)
+    return (y.float() * a_map + b_map).clamp(0.0, 1.0)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pkg-dir", type=Path, required=True)
@@ -351,6 +362,7 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=6)
     ap.add_argument("--crop-size", type=int, default=256)
     ap.add_argument("--lr", type=float, default=1.2e-4)
+    ap.add_argument("--only-arm3-real-invar", action="store_true")
     args = ap.parse_args()
 
     sys.path.insert(0, str(args.pkg_dir))
@@ -440,14 +452,20 @@ def main() -> None:
     # Load real train pool into RAM
     real_tr_arrs = [np.load(f).astype(np.float32) / 255.0 for f in sorted((args.pkg_dir / "real_train").glob("*.npy"))]
 
-    for arm_name, use_invar in (("Arm1_R1s_V4a_field", False), ("Arm2_R1s_V4b_invar", True)):
+    arm_schedule = (
+        [("Arm3_R1s_V4c_native512_real_invar", True, True)]
+        if args.only_arm3_real_invar
+        else [("Arm1_R1s_V4a_field", False, False), ("Arm2_R1s_V4b_invar", True, False)]
+    )
+
+    for arm_name, use_invar, use_real_invar in arm_schedule:
         torch.manual_seed(42)
         rng = np.random.default_rng(42)
         model = build_model(v4_head=True)
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.steps, eta_min=args.lr * 0.05)
         t0 = time.time()
-        print(f"\n===== [{arm_name}] steps={args.steps} use_invar={use_invar} =====", flush=True)
+        print(f"\n===== [{arm_name}] steps={args.steps} crop={args.crop_size} use_invar={use_invar} use_real_invar={use_real_invar} =====", flush=True)
 
         for step in range(1, args.steps + 1):
             model.train()
@@ -462,10 +480,14 @@ def main() -> None:
             for _ in range(args.batch_size):
                 arr = real_tr_arrs[int(rng.integers(0, len(real_tr_arrs)))]
                 H, W = arr.shape
+                if H < args.crop_size or W < args.crop_size:
+                    arr = cv2.resize(arr, (max(W, args.crop_size), max(H, args.crop_size)))
+                    H, W = arr.shape
                 y0 = int(rng.integers(0, H - args.crop_size + 1))
                 x0 = int(rng.integers(0, W - args.crop_size + 1))
                 rc.append(arr[y0 : y0 + args.crop_size, x0 : x0 + args.crop_size][None])
             y_real = torch.from_numpy(np.stack(rc, axis=0)).to(device)
+            y_real_ramp = apply_smooth_photometric_ramp(y_real, rng) if use_real_invar else None
 
             opt.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", dtype=torch.bfloat16):
@@ -473,6 +495,8 @@ def main() -> None:
                 d_pr, eta_pr = _run_yd(model, y_real)
                 if use_invar:
                     d_p2, _ = _run_yd(model, y2)
+                if use_real_invar:
+                    d_pr_ramp, _ = _run_yd(model, y_real_ramp)
 
             loss_sup, _, _ = depth_normal_loss(d_p1.float(), d_gt)
             y_rec_r = _render_eta(renderer, d_pr.float(), eta_pr)
@@ -487,6 +511,8 @@ def main() -> None:
                 loss_sup2, _, _ = depth_normal_loss(d_p2.float(), d_gt)
                 loss_inv = F.l1_loss(d_p1.float(), d_p2.float())
                 loss = 0.5 * loss_sup + 0.5 * loss_sup2 + 0.60 * loss_inv + 0.35 * loss_robs + 0.15 * loss_edge_reg + 0.02 * loss_grid_reg
+            if use_real_invar:
+                loss = loss + 0.45 * F.l1_loss(d_pr_ramp.float(), d_pr.float().detach())
 
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
