@@ -116,7 +116,7 @@ def main() -> None:
                 "damage_bin": c["damage_bin"], "char": c["char"],
             })
             crop_paths.append(pdir / "qwen_input" / c["crop_rel"])
-            crops_info.append(tuple(ci))
+            crops_info.append((int(ci["gx1"]), int(ci["gy1"]), int(ci["gx2"]), int(ci["gy2"]), int(ci["side"])))
             prompts.append(c["prompt"])
         bundles.append({"page_id": pid, "raw_gray": gray, "slots": b_slots, "crop_paths": crop_paths, "crops_info": crops_info, "prompts": prompts})
 
