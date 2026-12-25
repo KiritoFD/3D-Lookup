@@ -1,0 +1,2156 @@
+{
+  "wall_s": 294.4,
+  "yd_ckpt": "/root/Workspace/r1s_v4_exp/out_512_gauge/Arm3_R1s_V4c_native512_real_invar.pt",
+  "best_name": "R2_08",
+  "best_score": 0.9357,
+  "best_theta_ds": {
+    "p_dmg": 0.9,
+    "mean_blobs": 10.061425826144188,
+    "blob_radius": 38.285316256513255,
+    "blob_depth": 1.2469560491130085,
+    "jag_amp": 0.3440342106237152,
+    "jag_thr": 0.31468559178058064,
+    "hi_weight": 0.8879328520988223,
+    "grain_sd": 0.06762202499644833,
+    "p_micro_pit": 0.4972284880402789,
+    "stroke_scale": 1.0
+  },
+  "candidates": {
+    "C0_smooth_simkai": {
+      "theta_ds": {
+        "p_dmg": 0.7,
+        "mean_blobs": 4.0,
+        "blob_radius": 20.0,
+        "blob_depth": 1.25,
+        "jag_amp": 0.0,
+        "jag_thr": 0.3,
+        "hi_weight": 0.0,
+        "grain_sd": 0.035,
+        "p_micro_pit": 0.0,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf"
+      ],
+      "mean_w1_z": 1.0802,
+      "mean_abs_cohen_d": 1.0024,
+      "max_abs_cohen_d": 2.8311,
+      "morph_12d_lin_auc": 0.9778,
+      "morph_12d_mlp_auc": 0.9995,
+      "hp_geom_128_cnn_auc": 0.9336,
+      "area_r_s": [
+        0.117,
+        0.0391
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.8311
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.0391,
+          "cohen_d": -2.019,
+          "w1_z": 2.021
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.5297,
+          "cohen_d": -0.311,
+          "w1_z": 0.62
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.5634,
+          "cohen_d": 0.748,
+          "w1_z": 0.966
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 4.9443,
+          "cohen_d": -0.887,
+          "w1_z": 0.859
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.8311,
+          "cohen_d": -0.827,
+          "w1_z": 0.771
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1536,
+          "cohen_d": -1.845,
+          "w1_z": 1.858
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": -0.0503,
+          "cohen_d": -2.831,
+          "w1_z": 2.866
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.8958,
+          "cohen_d": 0.408,
+          "w1_z": 0.542
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.1601,
+          "cohen_d": 0.074,
+          "w1_z": 0.285
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 1.4464,
+          "cohen_d": -0.119,
+          "w1_z": 0.234
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.2834,
+          "cohen_d": -0.805,
+          "w1_z": 0.808
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.0845,
+          "cohen_d": -1.155,
+          "w1_z": 1.134
+        }
+      }
+    },
+    "C1_jagged_v2_simkai": {
+      "theta_ds": {
+        "p_dmg": 0.85,
+        "mean_blobs": 6.0,
+        "blob_radius": 28.0,
+        "blob_depth": 1.45,
+        "jag_amp": 0.28,
+        "jag_thr": 0.32,
+        "hi_weight": 0.2,
+        "grain_sd": 0.055,
+        "p_micro_pit": 0.0,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf"
+      ],
+      "mean_w1_z": 0.8597,
+      "mean_abs_cohen_d": 0.7369,
+      "max_abs_cohen_d": 2.4456,
+      "morph_12d_lin_auc": 0.5317,
+      "morph_12d_mlp_auc": 0.5295,
+      "hp_geom_128_cnn_auc": 0.9888,
+      "area_r_s": [
+        0.117,
+        0.0863
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.8649
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.0863,
+          "cohen_d": -0.757,
+          "w1_z": 0.751
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.6383,
+          "cohen_d": -0.152,
+          "w1_z": 0.371
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.4464,
+          "cohen_d": 0.641,
+          "w1_z": 0.876
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.5145,
+          "cohen_d": -0.181,
+          "w1_z": 0.49
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.8649,
+          "cohen_d": -0.725,
+          "w1_z": 0.657
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.2712,
+          "cohen_d": -2.446,
+          "w1_z": 2.449
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.591,
+          "cohen_d": -0.688,
+          "w1_z": 0.715
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9495,
+          "cohen_d": 0.783,
+          "w1_z": 0.748
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.148,
+          "cohen_d": 0.032,
+          "w1_z": 0.317
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.3808,
+          "cohen_d": 1.606,
+          "w1_z": 1.653
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5583,
+          "cohen_d": 0.465,
+          "w1_z": 0.639
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2153,
+          "cohen_d": -0.368,
+          "w1_z": 0.652
+        }
+      }
+    },
+    "C2_jagged_v2_multifont": {
+      "theta_ds": {
+        "p_dmg": 0.85,
+        "mean_blobs": 6.0,
+        "blob_radius": 28.0,
+        "blob_depth": 1.45,
+        "jag_amp": 0.28,
+        "jag_thr": 0.32,
+        "hi_weight": 0.2,
+        "grain_sd": 0.055,
+        "p_micro_pit": 0.0,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.7456,
+      "mean_abs_cohen_d": 0.6212,
+      "max_abs_cohen_d": 1.9797,
+      "morph_12d_lin_auc": 0.4744,
+      "morph_12d_mlp_auc": 0.5269,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.0972
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.8624
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.0972,
+          "cohen_d": -0.463,
+          "w1_z": 0.531
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.8359,
+          "cohen_d": 0.159,
+          "w1_z": 0.362
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.3715,
+          "cohen_d": 0.568,
+          "w1_z": 0.78
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.4898,
+          "cohen_d": -0.23,
+          "w1_z": 0.404
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.8624,
+          "cohen_d": -0.734,
+          "w1_z": 0.662
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.2239,
+          "cohen_d": -1.98,
+          "w1_z": 2.002
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.7849,
+          "cohen_d": -0.28,
+          "w1_z": 0.413
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.8572,
+          "cohen_d": 0.426,
+          "w1_z": 0.412
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.1281,
+          "cohen_d": -0.059,
+          "w1_z": 0.347
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.4097,
+          "cohen_d": 1.687,
+          "w1_z": 1.734
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5851,
+          "cohen_d": 0.597,
+          "w1_z": 0.726
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2322,
+          "cohen_d": -0.272,
+          "w1_z": 0.574
+        }
+      }
+    },
+    "C3_highjag_pits_a": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 7.5,
+        "blob_radius": 27.0,
+        "blob_depth": 1.35,
+        "jag_amp": 0.42,
+        "jag_thr": 0.32,
+        "hi_weight": 0.75,
+        "grain_sd": 0.06,
+        "p_micro_pit": 0.55,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.8237,
+      "mean_abs_cohen_d": 0.7111,
+      "max_abs_cohen_d": 1.7472,
+      "morph_12d_lin_auc": 0.4326,
+      "morph_12d_mlp_auc": 0.4519,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.0941
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9033
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.0941,
+          "cohen_d": -0.569,
+          "w1_z": 0.671
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.7711,
+          "cohen_d": 0.114,
+          "w1_z": 0.298
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.2184,
+          "cohen_d": 0.351,
+          "w1_z": 0.696
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.4216,
+          "cohen_d": -0.332,
+          "w1_z": 0.385
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9033,
+          "cohen_d": -0.601,
+          "w1_z": 0.53
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1559,
+          "cohen_d": -1.747,
+          "w1_z": 1.755
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.7412,
+          "cohen_d": -0.45,
+          "w1_z": 0.45
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9856,
+          "cohen_d": 0.92,
+          "w1_z": 0.89
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.3596,
+          "cohen_d": 1.232,
+          "w1_z": 1.282
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.2101,
+          "cohen_d": 1.346,
+          "w1_z": 1.466
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5289,
+          "cohen_d": 0.36,
+          "w1_z": 0.724
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.1922,
+          "cohen_d": -0.511,
+          "w1_z": 0.737
+        }
+      }
+    },
+    "C4_highjag_pits_b": {
+      "theta_ds": {
+        "p_dmg": 0.92,
+        "mean_blobs": 9.5,
+        "blob_radius": 24.0,
+        "blob_depth": 1.25,
+        "jag_amp": 0.48,
+        "jag_thr": 0.3,
+        "hi_weight": 0.9,
+        "grain_sd": 0.065,
+        "p_micro_pit": 0.75,
+        "stroke_scale": 0.95
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.893,
+      "mean_abs_cohen_d": 0.7667,
+      "max_abs_cohen_d": 1.7743,
+      "morph_12d_lin_auc": 0.4241,
+      "morph_12d_mlp_auc": 0.5596,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.0925
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.8908
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.0925,
+          "cohen_d": -0.633,
+          "w1_z": 0.789
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.7937,
+          "cohen_d": 0.205,
+          "w1_z": 0.418
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.1679,
+          "cohen_d": 0.279,
+          "w1_z": 0.598
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.3512,
+          "cohen_d": -0.49,
+          "w1_z": 0.514
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.8908,
+          "cohen_d": -0.64,
+          "w1_z": 0.572
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1485,
+          "cohen_d": -1.774,
+          "w1_z": 1.766
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.724,
+          "cohen_d": -0.545,
+          "w1_z": 0.548
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 4.0,
+          "cohen_d": 0.993,
+          "w1_z": 0.921
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.3806,
+          "cohen_d": 1.398,
+          "w1_z": 1.478
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1822,
+          "cohen_d": 1.301,
+          "w1_z": 1.471
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.4884,
+          "cohen_d": 0.174,
+          "w1_z": 0.814
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.1496,
+          "cohen_d": -0.768,
+          "w1_z": 0.827
+        }
+      }
+    },
+    "C5_dense_wide_c": {
+      "theta_ds": {
+        "p_dmg": 0.95,
+        "mean_blobs": 10.5,
+        "blob_radius": 30.0,
+        "blob_depth": 1.4,
+        "jag_amp": 0.45,
+        "jag_thr": 0.28,
+        "hi_weight": 0.85,
+        "grain_sd": 0.07,
+        "p_micro_pit": 0.8,
+        "stroke_scale": 0.9
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.9044,
+      "mean_abs_cohen_d": 0.6792,
+      "max_abs_cohen_d": 1.6947,
+      "morph_12d_lin_auc": 0.4714,
+      "morph_12d_mlp_auc": 0.6421,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1182
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9525
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1182,
+          "cohen_d": 0.031,
+          "w1_z": 0.674
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.7375,
+          "cohen_d": 0.061,
+          "w1_z": 0.388
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.3994,
+          "cohen_d": 0.655,
+          "w1_z": 0.918
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.7052,
+          "cohen_d": 0.082,
+          "w1_z": 0.512
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9525,
+          "cohen_d": -0.435,
+          "w1_z": 0.434
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1406,
+          "cohen_d": -1.695,
+          "w1_z": 1.69
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.1243,
+          "cohen_d": 0.473,
+          "w1_z": 0.518
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9446,
+          "cohen_d": 0.765,
+          "w1_z": 0.731
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4114,
+          "cohen_d": 1.589,
+          "w1_z": 1.614
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1864,
+          "cohen_d": 1.317,
+          "w1_z": 1.481
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.6157,
+          "cohen_d": 0.822,
+          "w1_z": 1.078
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2429,
+          "cohen_d": -0.225,
+          "w1_z": 0.814
+        }
+      }
+    },
+    "C6_extreme_flake_d": {
+      "theta_ds": {
+        "p_dmg": 0.95,
+        "mean_blobs": 12.0,
+        "blob_radius": 32.0,
+        "blob_depth": 1.5,
+        "jag_amp": 0.52,
+        "jag_thr": 0.27,
+        "hi_weight": 0.95,
+        "grain_sd": 0.075,
+        "p_micro_pit": 0.9,
+        "stroke_scale": 0.9
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.9031,
+      "mean_abs_cohen_d": 0.698,
+      "max_abs_cohen_d": 1.8559,
+      "morph_12d_lin_auc": 0.5366,
+      "morph_12d_mlp_auc": 0.7126,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1326
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9491
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1326,
+          "cohen_d": 0.382,
+          "w1_z": 0.766
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.8813,
+          "cohen_d": 0.34,
+          "w1_z": 0.347
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.3255,
+          "cohen_d": 0.529,
+          "w1_z": 0.853
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.6433,
+          "cohen_d": -0.018,
+          "w1_z": 0.527
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9491,
+          "cohen_d": -0.449,
+          "w1_z": 0.453
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.0728,
+          "cohen_d": -1.322,
+          "w1_z": 1.311
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.3026,
+          "cohen_d": 0.951,
+          "w1_z": 1.02
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.8375,
+          "cohen_d": 0.395,
+          "w1_z": 0.401
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4609,
+          "cohen_d": 1.856,
+          "w1_z": 1.862
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.11,
+          "cohen_d": 1.159,
+          "w1_z": 1.396
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.6207,
+          "cohen_d": 0.811,
+          "w1_z": 1.082
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2529,
+          "cohen_d": -0.165,
+          "w1_z": 0.819
+        }
+      }
+    },
+    "C7_balanced_e": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 8.0,
+        "blob_radius": 31.0,
+        "blob_depth": 1.2,
+        "jag_amp": 0.4,
+        "jag_thr": 0.28,
+        "hi_weight": 0.65,
+        "grain_sd": 0.055,
+        "p_micro_pit": 0.65,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.7835,
+      "mean_abs_cohen_d": 0.6528,
+      "max_abs_cohen_d": 1.6741,
+      "morph_12d_lin_auc": 0.5266,
+      "morph_12d_mlp_auc": 0.6226,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1109
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.911
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1109,
+          "cohen_d": -0.144,
+          "w1_z": 0.512
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.9258,
+          "cohen_d": 0.325,
+          "w1_z": 0.331
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.1995,
+          "cohen_d": 0.309,
+          "w1_z": 0.59
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.4578,
+          "cohen_d": -0.251,
+          "w1_z": 0.388
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.911,
+          "cohen_d": -0.571,
+          "w1_z": 0.508
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1444,
+          "cohen_d": -1.674,
+          "w1_z": 1.681
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.9961,
+          "cohen_d": 0.137,
+          "w1_z": 0.268
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9446,
+          "cohen_d": 0.754,
+          "w1_z": 0.722
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4279,
+          "cohen_d": 1.586,
+          "w1_z": 1.585
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1594,
+          "cohen_d": 1.235,
+          "w1_z": 1.392
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5562,
+          "cohen_d": 0.466,
+          "w1_z": 0.729
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2141,
+          "cohen_d": -0.381,
+          "w1_z": 0.695
+        }
+      }
+    },
+    "C8_deep_fracture_f": {
+      "theta_ds": {
+        "p_dmg": 0.95,
+        "mean_blobs": 11.0,
+        "blob_radius": 28.0,
+        "blob_depth": 1.3,
+        "jag_amp": 0.56,
+        "jag_thr": 0.3,
+        "hi_weight": 1.0,
+        "grain_sd": 0.06,
+        "p_micro_pit": 0.85,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.8118,
+      "mean_abs_cohen_d": 0.6462,
+      "max_abs_cohen_d": 1.6618,
+      "morph_12d_lin_auc": 0.4868,
+      "morph_12d_mlp_auc": 0.5786,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1128
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9236
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1128,
+          "cohen_d": -0.103,
+          "w1_z": 0.67
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 1.0273,
+          "cohen_d": 0.421,
+          "w1_z": 0.408
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.1634,
+          "cohen_d": 0.262,
+          "w1_z": 0.562
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.4098,
+          "cohen_d": -0.344,
+          "w1_z": 0.415
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9236,
+          "cohen_d": -0.53,
+          "w1_z": 0.484
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.0818,
+          "cohen_d": -1.347,
+          "w1_z": 1.356
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.0379,
+          "cohen_d": 0.262,
+          "w1_z": 0.457
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9608,
+          "cohen_d": 0.808,
+          "w1_z": 0.786
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4294,
+          "cohen_d": 1.662,
+          "w1_z": 1.662
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1083,
+          "cohen_d": 1.151,
+          "w1_z": 1.366
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5321,
+          "cohen_d": 0.386,
+          "w1_z": 0.842
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.198,
+          "cohen_d": -0.479,
+          "w1_z": 0.733
+        }
+      }
+    },
+    "R2_00": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 7.8762510189087935,
+        "blob_radius": 41.401259493750096,
+        "blob_depth": 0.9362004376253162,
+        "jag_amp": 0.4746864492379592,
+        "jag_thr": 0.2545784553002678,
+        "hi_weight": 0.5145758213967594,
+        "grain_sd": 0.0463828638883258,
+        "p_micro_pit": 0.7429224386851375,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.8305,
+      "mean_abs_cohen_d": 0.6801,
+      "max_abs_cohen_d": 2.3018,
+      "morph_12d_lin_auc": 0.5854,
+      "morph_12d_mlp_auc": 0.5945,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1409
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9075
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1409,
+          "cohen_d": 0.535,
+          "w1_z": 0.69
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 1.0031,
+          "cohen_d": 0.627,
+          "w1_z": 0.608
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 3.9912,
+          "cohen_d": -0.004,
+          "w1_z": 0.49
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.5579,
+          "cohen_d": -0.134,
+          "w1_z": 0.367
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9075,
+          "cohen_d": -0.584,
+          "w1_z": 0.519
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": 0.0336,
+          "cohen_d": -0.7,
+          "w1_z": 0.706
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.3007,
+          "cohen_d": 0.899,
+          "w1_z": 0.961
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.8213,
+          "cohen_d": 0.338,
+          "w1_z": 0.309
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.525,
+          "cohen_d": 2.302,
+          "w1_z": 2.317
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.0663,
+          "cohen_d": 1.072,
+          "w1_z": 1.348
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5727,
+          "cohen_d": 0.565,
+          "w1_z": 0.918
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.211,
+          "cohen_d": -0.401,
+          "w1_z": 0.733
+        }
+      }
+    },
+    "R2_01": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 10.60042242025355,
+        "blob_radius": 23.418286832467107,
+        "blob_depth": 1.2410614696145295,
+        "jag_amp": 0.5047790977559578,
+        "jag_thr": 0.26075710165598254,
+        "hi_weight": 0.6166310480414743,
+        "grain_sd": 0.05832716915019473,
+        "p_micro_pit": 0.5261275319955124,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.9818,
+      "mean_abs_cohen_d": 0.8126,
+      "max_abs_cohen_d": 2.2539,
+      "morph_12d_lin_auc": 0.6497,
+      "morph_12d_mlp_auc": 0.8152,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.114
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9006
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.114,
+          "cohen_d": -0.073,
+          "w1_z": 0.703
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 1.0555,
+          "cohen_d": 0.959,
+          "w1_z": 1.024
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.0424,
+          "cohen_d": 0.083,
+          "w1_z": 0.583
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.1908,
+          "cohen_d": -0.708,
+          "w1_z": 0.657
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9006,
+          "cohen_d": -0.609,
+          "w1_z": 0.541
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1036,
+          "cohen_d": -1.542,
+          "w1_z": 1.529
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.0636,
+          "cohen_d": 0.329,
+          "w1_z": 0.554
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9704,
+          "cohen_d": 0.858,
+          "w1_z": 0.832
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.5186,
+          "cohen_d": 2.254,
+          "w1_z": 2.266
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.0804,
+          "cohen_d": 1.1,
+          "w1_z": 1.373
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5298,
+          "cohen_d": 0.364,
+          "w1_z": 0.844
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.1318,
+          "cohen_d": -0.872,
+          "w1_z": 0.876
+        }
+      }
+    },
+    "R2_02": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 5.887620823144914,
+        "blob_radius": 34.03348198110056,
+        "blob_depth": 0.9124176014525427,
+        "jag_amp": 0.3710611630168664,
+        "jag_thr": 0.34593691922869024,
+        "hi_weight": 0.787520308949617,
+        "grain_sd": 0.0468310516556336,
+        "p_micro_pit": 0.5553131517728821,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.7653,
+      "mean_abs_cohen_d": 0.6052,
+      "max_abs_cohen_d": 1.6576,
+      "morph_12d_lin_auc": 0.3799,
+      "morph_12d_mlp_auc": 0.4463,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.093
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9389
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.093,
+          "cohen_d": -0.576,
+          "w1_z": 0.623
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.65,
+          "cohen_d": -0.086,
+          "w1_z": 0.401
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.621,
+          "cohen_d": 0.788,
+          "w1_z": 0.85
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.6971,
+          "cohen_d": 0.058,
+          "w1_z": 0.391
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9389,
+          "cohen_d": -0.474,
+          "w1_z": 0.426
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1556,
+          "cohen_d": -1.658,
+          "w1_z": 1.664
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.7415,
+          "cohen_d": -0.426,
+          "w1_z": 0.444
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9241,
+          "cohen_d": 0.621,
+          "w1_z": 0.633
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.2514,
+          "cohen_d": 0.599,
+          "w1_z": 0.856
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.2263,
+          "cohen_d": 1.374,
+          "w1_z": 1.47
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5291,
+          "cohen_d": 0.365,
+          "w1_z": 0.705
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2394,
+          "cohen_d": -0.239,
+          "w1_z": 0.718
+        }
+      }
+    },
+    "R2_03": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 8.143335311181072,
+        "blob_radius": 28.348631249011607,
+        "blob_depth": 1.3281570490563657,
+        "jag_amp": 0.44404832374224645,
+        "jag_thr": 0.3409952565352192,
+        "hi_weight": 0.6190907108141024,
+        "grain_sd": 0.06901714068257575,
+        "p_micro_pit": 0.5180992321632283,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.8182,
+      "mean_abs_cohen_d": 0.7059,
+      "max_abs_cohen_d": 1.7483,
+      "morph_12d_lin_auc": 0.5212,
+      "morph_12d_mlp_auc": 0.6208,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1017
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.8901
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1017,
+          "cohen_d": -0.38,
+          "w1_z": 0.615
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.9367,
+          "cohen_d": 0.351,
+          "w1_z": 0.414
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.1226,
+          "cohen_d": 0.212,
+          "w1_z": 0.592
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.3811,
+          "cohen_d": -0.403,
+          "w1_z": 0.435
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.8901,
+          "cohen_d": -0.643,
+          "w1_z": 0.572
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1567,
+          "cohen_d": -1.748,
+          "w1_z": 1.749
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.8668,
+          "cohen_d": -0.16,
+          "w1_z": 0.201
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9563,
+          "cohen_d": 0.798,
+          "w1_z": 0.77
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4052,
+          "cohen_d": 1.507,
+          "w1_z": 1.511
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.191,
+          "cohen_d": 1.312,
+          "w1_z": 1.462
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5388,
+          "cohen_d": 0.412,
+          "w1_z": 0.76
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.1866,
+          "cohen_d": -0.544,
+          "w1_z": 0.737
+        }
+      }
+    },
+    "R2_04": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 7.321364466181134,
+        "blob_radius": 41.73902788428683,
+        "blob_depth": 0.9228676259944777,
+        "jag_amp": 0.35691696372485887,
+        "jag_thr": 0.27596215438798444,
+        "hi_weight": 0.5583583310387159,
+        "grain_sd": 0.052019403534986894,
+        "p_micro_pit": 0.4533970198304363,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.7647,
+      "mean_abs_cohen_d": 0.6175,
+      "max_abs_cohen_d": 1.6303,
+      "morph_12d_lin_auc": 0.479,
+      "morph_12d_mlp_auc": 0.5007,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.138
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9448
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.138,
+          "cohen_d": 0.477,
+          "w1_z": 0.622
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.9492,
+          "cohen_d": 0.293,
+          "w1_z": 0.34
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.314,
+          "cohen_d": 0.439,
+          "w1_z": 0.589
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.7539,
+          "cohen_d": 0.117,
+          "w1_z": 0.542
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9448,
+          "cohen_d": -0.457,
+          "w1_z": 0.396
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.0453,
+          "cohen_d": -1.028,
+          "w1_z": 1.037
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.2866,
+          "cohen_d": 0.805,
+          "w1_z": 0.844
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.8083,
+          "cohen_d": 0.286,
+          "w1_z": 0.267
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4353,
+          "cohen_d": 1.63,
+          "w1_z": 1.637
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1378,
+          "cohen_d": 1.196,
+          "w1_z": 1.354
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5924,
+          "cohen_d": 0.629,
+          "w1_z": 0.851
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2722,
+          "cohen_d": -0.053,
+          "w1_z": 0.695
+        }
+      }
+    },
+    "R2_05": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 6.3728686200221105,
+        "blob_radius": 32.79660504302261,
+        "blob_depth": 0.9817092943762619,
+        "jag_amp": 0.3802770268923702,
+        "jag_thr": 0.26782885707178056,
+        "hi_weight": 0.7511770738232764,
+        "grain_sd": 0.04924612774502406,
+        "p_micro_pit": 0.4538100246261255,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.738,
+      "mean_abs_cohen_d": 0.617,
+      "max_abs_cohen_d": 1.6886,
+      "morph_12d_lin_auc": 0.4443,
+      "morph_12d_mlp_auc": 0.5564,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.0993
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9199
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.0993,
+          "cohen_d": -0.425,
+          "w1_z": 0.53
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.7492,
+          "cohen_d": 0.071,
+          "w1_z": 0.236
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.2401,
+          "cohen_d": 0.343,
+          "w1_z": 0.527
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.5531,
+          "cohen_d": -0.13,
+          "w1_z": 0.437
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9199,
+          "cohen_d": -0.541,
+          "w1_z": 0.476
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1474,
+          "cohen_d": -1.689,
+          "w1_z": 1.69
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.8242,
+          "cohen_d": -0.244,
+          "w1_z": 0.249
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.96,
+          "cohen_d": 0.811,
+          "w1_z": 0.789
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.3677,
+          "cohen_d": 1.236,
+          "w1_z": 1.247
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1738,
+          "cohen_d": 1.264,
+          "w1_z": 1.394
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5305,
+          "cohen_d": 0.356,
+          "w1_z": 0.652
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.2288,
+          "cohen_d": -0.293,
+          "w1_z": 0.628
+        }
+      }
+    },
+    "R2_06": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 7.8657068068526925,
+        "blob_radius": 27.128704883718413,
+        "blob_depth": 1.3176285806396952,
+        "jag_amp": 0.40511323465456245,
+        "jag_thr": 0.2750984622221892,
+        "hi_weight": 0.7863410524964601,
+        "grain_sd": 0.0619492492709098,
+        "p_micro_pit": 0.7644119469971307,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.7882,
+      "mean_abs_cohen_d": 0.6527,
+      "max_abs_cohen_d": 1.6683,
+      "morph_12d_lin_auc": 0.4478,
+      "morph_12d_mlp_auc": 0.5562,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1032
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.8976
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1032,
+          "cohen_d": -0.339,
+          "w1_z": 0.628
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.9203,
+          "cohen_d": 0.283,
+          "w1_z": 0.392
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.1489,
+          "cohen_d": 0.239,
+          "w1_z": 0.543
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.4784,
+          "cohen_d": -0.258,
+          "w1_z": 0.415
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.8976,
+          "cohen_d": -0.615,
+          "w1_z": 0.551
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1503,
+          "cohen_d": -1.668,
+          "w1_z": 1.689
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.883,
+          "cohen_d": -0.123,
+          "w1_z": 0.216
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9349,
+          "cohen_d": 0.699,
+          "w1_z": 0.681
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.3793,
+          "cohen_d": 1.369,
+          "w1_z": 1.418
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.2017,
+          "cohen_d": 1.334,
+          "w1_z": 1.47
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.544,
+          "cohen_d": 0.438,
+          "w1_z": 0.765
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.1991,
+          "cohen_d": -0.469,
+          "w1_z": 0.691
+        }
+      }
+    },
+    "R2_07": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 8.238360895403307,
+        "blob_radius": 30.13832281499582,
+        "blob_depth": 1.2293489605644259,
+        "jag_amp": 0.46443770439607013,
+        "jag_thr": 0.27977684631602684,
+        "hi_weight": 0.6428082485918285,
+        "grain_sd": 0.04185130660743305,
+        "p_micro_pit": 0.5488942966611565,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.8448,
+      "mean_abs_cohen_d": 0.7018,
+      "max_abs_cohen_d": 2.054,
+      "morph_12d_lin_auc": 0.6235,
+      "morph_12d_mlp_auc": 0.7993,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1169
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.899
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1169,
+          "cohen_d": -0.0,
+          "w1_z": 0.551
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 1.0641,
+          "cohen_d": 0.587,
+          "w1_z": 0.528
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.0389,
+          "cohen_d": 0.074,
+          "w1_z": 0.524
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.3125,
+          "cohen_d": -0.462,
+          "w1_z": 0.51
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.899,
+          "cohen_d": -0.612,
+          "w1_z": 0.545
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1105,
+          "cohen_d": -1.468,
+          "w1_z": 1.482
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.0939,
+          "cohen_d": 0.375,
+          "w1_z": 0.422
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9287,
+          "cohen_d": 0.698,
+          "w1_z": 0.669
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4968,
+          "cohen_d": 2.054,
+          "w1_z": 2.063
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.0958,
+          "cohen_d": 1.115,
+          "w1_z": 1.327
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5427,
+          "cohen_d": 0.409,
+          "w1_z": 0.751
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.1833,
+          "cohen_d": -0.566,
+          "w1_z": 0.765
+        }
+      }
+    },
+    "R2_08": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 10.061425826144188,
+        "blob_radius": 38.285316256513255,
+        "blob_depth": 1.2469560491130085,
+        "jag_amp": 0.3440342106237152,
+        "jag_thr": 0.31468559178058064,
+        "hi_weight": 0.8879328520988223,
+        "grain_sd": 0.06762202499644833,
+        "p_micro_pit": 0.4972284880402789,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.7449,
+      "mean_abs_cohen_d": 0.5761,
+      "max_abs_cohen_d": 1.2722,
+      "morph_12d_lin_auc": 0.5291,
+      "morph_12d_mlp_auc": 0.5596,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.1347
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.9998
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1347,
+          "cohen_d": 0.382,
+          "w1_z": 0.501
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.7875,
+          "cohen_d": 0.159,
+          "w1_z": 0.226
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.6843,
+          "cohen_d": 0.862,
+          "w1_z": 0.975
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.7111,
+          "cohen_d": 0.061,
+          "w1_z": 0.585
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.9998,
+          "cohen_d": -0.282,
+          "w1_z": 0.442
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.069,
+          "cohen_d": -1.102,
+          "w1_z": 1.109
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.2663,
+          "cohen_d": 0.692,
+          "w1_z": 0.766
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.7294,
+          "cohen_d": 0.067,
+          "w1_z": 0.312
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.3988,
+          "cohen_d": 1.272,
+          "w1_z": 1.277
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1851,
+          "cohen_d": 1.251,
+          "w1_z": 1.328
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.6167,
+          "cohen_d": 0.667,
+          "w1_z": 0.802
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.3048,
+          "cohen_d": 0.118,
+          "w1_z": 0.615
+        }
+      }
+    },
+    "R2_09": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 8.413640232814597,
+        "blob_radius": 28.648352144568122,
+        "blob_depth": 1.306056911668455,
+        "jag_amp": 0.4311524615605591,
+        "jag_thr": 0.26090822954030485,
+        "hi_weight": 0.622162266893262,
+        "grain_sd": 0.07157893482907784,
+        "p_micro_pit": 0.4326022659117868,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.8414,
+      "mean_abs_cohen_d": 0.7163,
+      "max_abs_cohen_d": 1.8473,
+      "morph_12d_lin_auc": 0.5796,
+      "morph_12d_mlp_auc": 0.6855,
+      "hp_geom_128_cnn_auc": null,
+      "area_r_s": [
+        0.117,
+        0.11
+      ],
+      "jag_r_s": [
+        1.0915,
+        0.8988
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.11,
+          "cohen_d": -0.17,
+          "w1_z": 0.551
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.9414,
+          "cohen_d": 0.478,
+          "w1_z": 0.461
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.0846,
+          "cohen_d": 0.15,
+          "w1_z": 0.559
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.3192,
+          "cohen_d": -0.489,
+          "w1_z": 0.492
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 0.8988,
+          "cohen_d": -0.614,
+          "w1_z": 0.548
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.1323,
+          "cohen_d": -1.646,
+          "w1_z": 1.661
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 0.9888,
+          "cohen_d": 0.122,
+          "w1_z": 0.245
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.9621,
+          "cohen_d": 0.845,
+          "w1_z": 0.795
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.4632,
+          "cohen_d": 1.847,
+          "w1_z": 1.847
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.1357,
+          "cohen_d": 1.199,
+          "w1_z": 1.391
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.5501,
+          "cohen_d": 0.456,
+          "w1_z": 0.776
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.1808,
+          "cohen_d": -0.579,
+          "w1_z": 0.772
+        }
+      }
+    },
+    "FINAL_R2_08": {
+      "theta_ds": {
+        "p_dmg": 0.9,
+        "mean_blobs": 10.061425826144188,
+        "blob_radius": 38.285316256513255,
+        "blob_depth": 1.2469560491130085,
+        "jag_amp": 0.3440342106237152,
+        "jag_thr": 0.31468559178058064,
+        "hi_weight": 0.8879328520988223,
+        "grain_sd": 0.06762202499644833,
+        "p_micro_pit": 0.4972284880402789,
+        "stroke_scale": 1.0
+      },
+      "fonts": [
+        "simkai.ttf",
+        "STKAITI.TTF",
+        "NotoSerifTC.ttf"
+      ],
+      "mean_w1_z": 0.8009,
+      "mean_abs_cohen_d": 0.658,
+      "max_abs_cohen_d": 1.3744,
+      "morph_12d_lin_auc": 0.5471,
+      "morph_12d_mlp_auc": 0.6331,
+      "hp_geom_128_cnn_auc": 0.9854,
+      "area_r_s": [
+        0.117,
+        0.1401
+      ],
+      "jag_r_s": [
+        1.0915,
+        1.0011
+      ],
+      "per_feature": {
+        "area_frac": {
+          "real_mean": 0.117,
+          "synth_mean": 0.1401,
+          "cohen_d": 0.513,
+          "w1_z": 0.642
+        },
+        "n_cc_div20": {
+          "real_mean": 0.7086,
+          "synth_mean": 0.6969,
+          "cohen_d": -0.022,
+          "w1_z": 0.155
+        },
+        "log_a_p50": {
+          "real_mean": 3.9935,
+          "synth_mean": 4.7434,
+          "cohen_d": 0.984,
+          "w1_z": 1.058
+        },
+        "log_a_p90": {
+          "real_mean": 5.6557,
+          "synth_mean": 5.9905,
+          "cohen_d": 0.426,
+          "w1_z": 0.674
+        },
+        "log_jag_med": {
+          "real_mean": 1.0915,
+          "synth_mean": 1.0011,
+          "cohen_d": -0.28,
+          "w1_z": 0.426
+        },
+        "wide_p75": {
+          "real_mean": 0.1868,
+          "synth_mean": -0.0479,
+          "cohen_d": -0.974,
+          "w1_z": 0.983
+        },
+        "wide_p90": {
+          "real_mean": 0.9357,
+          "synth_mean": 1.3366,
+          "cohen_d": 0.924,
+          "w1_z": 0.969
+        },
+        "wide_p99": {
+          "real_mean": 3.7054,
+          "synth_mean": 3.6821,
+          "cohen_d": -0.062,
+          "w1_z": 0.246
+        },
+        "grad_p75": {
+          "real_mean": 0.1408,
+          "synth_mean": 0.3558,
+          "cohen_d": 1.109,
+          "w1_z": 1.109
+        },
+        "grad_p95": {
+          "real_mean": 1.5353,
+          "synth_mean": 2.2313,
+          "cohen_d": 1.374,
+          "w1_z": 1.445
+        },
+        "ac_lag4": {
+          "real_mean": 0.4539,
+          "synth_mean": 0.6651,
+          "cohen_d": 0.974,
+          "w1_z": 1.105
+        },
+        "ac_lag10": {
+          "real_mean": 0.2819,
+          "synth_mean": 0.3278,
+          "cohen_d": 0.253,
+          "w1_z": 0.798
+        }
+      }
+    }
+  }
+}
