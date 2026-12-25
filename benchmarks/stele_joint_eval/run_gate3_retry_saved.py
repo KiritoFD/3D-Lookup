@@ -19,14 +19,75 @@ for p in (
     if p not in sys.path and Path(p).exists():
         sys.path.insert(0, p)
 
+import pickle
+import subprocess
+import threading
 import numpy as np
 import torch
 from PIL import Image
 
+import cv2
 import run_qwen256_eval as rq
 from benchmarks.stele_joint_eval.degradation_sim.qwen21_pipeline_restore import composite_outputs
 from benchmarks.stele_joint_eval.run_hirbench_stage3 import _trad_eq
-from benchmarks.stele_joint_eval.stage3_v4_e2e import AUTO, HSR_IMG, LORA_256, ResidentRegModel
+
+AUTO = Path("/root/bagel_exp/AutoHDR")
+HSR_IMG = Path("/root/bagel_exp/hsr50_bf16_1224/image_inputs")
+LORA_256 = Path("/root/bagel_exp/qwen21_compress/run_256_128k_bf16_r32/lora_epoch_04.safetensors")
+
+
+class ResidentRegModel:
+    def __init__(self, executable_path: str, vocab_path: str, gpu_index: int = 0):
+        self.executable_path = executable_path
+        self.vocab = Path(vocab_path).read_text(encoding="utf-8").splitlines()
+        self.gpu_index = gpu_index
+        self.process = None
+
+    def start(self):
+        import os
+        env = dict(os.environ)
+        env["CUDA_VISIBLE_DEVICES"] = str(self.gpu_index)
+        self.process = subprocess.Popen([self.executable_path], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        threading.Thread(target=lambda pipe: [None for _ in pipe], args=(self.process.stderr,), daemon=True).start()
+
+    def cleanup(self):
+        p = self.process
+        self.process = None
+        if p is not None and p.poll() is None:
+            try:
+                p.terminate()
+                p.wait(timeout=3)
+            except Exception:
+                p.kill()
+
+    def recognize_crops(self, char_ims, bs=32):
+        imgs_crop = []
+        for im in char_ims:
+            if im.ndim == 3:
+                im = cv2.cvtColor(im, cv2.COLOR_RGB2GRAY)
+            h, w = im.shape[:2]
+            if h <= 0 or w <= 0:
+                imgs_crop.append(np.full((96, 96), 127, dtype=np.uint8))
+                continue
+            nh, nw = (96, max(1, round(w * 96 / h))) if h > w else (max(1, round(h * 96 / w)), 96)
+            rs = cv2.resize(im, (nw, nh))
+            x0, y0 = round((96 - nw) / 2), round((96 - nh) / 2)
+            imgs_crop.append(cv2.copyMakeBorder(rs, y0, 96 - nh - y0, x0, 96 - nw - x0, cv2.BORDER_CONSTANT, value=127))
+        arr = ((np.asarray(imgs_crop, dtype=np.float32) / 255.0) - 0.5) / 0.5
+        t_all = torch.from_numpy(arr[:, None, :, :])
+        chars_out, probs_out = [], []
+        for i in range(0, len(t_all), bs):
+            data = pickle.dumps({"tensor": t_all[i : i + bs], "device": "cuda"})
+            self.process.stdin.write(len(data).to_bytes(4, "big"))
+            self.process.stdin.write(data)
+            self.process.stdin.flush()
+            n = int.from_bytes(self.process.stdout.read(4), "big")
+            logits = pickle.loads(self.process.stdout.read(n))["tensor"].cpu()
+            vals, idxs = torch.topk(torch.softmax(logits.float(), dim=-1), k=10, dim=-1)
+            for vv, ii in zip(vals.tolist(), idxs.tolist()):
+                chars_out.append([self.vocab[j] if j < len(self.vocab) else "" for j in ii])
+                probs_out.append(vv)
+        return chars_out, probs_out
 
 MODEL_DIR = Path("/root/models/Qwen-Image-2.1-Turbo")
 TE_DIR = Path("/root/models/Qwen3-VL-NoViT")

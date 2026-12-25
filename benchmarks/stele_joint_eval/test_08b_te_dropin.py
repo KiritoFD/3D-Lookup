@@ -136,6 +136,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-pages", type=int, default=10)
     ap.add_argument("--arm", default="hsr_boxes")
+    ap.add_argument("--matched-prompt", action="store_true", help="Rewrite prompts to exact training wording (`位于画面中央`) to isolate distillation quality from OOD template shift.")
     ap.add_argument("--ckpt", type=Path, default=DEFAULT_CKPT)
     ap.add_argument("--lora", type=Path, default=DEFAULT_LORA)
     ap.add_argument("--out-dir", type=Path, default=Path("/root/bagel_exp/qwen21_compress/te08b_dropin_10p"))
@@ -146,6 +147,20 @@ def main() -> None:
     base_dir = Path("/root/bagel_exp/ggl_exp/hsr50_e2e_qwen256")
     pids = [r["page_id"] for r in json.loads((rq.HSR_ROOT / "inputs.json").read_text())][: args.n_pages]
     bundles = rq.load_bundles(args.arm, pids, base_dir)
+    if args.matched_prompt:
+        import re
+        for b in bundles:
+            b["prompts"] = [
+                re.sub(r"位置在 \[\d+,\d+,\d+,\d+\]。", "位于画面中央。", p)
+                for p in b["prompts"]
+            ]
+            # Also simplify descriptive appearance phrase to match `build_stele_prompt` default when present
+            b["prompts"] = [
+                p.replace("大片块状白斑覆盖（石材剥落缺损）", "局部缺损")
+                 .replace("局部白斑覆盖", "局部缺损")
+                 .replace("细微磨损或浅表裂纹", "局部缺损")
+                for p in b["prompts"]
+            ]
     prompts = [p for b in bundles for p in b["prompts"]]
     crops = [c for b in bundles for c in b["crop_paths"]]
     print(f"[DropIn Test] arm={args.arm} pages={len(pids)} total_slots={len(prompts)}", flush=True)
