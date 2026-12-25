@@ -1,0 +1,49 @@
+{
+  "wall_s": 57.5,
+  "arms": {
+    "V0_SingleLight": {
+      "in_ch": 1,
+      "wall_s": 14.6,
+      "all_acc": 55.65,
+      "per_severity": {
+        "intact": 99.6,
+        "shallow_weather": 52.6,
+        "medium_flake": 46.9,
+        "severe_flake": 23.5
+      }
+    },
+    "V1_Raking4": {
+      "in_ch": 4,
+      "wall_s": 10.3,
+      "all_acc": 55.77,
+      "per_severity": {
+        "intact": 99.2,
+        "shallow_weather": 53.8,
+        "medium_flake": 48.3,
+        "severe_flake": 21.8
+      }
+    },
+    "V2_Raking4_Geom": {
+      "in_ch": 6,
+      "wall_s": 9.7,
+      "all_acc": 56.15,
+      "per_severity": {
+        "intact": 99.5,
+        "shallow_weather": 54.6,
+        "medium_flake": 45.5,
+        "severe_flake": 25.0
+      }
+    },
+    "V3_MultiView_3D": {
+      "in_ch": 8,
+      "wall_s": 9.5,
+      "all_acc": 56.63,
+      "per_severity": {
+        "intact": 100.0,
+        "shallow_weather": 54.8,
+        "medium_flake": 47.9,
+        "severe_flake": 23.8
+      }
+    }
+  }
+}

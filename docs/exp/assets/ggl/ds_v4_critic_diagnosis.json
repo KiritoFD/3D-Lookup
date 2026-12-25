@@ -1,0 +1,75 @@
+{
+  "wall_s": 71.1,
+  "diagnosis": {
+    "S0_unmatched52_smooth": {
+      "fsize_range": [
+        42,
+        62
+      ],
+      "jagged_flaking": false,
+      "pixel_512_cnn_auc": 1.0,
+      "hp_geom_128_cnn_auc": 0.9722,
+      "morph_12d_linear_auc": 0.9941,
+      "real_area_frac": 0.117,
+      "synth_area_frac": 0.0398,
+      "real_log_jag": 1.0914,
+      "synth_log_jag": 0.8215
+    },
+    "S1_matched25_smooth": {
+      "fsize_range": [
+        22,
+        29
+      ],
+      "jagged_flaking": false,
+      "pixel_512_cnn_auc": 1.0,
+      "hp_geom_128_cnn_auc": 0.9204,
+      "morph_12d_linear_auc": 0.9856,
+      "real_area_frac": 0.117,
+      "synth_area_frac": 0.0437,
+      "real_log_jag": 1.0914,
+      "synth_log_jag": 0.8105
+    },
+    "S2_matched25_jagged_v1": {
+      "fsize_range": [
+        22,
+        29
+      ],
+      "jagged_flaking": true,
+      "pixel_512_cnn_auc": 0.9983,
+      "hp_geom_128_cnn_auc": 0.9614,
+      "morph_12d_linear_auc": 0.7664,
+      "real_area_frac": 0.117,
+      "synth_area_frac": 0.0598,
+      "real_log_jag": 1.0914,
+      "synth_log_jag": 0.8403
+    },
+    "S3_matched25_jagged_v2": {
+      "fsize_range": [
+        22,
+        29
+      ],
+      "jagged_flaking": true,
+      "pixel_512_cnn_auc": 0.99,
+      "hp_geom_128_cnn_auc": 0.9827,
+      "morph_12d_linear_auc": 0.5383,
+      "real_area_frac": 0.117,
+      "synth_area_frac": 0.0804,
+      "real_log_jag": 1.0914,
+      "synth_log_jag": 0.8523
+    },
+    "S4_matched25_jagged_v3": {
+      "fsize_range": [
+        22,
+        29
+      ],
+      "jagged_flaking": true,
+      "pixel_512_cnn_auc": 0.999,
+      "hp_geom_128_cnn_auc": 0.979,
+      "morph_12d_linear_auc": 0.9885,
+      "real_area_frac": 0.117,
+      "synth_area_frac": 0.0482,
+      "real_log_jag": 1.0914,
+      "synth_log_jag": 0.829
+    }
+  }
+}

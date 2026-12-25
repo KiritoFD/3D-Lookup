@@ -1,0 +1,26 @@
+{
+  "Arm0_V71_P5_frozen": {
+    "real_eta_edge_touch": 0.6615,
+    "real_r_obs_l1": 0.12959,
+    "real_corr_Y_D": 0.9018,
+    "real_D_p15": 0.0129,
+    "real_D_p90": 1.6063,
+    "synth_depth_l1": 0.24356,
+    "synth_normal_deg": 1.925,
+    "multi_ink_invariance_l1": 0.16064,
+    "phantom_ink_spot_mean_leak": 0.01261,
+    "phantom_ink_spot_p95_leak": 0.00965
+  },
+  "Arm3_R1s_V4c_native512_real_invar": {
+    "real_eta_edge_touch": 0.0,
+    "real_r_obs_l1": 0.07702,
+    "real_corr_Y_D": 0.7988,
+    "real_D_p15": -0.0025,
+    "real_D_p90": 0.7929,
+    "synth_depth_l1": 0.01135,
+    "synth_normal_deg": 0.636,
+    "multi_ink_invariance_l1": 0.00319,
+    "phantom_ink_spot_mean_leak": 0.00653,
+    "phantom_ink_spot_p95_leak": 0.00386
+  }
+}
