@@ -617,7 +617,9 @@ def run_stage4_qwen256(
             restored_pil.append(im)
         p_out = out_gen / "pages" / pid
         p_out.mkdir(parents=True, exist_ok=True)
-        composite_outputs(b["raw_gray"], restored_pil, b["crops_info"], p_out)
+        out_box, out_nb = composite_outputs(b["raw_gray"], b["slots"], b["crops_info"], restored_pil)
+        Image.fromarray(out_box, mode="L").save(p_out / "box_blend.png")
+        Image.fromarray(out_nb, mode="L").save(p_out / "nb_blend.png")
 
     # Official unchanged hsr50_score.py evaluation for v4a
     sc_v4a = rq.score_pages(bundles, out_gen)
@@ -721,7 +723,9 @@ def run_stage4_qwen256(
                 restored_pil.append(im)
             p_out = out_retry / "pages" / pid
             p_out.mkdir(parents=True, exist_ok=True)
-            composite_outputs(b["raw_gray"], restored_pil, b["crops_info"], p_out)
+            out_box, out_nb = composite_outputs(b["raw_gray"], b["slots"], b["crops_info"], restored_pil)
+            Image.fromarray(out_box, mode="L").save(p_out / "box_blend.png")
+            Image.fromarray(out_nb, mode="L").save(p_out / "nb_blend.png")
 
         sc_v4b = rq.score_pages(bundles, out_retry)
         print(
