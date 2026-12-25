@@ -1,0 +1,76 @@
+{
+  "wall_s": 422.6,
+  "n_classes": 500,
+  "arms": {
+    "V0_SingleFixed": {
+      "in_ch": 1,
+      "wall_s": 77.1,
+      "legible_5k_acc": 73.0,
+      "abstain_void_roc_auc": 0.9693,
+      "per_regime": {
+        "intact": 100.0,
+        "shallow_weather": 64.6,
+        "deep_shadow": 97.8,
+        "medium_flake": 66.2,
+        "severe_flake": 36.4,
+        "void_abstain": 0.3
+      }
+    },
+    "V1_SingleRandom": {
+      "in_ch": 1,
+      "wall_s": 77.0,
+      "legible_5k_acc": 61.26,
+      "abstain_void_roc_auc": 0.9911,
+      "per_regime": {
+        "intact": 99.9,
+        "shallow_weather": 41.8,
+        "deep_shadow": 90.6,
+        "medium_flake": 50.1,
+        "severe_flake": 23.9,
+        "void_abstain": 0.2
+      }
+    },
+    "V2_Raking4": {
+      "in_ch": 4,
+      "wall_s": 74.0,
+      "legible_5k_acc": 77.12,
+      "abstain_void_roc_auc": 0.9884,
+      "per_regime": {
+        "intact": 100.0,
+        "shallow_weather": 73.3,
+        "deep_shadow": 97.8,
+        "medium_flake": 71.2,
+        "severe_flake": 43.3,
+        "void_abstain": 0.1
+      }
+    },
+    "V3_Raking4_Geom": {
+      "in_ch": 6,
+      "wall_s": 74.5,
+      "legible_5k_acc": 79.02,
+      "abstain_void_roc_auc": 0.9737,
+      "per_regime": {
+        "intact": 100.0,
+        "shallow_weather": 76.5,
+        "deep_shadow": 98.8,
+        "medium_flake": 74.0,
+        "severe_flake": 45.8,
+        "void_abstain": 0.2
+      }
+    },
+    "V4_MultiView_3D": {
+      "in_ch": 10,
+      "wall_s": 77.5,
+      "legible_5k_acc": 77.16,
+      "abstain_void_roc_auc": 0.9943,
+      "per_regime": {
+        "intact": 100.0,
+        "shallow_weather": 75.1,
+        "deep_shadow": 97.1,
+        "medium_flake": 69.8,
+        "severe_flake": 43.8,
+        "void_abstain": 0.4
+      }
+    }
+  }
+}
