@@ -552,9 +552,31 @@ def run_stage4_qwen256(
         cf_old = v3_in / pid / "qwen_input/conditions.json"
         if cf_old.exists():
             for c in json.loads(cf_old.read_text()):
-                rp = v3_out / "raw_256" / pid / f"{c['cell_id']}.png"
-                if rp.exists():
-                    reuse_map[(pid, c["prompt"], tuple(c["glyph_bbox"]), tuple(c["edit_bbox"]))] = rp
+                for rp in (
+                    v3_out / "raw_256" / pid / f"{c['cell_id']}.png",
+                    v3_out / "pages" / pid / "raw_256" / f"{c['cell_id']}.png",
+                ):
+                    if rp.exists():
+                        reuse_map[(pid, c["prompt"], tuple(c["glyph_bbox"]), tuple(c["edit_bbox"]))] = rp
+                        break
+
+    MODEL_DIR = Path("/root/models/Qwen-Image-2.1-Turbo")
+    TE_DIR = Path("/root/models/Qwen3-VL-NoViT")
+
+    def _gen_qwen256(crops_list: list[Path], prompts_list: list[str], seed: int) -> list[Image.Image]:
+        prefix_hs, ipm_prefix, suf_hs_list, _ = rq.encode_novit_suffixes(prompts_list, TE_DIR, device)
+        torch.cuda.empty_cache()
+        cond_all, lh, lw, _ = rq.vae_encode_all(crops_list, MODEL_DIR, device)
+        out_all, _ = rq.dit_denoise_all(
+            cond_all, lh, lw, prefix_hs, ipm_prefix, suf_hs_list,
+            MODEL_DIR, lora_path, 32.0, device, dit_bs=16, seed=seed,
+        )
+        del cond_all, suf_hs_list
+        torch.cuda.empty_cache()
+        imgs_out, _ = rq.vae_decode_all(out_all, lh, lw, MODEL_DIR, device)
+        del out_all
+        torch.cuda.empty_cache()
+        return imgs_out
 
     run_keys, run_prompts, run_crops = [], [], []
     reused_paths = {}
@@ -575,12 +597,9 @@ def run_stage4_qwen256(
     gen_imgs = {}
     if run_keys:
         t_g0 = time.perf_counter()
-        embeds, masks = rq.encode_prompts_novit(run_prompts, device=device, bs=16)
-        torch.cuda.empty_cache()
-        gen_list = rq.run_dit_256(run_crops, embeds, masks, lora_path=lora_path, device=device, dit_bs=16, seed=42)
+        gen_list = _gen_qwen256(run_crops, run_prompts, seed=42)
         for k, im in zip(run_keys, gen_list, strict=True):
             gen_imgs[k] = im
-        torch.cuda.empty_cache()
         print(f"[Stage4 {policy_name}] Generated {len(run_keys)} delta crops in {time.perf_counter()-t_g0:.1f}s", flush=True)
 
     # Composite v4a pages
@@ -601,7 +620,7 @@ def run_stage4_qwen256(
         composite_outputs(b["raw_gray"], restored_pil, b["crops_info"], p_out)
 
     # Official unchanged hsr50_score.py evaluation for v4a
-    sc_v4a = rq.score_hsr50_dir(out_gen / "pages", out_gen / "score.json")
+    sc_v4a = rq.score_pages(bundles, out_gen)
     print(
         f"=== [Stage3-v4a {policy_name}] damaged={sc_v4a['ocr']['damaged']['nb_blend_pct']:.2f}% "
         f"(L={sc_v4a['ocr']['light']['nb_blend_pct']:.2f}% M={sc_v4a['ocr']['medium']['nb_blend_pct']:.2f}% "
@@ -648,11 +667,19 @@ def run_stage4_qwen256(
         if retry_items:
             r_prompts = [r["prompt"] for r in retry_items]
             r_crops = [r["crop_path"] for r in retry_items]
-            embeds, masks = rq.encode_prompts_novit(r_prompts, device=device, bs=16)
+            prefix_hs, ipm_prefix, suf_hs_list, _ = rq.encode_novit_suffixes(r_prompts, TE_DIR, device)
             torch.cuda.empty_cache()
+            cond_all, lh, lw, _ = rq.vae_encode_all(r_crops, MODEL_DIR, device)
             cand_seeds = {}
             for sd in (101, 202):
-                cand_seeds[sd] = rq.run_dit_256(r_crops, embeds, masks, lora_path=lora_path, device=device, dit_bs=16, seed=sd)
+                out_all, _ = rq.dit_denoise_all(
+                    cond_all, lh, lw, prefix_hs, ipm_prefix, suf_hs_list,
+                    MODEL_DIR, lora_path, 32.0, device, dit_bs=16, seed=sd,
+                )
+                cand_seeds[sd], _ = rq.vae_decode_all(out_all, lh, lw, MODEL_DIR, device)
+                del out_all
+                torch.cuda.empty_cache()
+            del cond_all, suf_hs_list
             torch.cuda.empty_cache()
 
             rm = ResidentRegModel(str(AUTO / "dist/reg_model"), str(AUTO / "ckpt/dic_31524.txt"), gpu_index=gpu_gen)
@@ -696,7 +723,7 @@ def run_stage4_qwen256(
             p_out.mkdir(parents=True, exist_ok=True)
             composite_outputs(b["raw_gray"], restored_pil, b["crops_info"], p_out)
 
-        sc_v4b = rq.score_hsr50_dir(out_retry / "pages", out_retry / "score.json")
+        sc_v4b = rq.score_pages(bundles, out_retry)
         print(
             f"=== [Stage3-v4b Retry {policy_name}] damaged={sc_v4b['ocr']['damaged']['nb_blend_pct']:.2f}% "
             f"(L={sc_v4b['ocr']['light']['nb_blend_pct']:.2f}% M={sc_v4b['ocr']['medium']['nb_blend_pct']:.2f}% "
