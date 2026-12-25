@@ -1,0 +1,245 @@
+{
+  "arms": {
+    "G0_Smooth_SingleFont": {
+      "wall_s": 75.4,
+      "T_smooth_seen": {
+        "all": 94.04,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 95.83,
+          "severe": 80.33,
+          "void_mean_conf": 0.1563
+        },
+        "void_auc": 0.9839
+      },
+      "T_fbm_seen": {
+        "all": 76.42,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 71.33,
+          "severe": 34.33,
+          "void_mean_conf": 0.149
+        },
+        "void_auc": 0.7806
+      },
+      "T_jagged_seen": {
+        "all": 51.79,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 4.67,
+          "severe": 2.5,
+          "void_mean_conf": 0.1495
+        },
+        "void_auc": 0.7355
+      },
+      "T_fbm_unseen_zcool": {
+        "all": 27.3,
+        "by_regime": {
+          "intact": 44.2,
+          "shallow": 39.4,
+          "medium": 17.6,
+          "severe": 8.0,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "T_fbm_unseen_mashan": {
+        "all": 42.65,
+        "by_regime": {
+          "intact": 63.8,
+          "shallow": 63.8,
+          "medium": 29.8,
+          "severe": 13.2,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "avg_fbm_unseen": 34.98,
+      "avg_all_dmg_seen": 74.08
+    },
+    "G1_JaggedOval_Multi3": {
+      "wall_s": 82.0,
+      "T_smooth_seen": {
+        "all": 69.79,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 60.83,
+          "severe": 18.33,
+          "void_mean_conf": 0.2495
+        },
+        "void_auc": 0.7817
+      },
+      "T_fbm_seen": {
+        "all": 84.5,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 83.17,
+          "severe": 54.83,
+          "void_mean_conf": 0.2614
+        },
+        "void_auc": 0.8669
+      },
+      "T_jagged_seen": {
+        "all": 83.58,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 75.67,
+          "severe": 58.67,
+          "void_mean_conf": 0.2482
+        },
+        "void_auc": 0.89
+      },
+      "T_fbm_unseen_zcool": {
+        "all": 43.8,
+        "by_regime": {
+          "intact": 59.4,
+          "shallow": 54.6,
+          "medium": 37.4,
+          "severe": 23.8,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "T_fbm_unseen_mashan": {
+        "all": 46.1,
+        "by_regime": {
+          "intact": 59.4,
+          "shallow": 64.4,
+          "medium": 34.2,
+          "severe": 26.4,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "avg_fbm_unseen": 44.95,
+      "avg_all_dmg_seen": 79.29
+    },
+    "G2_FBM_V42_Multi3": {
+      "wall_s": 83.2,
+      "T_smooth_seen": {
+        "all": 84.58,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 84.33,
+          "severe": 54.0,
+          "void_mean_conf": 0.1311
+        },
+        "void_auc": 0.9529
+      },
+      "T_fbm_seen": {
+        "all": 95.62,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 97.0,
+          "severe": 85.5,
+          "void_mean_conf": 0.1303
+        },
+        "void_auc": 0.9848
+      },
+      "T_jagged_seen": {
+        "all": 54.04,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 10.0,
+          "severe": 6.17,
+          "void_mean_conf": 0.1254
+        },
+        "void_auc": 0.9043
+      },
+      "T_fbm_unseen_zcool": {
+        "all": 55.3,
+        "by_regime": {
+          "intact": 62.6,
+          "shallow": 61.2,
+          "medium": 53.8,
+          "severe": 43.6,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "T_fbm_unseen_mashan": {
+        "all": 55.35,
+        "by_regime": {
+          "intact": 59.6,
+          "shallow": 60.6,
+          "medium": 56.0,
+          "severe": 45.2,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "avg_fbm_unseen": 55.33,
+      "avg_all_dmg_seen": 78.08
+    },
+    "G3_FBM_V42_SingleFont": {
+      "wall_s": 81.6,
+      "T_smooth_seen": {
+        "all": 89.71,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 91.83,
+          "severe": 67.0,
+          "void_mean_conf": 0.131
+        },
+        "void_auc": 0.9699
+      },
+      "T_fbm_seen": {
+        "all": 96.67,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 98.0,
+          "severe": 88.67,
+          "void_mean_conf": 0.1329
+        },
+        "void_auc": 0.9935
+      },
+      "T_jagged_seen": {
+        "all": 54.58,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 99.83,
+          "medium": 12.67,
+          "severe": 5.83,
+          "void_mean_conf": 0.1365
+        },
+        "void_auc": 0.8148
+      },
+      "T_fbm_unseen_zcool": {
+        "all": 34.95,
+        "by_regime": {
+          "intact": 42.4,
+          "shallow": 37.0,
+          "medium": 34.6,
+          "severe": 25.8,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "T_fbm_unseen_mashan": {
+        "all": 55.2,
+        "by_regime": {
+          "intact": 59.8,
+          "shallow": 63.0,
+          "medium": 52.4,
+          "severe": 45.6,
+          "void_mean_conf": NaN
+        },
+        "void_auc": 0.0
+      },
+      "avg_fbm_unseen": 45.08,
+      "avg_all_dmg_seen": 80.32
+    }
+  },
+  "wall_s": 334.2
+}

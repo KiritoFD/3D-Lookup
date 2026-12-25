@@ -1,0 +1,221 @@
+{
+  "arms": {
+    "H0_Pure_FBM_Multi3": {
+      "wall_s": 86.4,
+      "probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "T_smooth_seen": {
+        "all": 85.92,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 86.67,
+          "severe": 57.0,
+          "void_mean_conf": 0.1463
+        },
+        "void_auc": 0.9522
+      },
+      "T_fbm_seen": {
+        "all": 96.04,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 97.33,
+          "severe": 86.83,
+          "void_mean_conf": 0.1417
+        },
+        "void_auc": 0.9862
+      },
+      "T_jagged_seen": {
+        "all": 54.33,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 10.83,
+          "severe": 6.5,
+          "void_mean_conf": 0.1533
+        },
+        "void_auc": 0.8172
+      },
+      "T_crack_unseen_morph": {
+        "all": 57.08,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 25.67,
+          "severe": 2.67
+        }
+      },
+      "T_fbm_unseen_zcool": {
+        "all": 50.45,
+        "by_regime": {
+          "intact": 58.8,
+          "shallow": 53.6,
+          "medium": 50.0,
+          "severe": 39.4
+        }
+      },
+      "T_fbm_unseen_mashan": {
+        "all": 57.55,
+        "by_regime": {
+          "intact": 61.8,
+          "shallow": 63.4,
+          "medium": 56.0,
+          "severe": 49.0
+        }
+      },
+      "avg_3morph": 78.76,
+      "avg_4morph": 73.34,
+      "avg_fbm_unseen": 54.0
+    },
+    "H1_Hybrid_60F_25J_15S": {
+      "wall_s": 83.4,
+      "probs": [
+        0.6,
+        0.25,
+        0.15,
+        0.0
+      ],
+      "T_smooth_seen": {
+        "all": 90.5,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 92.67,
+          "severe": 69.33,
+          "void_mean_conf": 0.1393
+        },
+        "void_auc": 0.9728
+      },
+      "T_fbm_seen": {
+        "all": 95.92,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 97.0,
+          "severe": 86.67,
+          "void_mean_conf": 0.148
+        },
+        "void_auc": 0.9882
+      },
+      "T_jagged_seen": {
+        "all": 80.08,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 67.17,
+          "severe": 53.17,
+          "void_mean_conf": 0.14
+        },
+        "void_auc": 0.9374
+      },
+      "T_crack_unseen_morph": {
+        "all": 85.96,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 92.5,
+          "severe": 51.33
+        }
+      },
+      "T_fbm_unseen_zcool": {
+        "all": 57.05,
+        "by_regime": {
+          "intact": 63.6,
+          "shallow": 62.8,
+          "medium": 55.8,
+          "severe": 46.0
+        }
+      },
+      "T_fbm_unseen_mashan": {
+        "all": 57.8,
+        "by_regime": {
+          "intact": 62.2,
+          "shallow": 65.6,
+          "medium": 56.4,
+          "severe": 47.0
+        }
+      },
+      "avg_3morph": 88.83,
+      "avg_4morph": 88.11,
+      "avg_fbm_unseen": 57.42
+    },
+    "H2_Hybrid_50F_25J_10S_15C": {
+      "wall_s": 85.1,
+      "probs": [
+        0.5,
+        0.25,
+        0.1,
+        0.15
+      ],
+      "T_smooth_seen": {
+        "all": 88.29,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 90.17,
+          "severe": 63.0,
+          "void_mean_conf": 0.233
+        },
+        "void_auc": 0.9214
+      },
+      "T_fbm_seen": {
+        "all": 95.58,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 97.0,
+          "severe": 85.33,
+          "void_mean_conf": 0.2325
+        },
+        "void_auc": 0.9706
+      },
+      "T_jagged_seen": {
+        "all": 79.92,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 68.0,
+          "severe": 51.67,
+          "void_mean_conf": 0.2328
+        },
+        "void_auc": 0.8662
+      },
+      "T_crack_unseen_morph": {
+        "all": 88.71,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow": 100.0,
+          "medium": 94.5,
+          "severe": 60.33
+        }
+      },
+      "T_fbm_unseen_zcool": {
+        "all": 51.25,
+        "by_regime": {
+          "intact": 58.8,
+          "shallow": 53.4,
+          "medium": 49.6,
+          "severe": 43.2
+        }
+      },
+      "T_fbm_unseen_mashan": {
+        "all": 56.55,
+        "by_regime": {
+          "intact": 60.8,
+          "shallow": 65.0,
+          "medium": 55.2,
+          "severe": 45.2
+        }
+      },
+      "avg_3morph": 87.93,
+      "avg_4morph": 88.12,
+      "avg_fbm_unseen": 53.9
+    }
+  },
+  "wall_s": 269.3
+}
