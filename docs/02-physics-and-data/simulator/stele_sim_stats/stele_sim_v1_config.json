@@ -1,0 +1,41 @@
+{
+  "args": {
+    "out_root": "/root/bagel_exp/stele_degradation_sim/stele_sim_v1",
+    "library": "/root/bagel_exp/stele_degradation_sim/library",
+    "n_train": 25600,
+    "n_val": 3200,
+    "n_test": 3200,
+    "res_mix": 0.75,
+    "texture_mode": "real",
+    "workers": 32,
+    "seed": 20261221,
+    "limit": 0
+  },
+  "charset_size": 318,
+  "damage_types": [
+    "rubbing_artifact",
+    "deposit",
+    "erosion",
+    "spalling",
+    "crack",
+    "granular_decay"
+  ],
+  "font_splits": {
+    "train": [
+      "KaiXinSongA",
+      "TH-Tshyn-P0",
+      "MaShanZheng",
+      "ZCOOLXiaoWei"
+    ],
+    "val": [
+      "LongCang",
+      "LiuJianMaoCao"
+    ],
+    "test": [
+      "ZhiMangXing",
+      "NotoSerifTC"
+    ]
+  },
+  "elapsed_s": 118.2,
+  "errors": 0
+}

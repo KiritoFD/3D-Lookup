@@ -79,10 +79,18 @@ export function OverviewSection({
             <span>·</span>
             <button
               type="button"
-              onClick={() => onOpenDoc('exp/PROGRESS_SUMMARY_2026-12-24.md')}
+              onClick={() => onOpenDoc('01-overview/RESEARCH_SUMMARY_AND_NEXT_PLAN.md')}
               className="font-medium text-[#1D6B5C] underline-offset-4 hover:underline"
             >
-              查看 12-24 实验总览全文
+              阅读阶段总结与研究计划
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onOpenDoc('02-physics-and-data/PHYSICS_SIMULATION_ANALYSIS.md')}
+              className="font-medium text-[#B36B16] underline-offset-4 hover:underline"
+            >
+              物理模拟深度思考
             </button>
           </div>
         </div>
@@ -243,7 +251,7 @@ export function OverviewSection({
             </div>
             <button
               type="button"
-              onClick={() => onOpenDoc('exp/stele-v71-yd-ds.md')}
+              onClick={() => onOpenDoc('03-models-and-restoration/core-tracks/stele-v71-yd-ds.md')}
               className="text-xs font-medium text-[#1D6B5C] hover:underline"
             >
               查看完整训练日志报告
@@ -301,20 +309,20 @@ export function OverviewSection({
               Docs & Deck Audit
             </div>
             <h3 className="mt-1.5 font-display text-xl font-bold text-[#1B2430]">
-              本次文档整理与 PPT 精修要点
+              树状文档重构与三份深度研究整合
             </h3>
             <ul className="mt-4 space-y-3 text-[13px] leading-relaxed text-[#4A5360]">
               <li className="border-b border-[#EEE9DF] pb-2.5">
-                <strong className="font-semibold text-[#1B2430]">12 页 → 16 页结构扩充：</strong>
-                保留原有 44 张视觉资产，新增全局总览、前端 VLM G1–G5、Edge v9.4.2 与 BAGEL 工具审计 4 页核心汇报，总计 60 张自包含图件。
+                <strong className="font-semibold text-[#1B2430]">严格分层树（≤ 10 文件/目录）：</strong>
+                重构全库为 01-overview 至 06-artifacts + ppt/1224 七大分支，每目录严格 ≤ 10 文件并由单测强制校验。
               </li>
               <li className="border-b border-[#EEE9DF] pb-2.5">
-                <strong className="font-semibold text-[#1B2430]">指标口径统一：</strong>
-                对齐 23:05 CST 实测快照（P5 step 11,050 / v3 MAE 0.0546、Qwen2.1 256² step 2,575、real490 48,695 GT、TinyRegionUNet AUC 0.9356）。
+                <strong className="font-semibold text-[#1B2430]">物理模拟深度批判：</strong>
+                系统诊断盲去噪捷径、P1-A 不可辨识、P2 饱和、eta 边界与 W3Dge/Nyquist 红线，提出 6 项 Physics V4 方案。
               </li>
               <li>
-                <strong className="font-semibold text-[#1B2430]">断链与笔误清理：</strong>
-                修复 PROGRESS_SUMMARY 失效引用与 Windows 本地绝对路径，修正 TeX 源文件中“平滑牛奶斑”笔误，统一 `docs/README.md` 与 `docs/exp/README.md` 索引。
+                <strong className="font-semibold text-[#1B2430]">数据全景台账与 P0–P2 计划：</strong>
+                整合 12+ 数据集与 6 条负面结果止损清单，明确可证伪验收门禁与 4094/3090 双机排程。
               </li>
             </ul>
           </div>
@@ -322,11 +330,11 @@ export function OverviewSection({
           <div className="mt-6 flex flex-wrap gap-2 border-t border-[#EEE9DF] pt-4">
             <button
               type="button"
-              onClick={() => onOpenDoc('README.md')}
+              onClick={() => onOpenDoc('01-overview/EXPERIMENT_AND_DATA_LEDGER.md')}
               className="inline-flex flex-1 items-center justify-center gap-1.5 border border-[#1D6B5C] bg-[#E8F3F0] px-3 py-2 text-xs font-semibold text-[#1D6B5C] transition-colors hover:bg-[#1D6B5C] hover:text-white"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span>浏览文档中心</span>
+              <span>数据全景台账</span>
             </button>
             <a
               href="/api/ppt/download/stele_progress_1224.tex"

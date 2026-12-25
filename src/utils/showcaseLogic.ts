@@ -302,3 +302,92 @@ export function resolveDocsRelativePath(currentDocPath: string, href: string): s
   }
   return stack.length > 0 ? stack.join('/') : null;
 }
+
+export interface DocsFileEntry {
+  path: string;
+  size: number;
+}
+
+export interface DocsTreeNode {
+  name: string;
+  path: string;
+  type: 'folder' | 'file';
+  size?: number;
+  directFileCount?: number;
+  totalFileCount?: number;
+  children?: DocsTreeNode[];
+}
+
+/**
+ * Convert flat docs-relative file paths into a sorted collapsible directory tree
+ * with direct and recursive file counts per folder.
+ */
+export function buildDocsTree(files: readonly DocsFileEntry[]): DocsTreeNode[] {
+  interface MutableFolder {
+    name: string;
+    path: string;
+    folders: Map<string, MutableFolder>;
+    files: DocsTreeNode[];
+  }
+
+  const root: MutableFolder = { name: 'docs', path: '', folders: new Map(), files: [] };
+
+  for (const file of files) {
+    const clean = file.path.replace(/^\/+/, '').trim();
+    if (!clean) continue;
+    const parts = clean.split('/');
+    let cursor = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const seg = parts[i];
+      let next = cursor.folders.get(seg);
+      if (!next) {
+        next = {
+          name: seg,
+          path: cursor.path ? `${cursor.path}/${seg}` : seg,
+          folders: new Map(),
+          files: [],
+        };
+        cursor.folders.set(seg, next);
+      }
+      cursor = next;
+    }
+    cursor.files.push({
+      name: parts[parts.length - 1],
+      path: clean,
+      type: 'file',
+      size: file.size,
+    });
+  }
+
+  function finalize(folder: MutableFolder): { nodes: DocsTreeNode[]; total: number } {
+    const folderNodes: DocsTreeNode[] = [];
+    let total = folder.files.length;
+
+    const sortedSubfolders = [...folder.folders.values()].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    for (const sub of sortedSubfolders) {
+      const res = finalize(sub);
+      total += res.total;
+      folderNodes.push({
+        name: sub.name,
+        path: sub.path,
+        type: 'folder',
+        directFileCount: sub.files.length,
+        totalFileCount: res.total,
+        children: res.nodes,
+      });
+    }
+
+    const sortedFiles = [...folder.files].sort((a, b) => {
+      if (a.name.toLowerCase() === 'readme.md') return -1;
+      if (b.name.toLowerCase() === 'readme.md') return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    return { nodes: [...folderNodes, ...sortedFiles], total };
+  }
+
+  return finalize(root).nodes;
+}
+

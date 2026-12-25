@@ -1,0 +1,152 @@
+{
+  "total": 32000,
+  "by_split": {
+    "train": 25600,
+    "val": 3200,
+    "test": 3200
+  },
+  "by_split_resolution": {
+    "train": {
+      "128": 19200,
+      "256": 6400
+    },
+    "val": {
+      "128": 2400,
+      "256": 800
+    },
+    "test": {
+      "128": 2400,
+      "256": 800
+    }
+  },
+  "by_split_group": {
+    "train": {
+      "single": 15360,
+      "composite": 7680,
+      "intact": 2560
+    },
+    "val": {
+      "composite": 960,
+      "single": 1920,
+      "intact": 320
+    },
+    "test": {
+      "single": 1920,
+      "composite": 960,
+      "intact": 320
+    }
+  },
+  "by_split_damage_bin": {
+    "train": {
+      "medium": 8064,
+      "light": 5760,
+      "extreme": 4608,
+      "severe": 4608,
+      "none": 2560
+    },
+    "val": {
+      "severe": 576,
+      "light": 720,
+      "medium": 1008,
+      "none": 320,
+      "extreme": 576
+    },
+    "test": {
+      "severe": 576,
+      "light": 720,
+      "medium": 1008,
+      "none": 320,
+      "extreme": 576
+    }
+  },
+  "by_split_legibility": {
+    "train": {
+      "medium": 8118,
+      "light": 8776,
+      "heavy": 8706
+    },
+    "val": {
+      "heavy": 1079,
+      "light": 1089,
+      "medium": 1032
+    },
+    "test": {
+      "heavy": 1095,
+      "light": 1108,
+      "medium": 997
+    }
+  },
+  "by_split_depth_level": {
+    "train": {
+      "D3": 8570,
+      "D2": 7686,
+      "D0": 5541,
+      "D1": 2026,
+      "D4": 1777
+    },
+    "val": {
+      "D2": 879,
+      "D3": 1188,
+      "D0": 693,
+      "D1": 193,
+      "D4": 247
+    },
+    "test": {
+      "D0": 700,
+      "D4": 248,
+      "D1": 207,
+      "D3": 1066,
+      "D2": 979
+    }
+  },
+  "by_split_damage_types": {
+    "train": {
+      "spalling": 5725,
+      "crack": 3432,
+      "granular_decay": 5631,
+      "erosion": 5810,
+      "intact": 2560,
+      "deposit": 5832,
+      "rubbing_artifact": 5820
+    },
+    "val": {
+      "deposit": 721,
+      "rubbing_artifact": 712,
+      "spalling": 708,
+      "erosion": 784,
+      "intact": 320,
+      "granular_decay": 678,
+      "crack": 423
+    },
+    "test": {
+      "rubbing_artifact": 727,
+      "spalling": 683,
+      "deposit": 729,
+      "erosion": 708,
+      "crack": 463,
+      "granular_decay": 727,
+      "intact": 320
+    }
+  },
+  "fonts_by_split": {
+    "train": [
+      "KaiXinSongA",
+      "MaShanZheng",
+      "TH-Tshyn-P0",
+      "ZCOOLXiaoWei"
+    ],
+    "val": [
+      "LiuJianMaoCao",
+      "LongCang"
+    ],
+    "test": [
+      "NotoSerifTC",
+      "ZhiMangXing"
+    ]
+  },
+  "pages_by_split": {
+    "train": 64,
+    "val": 16,
+    "test": 16
+  }
+}

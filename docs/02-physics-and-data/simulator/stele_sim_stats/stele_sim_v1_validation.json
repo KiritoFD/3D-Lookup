@@ -1,0 +1,146 @@
+{
+  "total": 32000,
+  "splits": {
+    "train": {
+      "n": 25600,
+      "resolution": {
+        "128": 19200,
+        "256": 6400
+      },
+      "group": {
+        "single": 15360,
+        "composite": 7680,
+        "intact": 2560
+      },
+      "bin": {
+        "medium": 8064,
+        "light": 5760,
+        "extreme": 4608,
+        "severe": 4608,
+        "none": 2560
+      },
+      "legibility": {
+        "medium": 8118,
+        "light": 8776,
+        "heavy": 8706
+      },
+      "depth_level": {
+        "D3": 8570,
+        "D2": 7686,
+        "D0": 5541,
+        "D1": 2026,
+        "D4": 1777
+      },
+      "damage_types": {
+        "spalling": 5725,
+        "crack": 3432,
+        "granular_decay": 5631,
+        "erosion": 5810,
+        "intact": 2560,
+        "deposit": 5832,
+        "rubbing_artifact": 5820
+      }
+    },
+    "val": {
+      "n": 3200,
+      "resolution": {
+        "128": 2400,
+        "256": 800
+      },
+      "group": {
+        "composite": 960,
+        "single": 1920,
+        "intact": 320
+      },
+      "bin": {
+        "severe": 576,
+        "light": 720,
+        "medium": 1008,
+        "none": 320,
+        "extreme": 576
+      },
+      "legibility": {
+        "heavy": 1079,
+        "light": 1089,
+        "medium": 1032
+      },
+      "depth_level": {
+        "D2": 879,
+        "D3": 1188,
+        "D0": 693,
+        "D1": 193,
+        "D4": 247
+      },
+      "damage_types": {
+        "deposit": 721,
+        "rubbing_artifact": 712,
+        "spalling": 708,
+        "erosion": 784,
+        "intact": 320,
+        "granular_decay": 678,
+        "crack": 423
+      }
+    },
+    "test": {
+      "n": 3200,
+      "resolution": {
+        "128": 2400,
+        "256": 800
+      },
+      "group": {
+        "single": 1920,
+        "composite": 960,
+        "intact": 320
+      },
+      "bin": {
+        "severe": 576,
+        "light": 720,
+        "medium": 1008,
+        "none": 320,
+        "extreme": 576
+      },
+      "legibility": {
+        "heavy": 1095,
+        "light": 1108,
+        "medium": 997
+      },
+      "depth_level": {
+        "D0": 700,
+        "D4": 248,
+        "D1": 207,
+        "D3": 1066,
+        "D2": 979
+      },
+      "damage_types": {
+        "rubbing_artifact": 727,
+        "spalling": 683,
+        "deposit": 729,
+        "erosion": 708,
+        "crack": 463,
+        "granular_decay": 727,
+        "intact": 320
+      }
+    }
+  },
+  "checks": {
+    "checked": 3000,
+    "bad_files": 0,
+    "label_issues": 0
+  },
+  "polarity_contrast_mean": 148.33,
+  "damaged_diff_mean": 29.1,
+  "bin_in_range_hit": {
+    "medium": 0.981,
+    "light": 0.994,
+    "extreme": 1.0,
+    "severe": 0.963,
+    "none": 1.0
+  },
+  "hdr_source_overlap": {
+    "train-val": 0,
+    "test-train": 0,
+    "test-val": 0
+  },
+  "errors": [],
+  "warnings": []
+}

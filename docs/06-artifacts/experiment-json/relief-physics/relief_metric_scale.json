@@ -1,0 +1,839 @@
+{
+  "scope": "analytic raster preflight only; no Survey decisions, mesh measurements or model",
+  "parameters": {
+    "pitches_mm": [
+      0.1,
+      0.0625
+    ],
+    "depth_threshold_mm": 0.045,
+    "min_area_mm2": 0.16,
+    "component_area_mm2": 0.08,
+    "component_span_mm": 0.6,
+    "nominal_closing_width_mm": 0.8,
+    "smooth_sigma_mm": 0.06
+  },
+  "ideal": {
+    "0.1": {
+      "square": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 16,
+          "pixel_max": 25,
+          "median_sampled_area_mm2": 0.2,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 16,
+          "pixel_max": 25,
+          "median_sampled_area_mm2": 0.2,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 16,
+          "pixel_max": 25,
+          "median_sampled_area_mm2": 0.2,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "thin": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 192,
+          "pixel_min": 0,
+          "pixel_max": 80,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 192,
+          "pixel_min": 0,
+          "pixel_max": 80,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 40,
+          "pixel_max": 80,
+          "median_sampled_area_mm2": 0.4,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "pit": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "broad_pit": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 25,
+          "pixel_max": 25,
+          "median_sampled_area_mm2": 0.25,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 25,
+          "pixel_max": 25,
+          "median_sampled_area_mm2": 0.25,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 25,
+          "pixel_max": 25,
+          "median_sampled_area_mm2": 0.25,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      }
+    },
+    "0.0625": {
+      "square": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 49,
+          "pixel_max": 64,
+          "median_sampled_area_mm2": 0.191406,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 49,
+          "pixel_max": 64,
+          "median_sampled_area_mm2": 0.191406,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 49,
+          "pixel_max": 64,
+          "median_sampled_area_mm2": 0.191406,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "thin": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 960,
+          "pixel_min": 0,
+          "pixel_max": 128,
+          "median_sampled_area_mm2": 0.5,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 960,
+          "pixel_min": 0,
+          "pixel_max": 128,
+          "median_sampled_area_mm2": 0.5,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 64,
+          "pixel_max": 128,
+          "median_sampled_area_mm2": 0.5,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "pit": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 4,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 4,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "broad_pit": {
+        "legacy": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 64,
+          "pixel_max": 64,
+          "median_sampled_area_mm2": 0.25,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "area_only": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 64,
+          "pixel_max": 64,
+          "median_sampled_area_mm2": 0.25,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 1024,
+          "passing": 1024,
+          "pixel_min": 64,
+          "pixel_max": 64,
+          "median_sampled_area_mm2": 0.25,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      }
+    }
+  },
+  "depth": {
+    "0.1": {
+      "plane_0.08": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 160,
+          "pixel_min": 0,
+          "pixel_max": 30,
+          "median_sampled_area_mm2": 0.3,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.12": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 224,
+          "pixel_min": 0,
+          "pixel_max": 30,
+          "median_sampled_area_mm2": 0.3,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.24": {
+        "legacy": {
+          "phases": 256,
+          "passing": 192,
+          "pixel_min": 0,
+          "pixel_max": 60,
+          "median_sampled_area_mm2": 0.6,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 192,
+          "pixel_min": 0,
+          "pixel_max": 60,
+          "median_sampled_area_mm2": 0.6,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 30,
+          "pixel_max": 60,
+          "median_sampled_area_mm2": 0.6,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.48": {
+        "legacy": {
+          "phases": 256,
+          "passing": 160,
+          "pixel_min": 4,
+          "pixel_max": 60,
+          "median_sampled_area_mm2": 0.6,
+          "median_truth_recall": 0.5,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 90,
+          "pixel_max": 120,
+          "median_sampled_area_mm2": 1.2,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 90,
+          "pixel_max": 120,
+          "median_sampled_area_mm2": 1.2,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.96": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 4,
+          "pixel_max": 8,
+          "median_sampled_area_mm2": 0.04,
+          "median_truth_recall": 0.019048,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 150,
+          "pixel_max": 180,
+          "median_sampled_area_mm2": 1.8,
+          "median_truth_recall": 0.803571,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 150,
+          "pixel_max": 180,
+          "median_sampled_area_mm2": 1.8,
+          "median_truth_recall": 0.803571,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.00": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "bowl_0.00": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "bowl_0.48": {
+        "legacy": {
+          "phases": 256,
+          "passing": 160,
+          "pixel_min": 4,
+          "pixel_max": 60,
+          "median_sampled_area_mm2": 0.6,
+          "median_truth_recall": 0.5,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 90,
+          "pixel_max": 120,
+          "median_sampled_area_mm2": 1.2,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 90,
+          "pixel_max": 120,
+          "median_sampled_area_mm2": 1.2,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "ripple_0.00": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 768,
+          "pixel_max": 830,
+          "median_sampled_area_mm2": 7.935,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 7.935
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 609,
+          "pixel_max": 764,
+          "median_sampled_area_mm2": 6.73,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 6.73
+        }
+      },
+      "ripple_0.48": {
+        "legacy": {
+          "phases": 256,
+          "passing": 228,
+          "pixel_min": 24,
+          "pixel_max": 58,
+          "median_sampled_area_mm2": 0.46,
+          "median_truth_recall": 0.419444,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 855,
+          "pixel_max": 922,
+          "median_sampled_area_mm2": 8.795,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 7.775
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 699,
+          "pixel_max": 868,
+          "median_sampled_area_mm2": 7.74,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 6.675
+        }
+      }
+    },
+    "0.0625": {
+      "plane_0.08": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 48,
+          "pixel_max": 48,
+          "median_sampled_area_mm2": 0.1875,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.12": {
+        "legacy": {
+          "phases": 256,
+          "passing": 128,
+          "pixel_min": 0,
+          "pixel_max": 96,
+          "median_sampled_area_mm2": 0.1875,
+          "median_truth_recall": 0.5,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 128,
+          "pixel_min": 0,
+          "pixel_max": 96,
+          "median_sampled_area_mm2": 0.1875,
+          "median_truth_recall": 0.5,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 48,
+          "pixel_max": 96,
+          "median_sampled_area_mm2": 0.28125,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.24": {
+        "legacy": {
+          "phases": 256,
+          "passing": 192,
+          "pixel_min": 2,
+          "pixel_max": 96,
+          "median_sampled_area_mm2": 0.375,
+          "median_truth_recall": 0.666667,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 96,
+          "pixel_max": 144,
+          "median_sampled_area_mm2": 0.5625,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 96,
+          "pixel_max": 144,
+          "median_sampled_area_mm2": 0.5625,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.48": {
+        "legacy": {
+          "phases": 256,
+          "passing": 32,
+          "pixel_min": 4,
+          "pixel_max": 96,
+          "median_sampled_area_mm2": 0.015625,
+          "median_truth_recall": 0.016667,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 240,
+          "pixel_max": 288,
+          "median_sampled_area_mm2": 1.125,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 240,
+          "pixel_max": 288,
+          "median_sampled_area_mm2": 1.125,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.96": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 432,
+          "pixel_max": 480,
+          "median_sampled_area_mm2": 1.6875,
+          "median_truth_recall": 0.818182,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 432,
+          "pixel_max": 480,
+          "median_sampled_area_mm2": 1.691406,
+          "median_truth_recall": 0.818182,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "plane_0.00": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "bowl_0.00": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "bowl_0.48": {
+        "legacy": {
+          "phases": 256,
+          "passing": 32,
+          "pixel_min": 4,
+          "pixel_max": 96,
+          "median_sampled_area_mm2": 0.015625,
+          "median_truth_recall": 0.016667,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 288,
+          "pixel_max": 296,
+          "median_sampled_area_mm2": 1.125,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 288,
+          "pixel_max": 296,
+          "median_sampled_area_mm2": 1.125,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 0.0
+        }
+      },
+      "ripple_0.00": {
+        "legacy": {
+          "phases": 256,
+          "passing": 0,
+          "pixel_min": 0,
+          "pixel_max": 0,
+          "median_sampled_area_mm2": 0.0,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 2238,
+          "pixel_max": 2353,
+          "median_sampled_area_mm2": 8.896484,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 8.896484
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 1956,
+          "pixel_max": 2089,
+          "median_sampled_area_mm2": 7.837891,
+          "median_truth_recall": 0.0,
+          "median_off_truth_area_mm2": 7.837891
+        }
+      },
+      "ripple_0.48": {
+        "legacy": {
+          "phases": 256,
+          "passing": 148,
+          "pixel_min": 4,
+          "pixel_max": 62,
+          "median_sampled_area_mm2": 0.138672,
+          "median_truth_recall": 0.123264,
+          "median_off_truth_area_mm2": 0.0
+        },
+        "window_only": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 2446,
+          "pixel_max": 2578,
+          "median_sampled_area_mm2": 9.732422,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 8.667969
+        },
+        "metric": {
+          "phases": 256,
+          "passing": 256,
+          "pixel_min": 2160,
+          "pixel_max": 2309,
+          "median_sampled_area_mm2": 8.746094,
+          "median_truth_recall": 1.0,
+          "median_off_truth_area_mm2": 7.648438
+        }
+      }
+    }
+  }
+}

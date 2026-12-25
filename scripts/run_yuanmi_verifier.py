@@ -18,7 +18,7 @@ def main():
     p.add_argument("--allow-remote",action="store_true")
     a=p.parse_args()
     draft=read(a.draft)
-    lock=read(Path(__file__).resolve().parents[1]/"docs/experiments/yuanmi_holdout_lock_v1.json")
+    lock=read(Path(__file__).resolve().parents[1]/"docs/06-artifacts/experiment-json/yuanmi/yuanmi_holdout_lock_v1.json")
     if draft["input_manifest_sha256"]!=lock["input_manifest_sha256"]:
         raise ValueError("Draft input differs from the preregistered trial")
     client=Qwen(a.endpoint,a.model,allow_remote=a.allow_remote)

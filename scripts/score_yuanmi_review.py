@@ -31,7 +31,7 @@ def main():
     parser.add_argument("--verifier",type=Path,required=True,help="Directory prepared by prepare_yuanmi_verifier")
     parser.add_argument("--other-review",type=Path,required=True,help="Opposite arm in the same call receipt directory")
     a=parser.parse_args()
-    lock=read(Path(__file__).resolve().parents[1]/"docs/experiments/yuanmi_holdout_lock_v1.json")
+    lock=read(Path(__file__).resolve().parents[1]/"docs/06-artifacts/experiment-json/yuanmi/yuanmi_holdout_lock_v1.json")
     draft,review=map(read,(a.draft,a.review))
     ref=checked_reference(a.reference,lock,draft["input_manifest_sha256"])
     if ref["input_manifest_sha256"]!=draft["input_manifest_sha256"]:

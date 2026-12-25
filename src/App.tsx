@@ -23,7 +23,9 @@ export default function App() {
   const [deckSlideNumber, setDeckSlideNumber] = useState<number>(1);
   const [deckFullscreen, setDeckFullscreen] = useState<boolean>(false);
   const [selectedTrackId, setSelectedTrackId] = useState<ExperimentTrackId>('damage_data');
-  const [selectedDocPath, setSelectedDocPath] = useState<string>('exp/PROGRESS_SUMMARY_2026-12-24.md');
+  const [selectedDocPath, setSelectedDocPath] = useState<string>(
+    '01-overview/RESEARCH_SUMMARY_AND_NEXT_PLAN.md',
+  );
   const [lightboxAsset, setLightboxAsset] = useState<LightboxAsset | null>(null);
 
   const handleOpenDeck = (slideNumber = 1, fullscreen = false) => {

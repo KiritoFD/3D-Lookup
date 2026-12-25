@@ -801,7 +801,7 @@ export function ExperimentsLabSection({
               </div>
               <button
                 type="button"
-                onClick={() => onOpenDoc('exp/edge-agent-v94-chalk.md')}
+                onClick={() => onOpenDoc('04-vlm-and-agents/edge-and-rollouts/edge-agent-v94-chalk.md')}
                 className="text-xs font-medium text-[#1D6B5C] hover:underline"
               >
                 阅读 Edge v9.4.2 详细报告

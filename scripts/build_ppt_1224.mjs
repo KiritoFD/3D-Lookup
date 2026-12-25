@@ -31,12 +31,26 @@ const C = {
 const FONT_ZH = 'Microsoft YaHei';
 const FONT_MONO = 'Consolas';
 
-function asset(name) {
-  const full = path.join(ASSETS, name);
-  if (!fs.existsSync(full)) {
-    throw new Error(`Missing PPT asset: ${full}`);
+function buildAssetIndex(dir, map = new Map()) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      buildAssetIndex(full, map);
+    } else if (entry.isFile()) {
+      map.set(entry.name, full);
+    }
   }
-  return full;
+  return map;
+}
+
+const ASSET_INDEX = buildAssetIndex(ASSETS);
+
+function asset(name) {
+  const direct = path.join(ASSETS, name);
+  if (fs.existsSync(direct)) return direct;
+  const indexed = ASSET_INDEX.get(path.basename(name));
+  if (indexed) return indexed;
+  throw new Error(`Missing PPT asset: ${name} under ${ASSETS}`);
 }
 
 function addHeader(slide, badge, pageText, title, subtitle) {
@@ -510,7 +524,7 @@ pptx.title = '3D-Lookup 碑刻数据构建与全项目进展汇总（2026-12-24 
   );
   addCard(s, 0.42, 1.24, 12.49, 5.56, C.teal);
   s.addImage({ path: asset('yd_ds_v71_architecture.png'), x: 0.58, y: 1.36, w: 12.17, h: 5.30, sizing: { type: 'contain', w: 12.17, h: 5.30 } });
-  s.addText('代码来源：stele_train/yd_net.py · stele_train/rubbing_torch.py (R1s) · stele_train/run_v71_64h.py  ｜  高清图：docs/ppt/1224/assets/yd_ds_v71_architecture.png', {
+  s.addText('代码来源：stele_train/yd_net.py · stele_train/rubbing_torch.py (R1s) · stele_train/run_v71_64h.py  ｜  高清图：docs/ppt/1224/assets/05-yd-ds/yd_ds_v71_architecture.png', {
     x: 0.42, y: 6.90, w: 12.49, h: 0.26, align: 'center', fontFace: FONT_MONO, fontSize: 7.8, color: C.muted,
   });
 }

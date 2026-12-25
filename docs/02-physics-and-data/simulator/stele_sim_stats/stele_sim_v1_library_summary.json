@@ -1,0 +1,52 @@
+{
+  "stele": {
+    "counts": {
+      "B": {
+        "train": 93,
+        "test": 51,
+        "val": 50
+      },
+      "W": {
+        "train": 157,
+        "val": 114,
+        "test": 106
+      },
+      "chalk": {
+        "train": 180,
+        "val": 94,
+        "test": 78
+      },
+      "speckle": {
+        "train": 120,
+        "val": 55,
+        "test": 44
+      }
+    },
+    "total": 1142
+  },
+  "hdr": {
+    "counts": {
+      "character_missing": {
+        "train": 777,
+        "val": 68,
+        "test": 230
+      },
+      "ink_erosion": {
+        "train": 761,
+        "val": 83,
+        "test": 223
+      },
+      "paper_damage": {
+        "train": 740,
+        "val": 82,
+        "test": 218
+      }
+    },
+    "total": 3182
+  },
+  "hdr_stats_keys": [
+    "character_missing",
+    "ink_erosion",
+    "paper_damage"
+  ]
+}
