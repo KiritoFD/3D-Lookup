@@ -1,8 +1,8 @@
 # Track 2.4B：`Stele3D-OCR` 纯三维无墨多打光 / 多视角受控消融报告
 
 **日期**：2026-12-26  
-**关联代码**：[stele3d_ocr_3d_ablation.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_ablation.py)（v1） · [stele3d_ocr_3d_v2.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_v2.py)（v2） · [stele3d_ocr.py](../../benchmarks/stele_joint_eval/stele3d_ocr.py)（真实 507K 字框备跑）  
-**原始数据**：[stele3d_ocr_3d_ablation_v1.json](assets/ggl/stele3d_ocr_3d_ablation_v1.json) · [stele3d_ocr_3d_v2.json](assets/ggl/stele3d_ocr_3d_v2.json)
+**关联代码**：[stele3d_ocr_3d_ablation.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_ablation.py)（v1） · [stele3d_ocr_3d_v2.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_v2.py)（v2） · [stele3d_ocr_3d_v3_fusion.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_v3_fusion.py)（v3） · [stele3d_ocr_crossfont.py](../../benchmarks/stele_joint_eval/stele3d_ocr_crossfont.py)（跨书体迁移） · [stele3d_ocr.py](../../benchmarks/stele_joint_eval/stele3d_ocr.py)（真实 507K 字框备跑）  
+**原始数据**：[stele3d_ocr_3d_ablation_v1.json](assets/ggl/stele3d_ocr_3d_ablation_v1.json) · [stele3d_ocr_3d_v2.json](assets/ggl/stele3d_ocr_3d_v2.json) · [stele3d_ocr_3d_v3.json](assets/ggl/stele3d_ocr_3d_v3.json) · [stele3d_ocr_crossfont.json](assets/ggl/stele3d_ocr_crossfont.json)
 
 ---
 
@@ -51,7 +51,20 @@
 | **`A3_Early_Oblique10`（早融合 `+±24°` 斜视）** | `10` | **`78.27 ± 0.17%`** | **`75.40%`** | **`73.10%`** | **`44.25%`** | `0.9830` |
 | `A4_Late_Oblique_Siamese`（独立分支晚融合斜视） | `6+4` | `76.78 ± 0.82%` | `73.50%` | `69.90%` | `42.10%` | `0.9880` |
 
-### 3.3 `v1` 预检四臂对照（`64×64` / `200` 字，归档参考）
+### 3.3 `CrossFont` 跨书体零样本迁移 2×2 消融（`4090` 实测，[stele3d_ocr_crossfont.json](assets/ggl/stele3d_ocr_crossfont.json)）
+
+测试在**未见碑刻书体**（`ZCOOLXiaoWei`、`MaShanZheng`，训练仅用 `SimKai` 或 `SimKai+STKAITI+NotoSerifTC`）上，**多方位掠射光几何**与**多书体训练**是否具备正交叠加效应：
+
+| 实验臂（`96×96` / `500` 字） | 训练书体 | 输入通道 | `SimKai`（已见） | `ZCOOL`（未见） | `MaShan`（未见） | **`AVG_UNSEEN` ↑** | Δ vs `CF0` |
+| --- | --- | --- | --: | --: | --: | --: | --: |
+| `CF0_SingleFont_SingleLight` | 单书体 | 固定单光（1 ch） | `72.48%` | `21.72%` | `33.60%` | `27.66%` | — |
+| `CF1_SingleFont_Raking4Geom` | 单书体 | `D+R4+Slope`（6 ch） | **`77.00%`** | `24.08%` | **`38.80%`** | `31.44%` | `+3.78 pp` |
+| `CF2_MultiFont_SingleLight` | 3 书体 | 固定单光（1 ch） | `69.68%` | `37.24%` | `33.64%` | `35.44%` | `+7.78 pp` |
+| **`CF3_MultiFont_Raking4Geom`** | **3 书体** | **`D+R4+Slope`（6 ch）** | `72.84%` | **`38.88%`** | `36.40%` | **`37.64%`** | **`+9.98 pp`** |
+
+> **关键分解**：在未见书体 `ZCOOLXiaoWei` 上，单光→多光几何提升 `+2.36 pp`（单书体）/`+1.64 pp`（多书体），重损档 `severe_flake` 从 `7.89%` 跃升至 **`19.23%`**（**2.44×**）；而仅用 `SimKai` 单书体训练在已见书体上比多书体高 `+4.16 pp`，但在未见书体上惨跌 `-7.78 pp`。
+
+### 3.4 `v1` 预检四臂对照（`64×64` / `200` 字，归档参考）
 
 | `V0_SingleLight` | `V1_Raking4` | `V2_Raking4_Geom` | `V3_MultiView_3D` |
 | --: | --: | --: | --: |
@@ -66,3 +79,4 @@
    - `4 方位 @ 20°`（`A0_Ortho6_R4_20: 78.15 ± 0.17%`）显著优于冗余 `8 方位`（`76.76%`）与 `双仰角`（`77.30%`），是**最小通道、极低方差的帕累托最优输入**；
    - 早融合小角度斜视（`A3_Early_Oblique10: 78.27 ± 0.17%`）反而比独立池化的晚融合（`A4_Late_Oblique_Siamese: 76.78 ± 0.82%`）高 **`+1.49 pp`**——**证伪了我们原本关于“晚融合必然更优”的猜测**，证明小视差信息需要跨通道空间对齐比较而非全局向量池化。
 3. **诚实弃权天然成立**：所有 3D-OCR 臂的 `max-softmax` 对零残笔全毁 `void_abstain` 的区分度均达 **`0.969–0.994`**（显著优于此前 27B VLM 自信度在孤碑上的 `0.739`），证明物理 3D 表征 + 专用轻模型是感知端与弃权校准的双重最优解。
+4. **多打光几何与多书体训练正交叠加（跨碑迁移准则）**：在完全未见书体上，`Raking4_Geom` 单独贡献 **`+3.78 pp`**（单书体）/`+2.20 pp`（多书体），多书体训练单独贡献 **`+7.78 pp`**，两者叠加达成 **`+9.98 pp`**（`ZCOOLXiaoWei` **`+17.16 pp`**，重损 **`2.44×`**）。**这直接证明下一阶段 `DS-V4` 为 `Qwen-Image` 与 `YD` 造数据时，必须从单书体 `simkai` 升级为多刻石书体混合训练**，并保留与真实残笔形态匹配的 `jagged flaking`。

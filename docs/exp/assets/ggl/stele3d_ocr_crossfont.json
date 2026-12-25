@@ -1,0 +1,141 @@
+{
+  "wall_s": 345.5,
+  "arms": {
+    "CF0_SingleFont_SingleLight": {
+      "wall_s": 68.9,
+      "seen_simkai": {
+        "all": 72.48,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow_weather": 63.49,
+          "deep_shadow": 95.68,
+          "medium_flake": 65.02,
+          "severe_flake": 37.45
+        }
+      },
+      "unseen_zcool": {
+        "all": 21.72,
+        "by_regime": {
+          "intact": 39.21,
+          "shallow_weather": 12.45,
+          "deep_shadow": 32.2,
+          "medium_flake": 15.34,
+          "severe_flake": 7.89
+        }
+      },
+      "unseen_mashan": {
+        "all": 33.6,
+        "by_regime": {
+          "intact": 55.91,
+          "shallow_weather": 31.95,
+          "deep_shadow": 45.44,
+          "medium_flake": 27.39,
+          "severe_flake": 11.94
+        }
+      },
+      "avg_unseen": 27.66
+    },
+    "CF1_SingleFont_Raking4Geom": {
+      "wall_s": 66.9,
+      "seen_simkai": {
+        "all": 77.0,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow_weather": 72.82,
+          "deep_shadow": 97.12,
+          "medium_flake": 71.15,
+          "severe_flake": 43.43
+        }
+      },
+      "unseen_zcool": {
+        "all": 24.08,
+        "by_regime": {
+          "intact": 38.61,
+          "shallow_weather": 21.18,
+          "deep_shadow": 32.39,
+          "medium_flake": 19.03,
+          "severe_flake": 8.3
+        }
+      },
+      "unseen_mashan": {
+        "all": 38.8,
+        "by_regime": {
+          "intact": 58.49,
+          "shallow_weather": 37.97,
+          "deep_shadow": 52.87,
+          "medium_flake": 31.85,
+          "severe_flake": 17.29
+        }
+      },
+      "avg_unseen": 31.44
+    },
+    "CF2_MultiFont_SingleLight": {
+      "wall_s": 68.6,
+      "seen_simkai": {
+        "all": 69.68,
+        "by_regime": {
+          "intact": 100.0,
+          "shallow_weather": 57.47,
+          "deep_shadow": 94.24,
+          "medium_flake": 61.26,
+          "severe_flake": 34.46
+        }
+      },
+      "unseen_zcool": {
+        "all": 37.24,
+        "by_regime": {
+          "intact": 61.78,
+          "shallow_weather": 29.48,
+          "deep_shadow": 51.7,
+          "medium_flake": 24.85,
+          "severe_flake": 16.8
+        }
+      },
+      "unseen_mashan": {
+        "all": 33.64,
+        "by_regime": {
+          "intact": 58.49,
+          "shallow_weather": 30.64,
+          "deep_shadow": 45.44,
+          "medium_flake": 25.05,
+          "severe_flake": 13.19
+        }
+      },
+      "avg_unseen": 35.44
+    },
+    "CF3_MultiFont_Raking4Geom": {
+      "wall_s": 66.7,
+      "seen_simkai": {
+        "all": 72.84,
+        "by_regime": {
+          "intact": 99.81,
+          "shallow_weather": 65.35,
+          "deep_shadow": 96.91,
+          "medium_flake": 65.02,
+          "severe_flake": 36.45
+        }
+      },
+      "unseen_zcool": {
+        "all": 38.88,
+        "by_regime": {
+          "intact": 60.0,
+          "shallow_weather": 29.91,
+          "deep_shadow": 52.84,
+          "medium_flake": 30.68,
+          "severe_flake": 19.23
+        }
+      },
+      "unseen_mashan": {
+        "all": 36.4,
+        "by_regime": {
+          "intact": 55.48,
+          "shallow_weather": 37.41,
+          "deep_shadow": 48.41,
+          "medium_flake": 30.15,
+          "severe_flake": 14.8
+        }
+      },
+      "avg_unseen": 37.64
+    }
+  }
+}
