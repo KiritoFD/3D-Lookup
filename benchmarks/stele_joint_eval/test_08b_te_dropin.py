@@ -56,12 +56,14 @@ def encode_08b_suffixes(prompts: list[str], ckpt_path: Path, device: torch.devic
     lm = full_m.model.language_model
     del full_m
     inject_lora_lm(lm, r=32, alpha=32.0)
-    lm.load_state_dict(sd["lora"], strict=False)
+    lm_sd = sd.get("trainable_lm", sd["lora"])
+    missing, unexpected = lm.load_state_dict(lm_sd, strict=False)
+    print(f"[0.8B-DropIn] Loaded {len(lm_sd)} lm params (unexpected={len(unexpected)}, base_frozen={len(missing)})", flush=True)
     lm = lm.to(device).eval()
 
-    bridge = CrossAttnBridge(d_in=1024, d_out=4096, max_len=256, n_layers=2)
+    bridge = CrossAttnBridge(d_in=1024, d_out=4096, max_len=256, n_layers=2).to(device=device, dtype=torch.bfloat16)
     bridge.load_state_dict(sd["bridge"], strict=True)
-    bridge = bridge.to(device).eval()
+    bridge = bridge.eval()
     t_load = time.perf_counter() - t0
 
     t1 = time.perf_counter()

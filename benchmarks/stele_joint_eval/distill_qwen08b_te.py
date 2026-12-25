@@ -287,8 +287,21 @@ def evaluate_val(
 
 
 def save_student_ckpt(path: Path, lm: nn.Module, bridge: nn.Module, meta: dict) -> None:
-    lora_sd = {k: v.detach().cpu() for k, v in lm.state_dict().items() if "lora_A" in k or "lora_B" in k}
-    torch.save({"lora": lora_sd, "bridge": bridge.state_dict(), "meta": meta}, path)
+    # CRITICAL FIX (2026-12-26): inject_lora_lm leaves embed_tokens/conv1d/A_log/dt_bias/norm
+    # trainable (311.8M total vs ~18M LoRA). Save EVERY trainable parameter so reload reproduces
+    # exact val_cos=0.9900 (previous lora-only save dropped to 0.8232 on reload!).
+    trainable_lm = {k: v.detach().cpu() for k, v in lm.named_parameters() if v.requires_grad}
+    lora_sd = {k: v for k, v in trainable_lm.items() if "lora_A" in k or "lora_B" in k}
+    torch.save(
+        {
+            "trainable_lm": trainable_lm,
+            "lora": lora_sd,
+            "bridge": {k: v.detach().cpu() for k, v in bridge.state_dict().items()},
+            "meta": meta,
+            "n_trainable_lm_keys": len(trainable_lm),
+        },
+        path,
+    )
 
 
 def main() -> None:
