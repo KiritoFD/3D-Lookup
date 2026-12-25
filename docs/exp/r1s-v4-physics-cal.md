@@ -53,6 +53,17 @@
 
 > 基准锚定版回执：[r1s_v4c_native512_gauge_summary.json](assets/ggl/r1s_v4c_native512_gauge_summary.json)。`D_p15 → 0` 修复了 `R1s` 平移不变性引发的真实域 `+3.63` 基准漂移，同时完整保留 `edge_touch = 0.0000`、`corr(Y, D) = 0.7988` 与 `2.5×` 墨斑抗泄漏增益。
 
+### 4.1 真实 `FPHDR` 无监督物理信噪比与光照斜坡不变性对拍（`32` 页未见 `real_val`，[abstain_and_arm3_snr.json](assets/ggl/abstain_and_arm3_snr.json)）
+
+| 真实域无监督指标（未见 `real_val` 32 页） | `V7.1 P5_frozen` | **`Arm3_R1s_V4c_gauge`** | 相对增益 |
+| --- | --: | --: | --: |
+| **`eta_edge_touch`** | `0.6458` | **`0.0384`** | **`-94.1%`** |
+| **`r_obs_l1`** | `0.13004` | **`0.07744`** | **`-40.5%`** |
+| **`corr(Y, D)`** | `0.9028` | **`0.7749`** | **`-0.1279`** |
+| **`ramp_invar_l1`**（二维光照斜坡扰动差） | `0.09013` | **`0.01599`** | **`5.64×` 更稳** |
+| **`stone_bg_std`**（完好石面噪声标准差） | `0.1479` | **`0.0692`** | **`2.14×` 更净** |
+| **`stroke_to_stone_snr`**（刻字-石面信噪比） | `10.141` | **`14.904`** | **`+47.0%`** |
+
 ## 5. `DS-V4` 判别器饱和根因破译与碎裂剥落校准（`ds_v4_critic_diagnosis.json`）
 
 在基准锚定 `Arm3` 的真实 `YD` 特征上运行 5 组受控诊断（原始回执：[ds_v4_critic_diagnosis.json](assets/ggl/ds_v4_critic_diagnosis.json)）：

@@ -1,0 +1,54 @@
+{
+  "A0_Implicit_500cls": {
+    "OOD_flat_abraded": {
+      "auc_maxp": 0.5461,
+      "fpr95_maxp": 0.9938,
+      "auc_pread": 0.5461,
+      "fpr95_pread": 0.9938,
+      "void_mean_maxp": 0.6565,
+      "void_mean_pread": 0.6565
+    },
+    "OOD_sharp_spall": {
+      "auc_maxp": 0.9834,
+      "fpr95_maxp": 0.095,
+      "auc_pread": 0.9834,
+      "fpr95_pread": 0.095,
+      "void_mean_maxp": 0.092,
+      "void_mean_pread": 0.092
+    },
+    "OOD_chalk_occl": {
+      "auc_maxp": 0.9446,
+      "fpr95_maxp": 0.4125,
+      "auc_pread": 0.9446,
+      "fpr95_pread": 0.4125,
+      "void_mean_maxp": 0.1593,
+      "void_mean_pread": 0.1593
+    }
+  },
+  "A1_ExplicitVoid_5pct": {
+    "OOD_flat_abraded": {
+      "auc_maxp": 0.9338,
+      "fpr95_maxp": 0.4238,
+      "auc_pread": 0.9996,
+      "fpr95_pread": 0.0,
+      "void_mean_maxp": 0.1763,
+      "void_mean_pread": 0.6625
+    },
+    "OOD_sharp_spall": {
+      "auc_maxp": 0.9983,
+      "fpr95_maxp": 0.0037,
+      "auc_pread": 0.9997,
+      "fpr95_pread": 0.0,
+      "void_mean_maxp": 0.0472,
+      "void_mean_pread": 0.69
+    },
+    "OOD_chalk_occl": {
+      "auc_maxp": 0.9366,
+      "fpr95_maxp": 0.46,
+      "auc_pread": 0.8046,
+      "fpr95_pread": 0.8488,
+      "void_mean_maxp": 0.1837,
+      "void_mean_pread": 0.9999
+    }
+  }
+}

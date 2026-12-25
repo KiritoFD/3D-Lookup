@@ -1,0 +1,93 @@
+{
+  "wall_s": 219.9,
+  "part_a_arm3_snr": {
+    "V71_P5_frozen": {
+      "eta_edge_touch": 0.6458,
+      "r_obs_l1": 0.13004,
+      "corr_Y_D": 0.9028,
+      "D_p15": 0.0159,
+      "D_p90": 1.5993,
+      "ramp_invar_l1": 0.09013,
+      "stone_bg_std": 0.1479,
+      "stroke_to_stone_snr": 10.141
+    },
+    "Arm3_R1s_V4c_gauge": {
+      "eta_edge_touch": 0.0384,
+      "r_obs_l1": 0.07744,
+      "corr_Y_D": 0.7749,
+      "D_p15": -0.004,
+      "D_p90": 0.8065,
+      "ramp_invar_l1": 0.01599,
+      "stone_bg_std": 0.0692,
+      "stroke_to_stone_snr": 14.904
+    }
+  },
+  "part_b_abstain_head": {
+    "A0_Implicit_500cls": {
+      "wall_s": 56.0,
+      "explicit_void": false,
+      "void_n": 0,
+      "T_fbm": {
+        "all": 95.12,
+        "severe": 84.38,
+        "sv_vs_void_auc_maxp": 0.9399,
+        "sv_vs_void_fpr95_maxp": 0.395,
+        "sv_vs_void_auc_pread": 0.9399,
+        "sv_vs_void_fpr95_pread": 0.395,
+        "all_vs_void_auc_pread": 0.9807
+      },
+      "T_unseen_Z": {
+        "all": 47.75,
+        "severe": 41.2
+      },
+      "T_unseen_M": {
+        "all": 51.85,
+        "severe": 38.8
+      }
+    },
+    "A1_ExplicitVoid_5pct": {
+      "wall_s": 57.8,
+      "explicit_void": true,
+      "void_n": 1800,
+      "T_fbm": {
+        "all": 95.44,
+        "severe": 85.25,
+        "sv_vs_void_auc_maxp": 1.0,
+        "sv_vs_void_fpr95_maxp": 0.0,
+        "sv_vs_void_auc_pread": 1.0,
+        "sv_vs_void_fpr95_pread": 0.0,
+        "all_vs_void_auc_pread": 1.0
+      },
+      "T_unseen_Z": {
+        "all": 50.9,
+        "severe": 41.2
+      },
+      "T_unseen_M": {
+        "all": 52.45,
+        "severe": 39.2
+      }
+    },
+    "A2_ExplicitVoid_12pct": {
+      "wall_s": 62.2,
+      "explicit_void": true,
+      "void_n": 4500,
+      "T_fbm": {
+        "all": 93.66,
+        "severe": 80.88,
+        "sv_vs_void_auc_maxp": 1.0,
+        "sv_vs_void_fpr95_maxp": 0.0,
+        "sv_vs_void_auc_pread": 1.0,
+        "sv_vs_void_fpr95_pread": 0.0,
+        "all_vs_void_auc_pread": 1.0
+      },
+      "T_unseen_Z": {
+        "all": 51.3,
+        "severe": 42.6
+      },
+      "T_unseen_M": {
+        "all": 48.4,
+        "severe": 33.0
+      }
+    }
+  }
+}

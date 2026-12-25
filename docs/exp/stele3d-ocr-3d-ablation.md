@@ -2,7 +2,7 @@
 
 **日期**：2026-12-26  
 **关联代码**：[stele3d_ocr_3d_ablation.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_ablation.py)（v1） · [stele3d_ocr_3d_v2.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_v2.py)（v2） · [stele3d_ocr_3d_v3_fusion.py](../../benchmarks/stele_joint_eval/stele3d_ocr_3d_v3_fusion.py)（v3） · [stele3d_ocr_crossfont.py](../../benchmarks/stele_joint_eval/stele3d_ocr_crossfont.py)（跨书体迁移） · [stele3d_ocr.py](../../benchmarks/stele_joint_eval/stele3d_ocr.py)（真实 507K 字框备跑）  
-**原始数据**：[stele3d_ocr_3d_ablation_v1.json](assets/ggl/stele3d_ocr_3d_ablation_v1.json) · [stele3d_ocr_3d_v2.json](assets/ggl/stele3d_ocr_3d_v2.json) · [stele3d_ocr_3d_v3.json](assets/ggl/stele3d_ocr_3d_v3.json) · [stele3d_ocr_crossfont.json](assets/ggl/stele3d_ocr_crossfont.json)
+**原始数据**：[stele3d_ocr_3d_ablation_v1.json](assets/ggl/stele3d_ocr_3d_ablation_v1.json) · [stele3d_ocr_3d_v2.json](assets/ggl/stele3d_ocr_3d_v2.json) · [stele3d_ocr_3d_v3.json](assets/ggl/stele3d_ocr_3d_v3.json) · [stele3d_ocr_crossfont.json](assets/ggl/stele3d_ocr_crossfont.json) · [abstain_and_arm3_snr.json](assets/ggl/abstain_and_arm3_snr.json) · [ood_void_stress.json](assets/ggl/ood_void_stress.json)
 
 ---
 
@@ -64,7 +64,19 @@
 
 > **关键分解**：在未见书体 `ZCOOLXiaoWei` 上，单光→多光几何提升 `+2.36 pp`（单书体）/`+1.64 pp`（多书体），重损档 `severe_flake` 从 `7.89%` 跃升至 **`19.23%`**（**2.44×**）；而仅用 `SimKai` 单书体训练在已见书体上比多书体高 `+4.16 pp`，但在未见书体上惨跌 `-7.78 pp`。
 
-### 3.4 `v1` 预检四臂对照（`64×64` / `200` 字，归档参考）
+### 3.4 显式 `(K+1)` 类 `VOID_ABSTAIN` 与未见空洞压力测试（`4090` 实测）
+
+检验在 `H1` 混合配方上增加第 `501` 类显式 `VOID_ABSTAIN` 头（仅用 `fbm_void` 训练）是否会损害可读字精度，并在 **3 类完全未见空洞机制**上排查同分布过拟合（[abstain_and_arm3_snr.json](assets/ggl/abstain_and_arm3_snr.json) · [ood_void_stress.json](assets/ggl/ood_void_stress.json)）：
+
+| 实验臂（`Res3DOCR 6 ch`） | `fbm` 全档 (`severe`) | `unseen_Z / M` | 同分布 `sv_vs_void` AUC (`FPR95`) | `OOD_flat_abraded` AUC (`FPR95`) | `OOD_sharp_spall` AUC (`FPR95`) | `OOD_chalk_occl` (`maxp` / `1-P_void`) |
+| --- | --: | --: | --: | --: | --: | --: |
+| `A0_Implicit_500cls` | `95.12%` (`84.38%`) | `47.75% / 51.85%` | `0.9399` (`0.3950`) | **`0.5461` (`0.9938`)** ❌ | `0.9834` (`0.0950`) | `0.9446` (`0.4125`) / — |
+| **`A1_ExplicitVoid_5pct`** | **`95.44%` (`85.25%`)** | **`50.90% / 52.45%`** | `1.0000`* (`0.0000`*) | **`0.9996` (`0.0000`)** ✅ | **`0.9997` (`0.0000`)** ✅ | **`0.9366`** / `0.8046` ⚠️ |
+| `A2_ExplicitVoid_12pct` | `93.66%` (`80.88%`) | `51.30% / 48.40%` | `1.0000`* (`0.0000`*) | — | — | — |
+
+> \*注：同分布 `1.0000 / 0.0000` 来自相同空洞生成器，不可单独作为泛化依据；但未见机制压力测试证实：`A0` 在**平磨光石**上彻底盲区（`FPR95 = 99.4%`），而 **`A1`（`5%` 显式弃权）** 不伤反升可读精度（`severe +0.87 pp`、`unseen_Z +3.15 pp`）且将平磨光石与平底剥坑的 `FPR95` 压至 **`0.00%`**；同时诚实发现高频粉笔遮挡下 `1-P(void)` 降至 `0.8046`，而 `max_char_prob` 仍达 **`0.9366`**。**工程决策**：弃权分必须联用 **`s_read = min(1 - P_void, max_char_prob)`**（或乘积）以双保险覆盖平坦空白与高频未见遮挡。
+
+### 3.5 `v1` 预检四臂对照（`64×64` / `200` 字，归档参考）
 
 | `V0_SingleLight` | `V1_Raking4` | `V2_Raking4_Geom` | `V3_MultiView_3D` |
 | --: | --: | --: | --: |
