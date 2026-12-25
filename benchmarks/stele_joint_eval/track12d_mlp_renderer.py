@@ -94,13 +94,22 @@ class LearnableRubbingRenderer(nn.Module):
         self.psf0 = float(cr["psf"])
         self.gamma0 = float(cr["gamma"])
 
-        if arm in ("R1_Global_Scalars", "R2_Residual_LocalDepth_MLP"):
+        if arm in ("R1_Global_Scalars", "R1_Plus_Parametric_Det", "R2_Residual_LocalDepth_MLP"):
             # ~7 global learnable physical scalars
             self.d_tau = nn.Parameter(torch.zeros(1))
             self.d_log_temp = nn.Parameter(torch.zeros(1))
             self.d_log_psf = nn.Parameter(torch.zeros(1))
             self.d_log_gamma = nn.Parameter(torch.zeros(1))
             self.scale_logits = nn.Parameter(torch.zeros(3))
+
+        if arm == "R1_Plus_Parametric_Det":
+            # Strictly interpretable parametric deterministic physics extensions (+6 params, total 13!)
+            self.d_log_drop = nn.Parameter(torch.zeros(1))      # wet-paper stiffness / bridging drop-off
+            self.d_log_sig_ink = nn.Parameter(torch.zeros(1))   # ink-roll lateral spread sigma_ink
+            self.d_log_alpha_ink = nn.Parameter(torch.zeros(1)) # Beer-Lambert absorption curve exponent
+            self.tau_c_depth = nn.Parameter(torch.zeros(1))     # linear local-depth contact shift: c_d * D
+            self.tau_c_slope = nn.Parameter(torch.zeros(1))     # linear wall-slope contact shift: c_s * ||grad D||
+            self.tau_c_gap2 = nn.Parameter(torch.zeros(1))      # quadratic gap sag correction: c_g * gap^2
 
         if arm == "R2_Residual_LocalDepth_MLP":
             # Tiny 1x1 conv MLP (~600 params), zero-initialized output layer -> starts EXACTLY at R1!
@@ -156,25 +165,55 @@ class LearnableRubbingRenderer(nn.Module):
                 return out["I"], reg
 
             gaps_3 = _multi_scale_gaps(self.base, h, size)
-            if self.arm in ("R1_Global_Scalars", "R2_Residual_LocalDepth_MLP"):
+            if self.arm in ("R1_Global_Scalars", "R1_Plus_Parametric_Det", "R2_Residual_LocalDepth_MLP"):
                 sw = F.softmax(self.scale_logits, dim=0)
-                gap = sw[0] * gaps_3[0] + sw[1] * gaps_3[1] + sw[2] * gaps_3[2]
+                if self.arm == "R1_Plus_Parametric_Det":
+                    from stele_train.common import radii
+                    from stele_train.rubbing_torch import separable_close
+                    drop_eff = (self.base.drop * torch.exp(0.6 * torch.tanh(self.d_log_drop))).clamp(0.25, 2.0)
+                    # Differentiable drop weighting around base drop using exact R1s approximation
+                    # (separable_close uses float drop inside softmax kernel; interpolate 0.5/1.0/1.5 via log-linear blend)
+                    g_refs = []
+                    for r in radii(size):
+                        c_lo = (separable_close(h.float(), r, 0.45, self.base.eps) - h.float()).clamp_min(0.0)
+                        c_md = (separable_close(h.float(), r, 0.75, self.base.eps) - h.float()).clamp_min(0.0)
+                        c_hi = (separable_close(h.float(), r, 1.25, self.base.eps) - h.float()).clamp_min(0.0)
+                        u = torch.tanh(self.d_log_drop)
+                        g_refs.append(torch.where(u >= 0, (1.0 - u) * c_md + u * c_hi, (1.0 + u) * c_md - u * c_lo))
+                    gap = sw[0] * g_refs[0] + sw[1] * g_refs[1] + sw[2] * g_refs[2]
+                else:
+                    gap = sw[0] * gaps_3[0] + sw[1] * gaps_3[1] + sw[2] * gaps_3[2]
+
                 tau = (self.tau0 + 0.12 * torch.tanh(self.d_tau)).clamp(0.04, 0.40)
                 temp = (self.temp0 * torch.exp(0.6 * torch.tanh(self.d_log_temp))).clamp(0.015, 0.20)
                 psf = (self.psf0 * torch.exp(0.5 * torch.tanh(self.d_log_psf))).clamp(0.35, 1.80)
                 gamma = (self.gamma0 * torch.exp(0.45 * torch.tanh(self.d_log_gamma))).clamp(0.75, 2.50)
-                logit = (tau - gap) / temp
-                reg = reg + 0.01 * (self.d_tau.pow(2) + self.d_log_temp.pow(2) + self.d_log_psf.pow(2) + self.d_log_gamma.pow(2)).sum()
+
+                if self.arm == "R1_Plus_Parametric_Det":
+                    feats = _local_geom_features(d, gaps_3)
+                    c_d = 0.08 * torch.tanh(self.tau_c_depth)
+                    c_s = 0.08 * torch.tanh(self.tau_c_slope)
+                    c_g = 0.15 * torch.tanh(self.tau_c_gap2)
+                    tau_eff = (tau + c_d * d.clamp(0.0, 2.5) + c_s * feats[:, 4:5] - c_g * gap.pow(2)).clamp(0.02, 0.55)
+                    logit = (tau_eff - gap) / temp
+                    reg = reg + 0.01 * (
+                        self.d_tau.pow(2) + self.d_log_temp.pow(2) + self.d_log_psf.pow(2) + self.d_log_gamma.pow(2)
+                        + self.d_log_drop.pow(2) + self.d_log_sig_ink.pow(2) + self.d_log_alpha_ink.pow(2)
+                        + self.tau_c_depth.pow(2) + self.tau_c_slope.pow(2) + self.tau_c_gap2.pow(2)
+                    ).sum()
+                else:
+                    logit = (tau - gap) / temp
+                    reg = reg + 0.01 * (self.d_tau.pow(2) + self.d_log_temp.pow(2) + self.d_log_psf.pow(2) + self.d_log_gamma.pow(2)).sum()
+
                 if self.arm == "R2_Residual_LocalDepth_MLP":
                     feats = _local_geom_features(d, gaps_3)
                     # Bounded smooth contact-logit residual (prevents runaway absorption)
                     delta = 2.0 * torch.tanh(self.mlp(feats) * 0.5)
                     logit = logit + delta
                     reg = reg + 0.02 * delta.pow(2).mean()
-                    # Monotonicity hinge penalty: increasing gap must NOT increase contact logit!
-                    g_mean = gap.detach()
-                    if g_mean.requires_grad is False:
-                        g_var = gap.clone().requires_grad_(True)
+                    # Monotonicity hinge penalty ONLY during training (not under torch.no_grad eval!)
+                    if self.training and torch.is_grad_enabled():
+                        g_var = gap.detach().clone().requires_grad_(True)
                         f_var = torch.cat([d.detach().clamp(-0.5, 3.0), g_var, g_var, g_var, feats[:, 4:6].detach()], dim=1)
                         d_delta = 2.0 * torch.tanh(self.mlp(f_var) * 0.5)
                         grad_g = torch.autograd.grad(d_delta.sum(), g_var, create_graph=True)[0]
@@ -186,7 +225,12 @@ class LearnableRubbingRenderer(nn.Module):
                 logit = (tau - gap) / temp
 
             contact = torch.sigmoid(logit)
-            mass = gauss(eta["ink"].float() * contact, 0.7, 1)
+            if self.arm == "R1_Plus_Parametric_Det":
+                sig_ink = (0.70 * torch.exp(0.55 * torch.tanh(self.d_log_sig_ink))).clamp(0.30, 1.50)
+                alpha_ink = torch.exp(0.35 * torch.tanh(self.d_log_alpha_ink)).clamp(0.60, 1.60)
+                mass = gauss((eta["ink"].float() * contact).clamp_min(1e-6).pow(alpha_ink), sig_ink, 2)
+            else:
+                mass = gauss(eta["ink"].float() * contact, 0.7, 1)
             I = eta["black"].float() + (eta["paper"].float() - eta["black"].float()) * torch.exp(-mass) + eta["stain"].float()
             I = gauss(I, psf).clamp(1e-6, 1.0) ** gamma
 
@@ -202,13 +246,23 @@ class LearnableRubbingRenderer(nn.Module):
             return {"note": "unconstrained_cnn"}
         with torch.no_grad():
             sw = F.softmax(self.scale_logits, dim=0).cpu().tolist()
-            return {
+            d_out = {
                 "tau": round(float((self.tau0 + 0.12 * torch.tanh(self.d_tau)).item()), 4),
                 "temp": round(float((self.temp0 * torch.exp(0.6 * torch.tanh(self.d_log_temp))).item()), 4),
                 "psf": round(float((self.psf0 * torch.exp(0.5 * torch.tanh(self.d_log_psf))).item()), 4),
                 "gamma": round(float((self.gamma0 * torch.exp(0.45 * torch.tanh(self.d_log_gamma))).item()), 4),
                 "scale_w": [round(x, 3) for x in sw],
             }
+            if self.arm == "R1_Plus_Parametric_Det":
+                d_out.update({
+                    "drop_u": round(float(torch.tanh(self.d_log_drop).item()), 4),
+                    "sigma_ink": round(float((0.70 * torch.exp(0.55 * torch.tanh(self.d_log_sig_ink))).item()), 4),
+                    "alpha_ink": round(float(torch.exp(0.35 * torch.tanh(self.d_log_alpha_ink)).item()), 4),
+                    "c_depth": round(float((0.08 * torch.tanh(self.tau_c_depth)).item()), 4),
+                    "c_slope": round(float((0.08 * torch.tanh(self.tau_c_slope)).item()), 4),
+                    "c_gap2": round(float((0.15 * torch.tanh(self.tau_c_gap2)).item()), 4),
+                })
+            return d_out
 
 
 def eval_full(yd, r_mod, base_renderer, real_va, sd_val, sy1_val, sy2_val, pf_flat, pf_spot, device):
@@ -294,6 +348,7 @@ def main() -> None:
     arms = [
         "R0_Analytic_R1s_V4",
         "R1_Global_Scalars",
+        "R1_Plus_Parametric_Det",
         "R2_Residual_LocalDepth_MLP",
         "R3_Unconstrained_CNN_Ctrl",
     ]
