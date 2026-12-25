@@ -1,0 +1,308 @@
+{
+  "pitch_mm": 0.05,
+  "total_px": 50400,
+  "wedge_true_deep_px": 3645,
+  "wedge_before": {
+    "legacy_v3": {
+      "carved_px": 0,
+      "verdict": "inconclusive_over_abraded",
+      "recall": 0.0,
+      "conflict": 0.0,
+      "fp_rate": 0.0
+    },
+    "naive_4mm_closing": {
+      "carved_px": 1860,
+      "verdict": "rejected_intact_conflict",
+      "recall": 0.0,
+      "conflict": 1.0,
+      "fp_rate": 0.0369
+    },
+    "metrology_v4": {
+      "carved_px": 0,
+      "verdict": "inconclusive_over_abraded",
+      "recall": 0.0,
+      "conflict": 0.0,
+      "wall_slope_p90": 0.0,
+      "fp_rate": 0.0
+    }
+  },
+  "wedge_after": {
+    "legacy_v3": {
+      "carved_px": 32,
+      "verdict": "inconclusive_over_abraded",
+      "recall": 0.0,
+      "conflict": 0.0,
+      "deep_basin_recovery": 0.0088
+    },
+    "naive_4mm_closing": {
+      "carved_px": 5341,
+      "verdict": "supported_partial_residue",
+      "recall": 0.6534,
+      "conflict": 0.2363,
+      "deep_basin_recovery": 1.4653
+    },
+    "metrology_v4": {
+      "carved_px": 3645,
+      "verdict": "supported_partial_residue",
+      "recall": 1.0,
+      "conflict": 0.0,
+      "wall_slope_p90": 0.629,
+      "deep_basin_recovery": 1.0
+    }
+  },
+  "multi_width_grooves": [
+    {
+      "width_mm": 0.4,
+      "depth_mm": 0.25,
+      "true_deep_px": 303,
+      "legacy_v3": {
+        "carved_px": 2,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "deep_basin_recovery": 0.0066
+      },
+      "naive_4mm_closing": {
+        "carved_px": 2162,
+        "verdict": "rejected_intact_conflict",
+        "recall": 0.1409,
+        "conflict": 0.4444,
+        "deep_basin_recovery": 7.1353
+      },
+      "metrology_v4": {
+        "carved_px": 303,
+        "verdict": "supported_partial_residue",
+        "recall": 1.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.8226,
+        "deep_basin_recovery": 1.0
+      }
+    },
+    {
+      "width_mm": 0.6,
+      "depth_mm": 0.3,
+      "true_deep_px": 505,
+      "legacy_v3": {
+        "carved_px": 2,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "deep_basin_recovery": 0.004
+      },
+      "naive_4mm_closing": {
+        "carved_px": 2398,
+        "verdict": "rejected_intact_conflict",
+        "recall": 0.2259,
+        "conflict": 0.3294,
+        "deep_basin_recovery": 4.7485
+      },
+      "metrology_v4": {
+        "carved_px": 505,
+        "verdict": "supported_partial_residue",
+        "recall": 1.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.8717,
+        "deep_basin_recovery": 1.0
+      }
+    },
+    {
+      "width_mm": 1.2,
+      "depth_mm": 0.35,
+      "true_deep_px": 1313,
+      "legacy_v3": {
+        "carved_px": 2,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "deep_basin_recovery": 0.0015
+      },
+      "naive_4mm_closing": {
+        "carved_px": 3191,
+        "verdict": "rejected_intact_conflict",
+        "recall": 0.4187,
+        "conflict": 0.3384,
+        "deep_basin_recovery": 2.4303
+      },
+      "metrology_v4": {
+        "carved_px": 1313,
+        "verdict": "supported_partial_residue",
+        "recall": 1.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.5827,
+        "deep_basin_recovery": 1.0
+      }
+    },
+    {
+      "width_mm": 2.4,
+      "depth_mm": 0.5,
+      "true_deep_px": 3333,
+      "legacy_v3": {
+        "carved_px": 14,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "deep_basin_recovery": 0.0042
+      },
+      "naive_4mm_closing": {
+        "carved_px": 5149,
+        "verdict": "weak_partial_match",
+        "recall": 0.6405,
+        "conflict": 0.2625,
+        "deep_basin_recovery": 1.5449
+      },
+      "metrology_v4": {
+        "carved_px": 3333,
+        "verdict": "supported_partial_residue",
+        "recall": 1.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.4167,
+        "deep_basin_recovery": 1.0
+      }
+    },
+    {
+      "width_mm": 4.0,
+      "depth_mm": 0.65,
+      "true_deep_px": 6161,
+      "legacy_v3": {
+        "carved_px": 54,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "deep_basin_recovery": 0.0088
+      },
+      "naive_4mm_closing": {
+        "carved_px": 7881,
+        "verdict": "supported_partial_residue",
+        "recall": 0.7653,
+        "conflict": 0.2385,
+        "deep_basin_recovery": 1.2792
+      },
+      "metrology_v4": {
+        "carved_px": 6161,
+        "verdict": "supported_partial_residue",
+        "recall": 1.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.3325,
+        "deep_basin_recovery": 1.0
+      }
+    }
+  ],
+  "negative_controls": {
+    "dome_0.45mm": {
+      "legacy_v3": {
+        "carved_px": 0,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "fp_rate": 0.0
+      },
+      "naive_4mm_closing": {
+        "carved_px": 5096,
+        "verdict": "rejected_intact_conflict",
+        "recall": 0.0,
+        "conflict": 1.0,
+        "fp_rate": 0.10111
+      },
+      "metrology_v4": {
+        "carved_px": 0,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.0,
+        "fp_rate": 0.0
+      }
+    },
+    "saddle_0.35mm": {
+      "legacy_v3": {
+        "carved_px": 0,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "fp_rate": 0.0
+      },
+      "naive_4mm_closing": {
+        "carved_px": 0,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "fp_rate": 0.0
+      },
+      "metrology_v4": {
+        "carved_px": 0,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.0,
+        "fp_rate": 0.0
+      }
+    },
+    "dome_plus_rough_noise_0.035mm": {
+      "legacy_v3": {
+        "carved_px": 108,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "fp_rate": 0.00214
+      },
+      "naive_4mm_closing": {
+        "carved_px": 14582,
+        "verdict": "rejected_intact_conflict",
+        "recall": 0.0,
+        "conflict": 1.0,
+        "fp_rate": 0.28933
+      },
+      "metrology_v4": {
+        "carved_px": 0,
+        "verdict": "inconclusive_over_abraded",
+        "recall": 0.0,
+        "conflict": 0.0,
+        "wall_slope_p90": 0.0,
+        "fp_rate": 0.0
+      }
+    }
+  },
+  "nyquist_sweep_w060": [
+    {
+      "s_local_mm": 0.15,
+      "p_miss": 0.0,
+      "unresolved_frac": 0.0,
+      "verdict": "inconclusive_over_abraded"
+    },
+    {
+      "s_local_mm": 0.3,
+      "p_miss": 0.0,
+      "unresolved_frac": 0.0,
+      "verdict": "inconclusive_over_abraded"
+    },
+    {
+      "s_local_mm": 0.6,
+      "p_miss": 0.0,
+      "unresolved_frac": 0.0,
+      "verdict": "inconclusive_over_abraded"
+    },
+    {
+      "s_local_mm": 0.8,
+      "p_miss": 0.25,
+      "unresolved_frac": 0.0,
+      "verdict": "inconclusive_over_abraded"
+    },
+    {
+      "s_local_mm": 0.9,
+      "p_miss": 0.3333,
+      "unresolved_frac": 1.0,
+      "verdict": "inconclusive_nyquist_undersampled"
+    },
+    {
+      "s_local_mm": 1.2,
+      "p_miss": 0.5,
+      "unresolved_frac": 1.0,
+      "verdict": "inconclusive_nyquist_undersampled"
+    },
+    {
+      "s_local_mm": 1.8,
+      "p_miss": 0.6667,
+      "unresolved_frac": 1.0,
+      "verdict": "inconclusive_nyquist_undersampled"
+    }
+  ]
+}
