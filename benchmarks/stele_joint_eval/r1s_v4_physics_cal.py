@@ -275,14 +275,15 @@ def evaluate_arm(
     device: torch.device,
 ) -> dict:
     model.eval()
-    # 1. Held-out real FPHDR rubbings: eta_edge_touch & r_obs
-    edge_vals, robs_vals, corr_yd_vals = [], [], []
+    # 1. Held-out real FPHDR rubbings: eta_edge_touch & r_obs & physical gauge check
+    edge_vals, robs_vals, corr_yd_vals, d_real_samples = [], [], [], []
     bs = 8
     for i in range(0, len(real_val_crops), bs):
         yb = real_val_crops[i : i + bs].to(device)
         with torch.amp.autocast("cuda", dtype=torch.bfloat16):
             d_p, eta_p = _run_yd(model, yb)
         d_f = d_p.float()
+        d_real_samples.append(d_f.flatten()[::16].cpu().numpy())
         y_rec = _render_eta(renderer, d_f, eta_p)
         robs_vals.append(float(F.l1_loss(y_rec, yb).item()))
         edge_vals.append(float(eta_p["edge_touch"].item()))
@@ -292,6 +293,7 @@ def evaluate_arm(
             dv = d_f[bi].flatten().cpu().numpy()
             if yv.std() > 1e-4 and dv.std() > 1e-4:
                 corr_yd_vals.append(float(np.corrcoef(yv, dv)[0, 1]))
+    d_real_all = np.concatenate(d_real_samples)
 
     # 2. Unseen synthetic paired depth/normal & multi-ink invariance |D(Y1) - D(Y2)|
     l1_list, ang_list, inv_list = [], [], []
@@ -319,6 +321,8 @@ def evaluate_arm(
         "real_eta_edge_touch": round(float(np.mean(edge_vals)), 4),
         "real_r_obs_l1": round(float(np.mean(robs_vals)), 5),
         "real_corr_Y_D": round(float(np.mean(corr_yd_vals)), 4),
+        "real_D_p15": round(float(np.quantile(d_real_all, 0.15)), 4),
+        "real_D_p90": round(float(np.quantile(d_real_all, 0.90)), 4),
         "synth_depth_l1": round(float(np.mean(l1_list)), 5),
         "synth_normal_deg": round(float(np.mean(ang_list)), 3),
         "multi_ink_invariance_l1": round(float(np.mean(inv_list)), 5),
@@ -501,16 +505,19 @@ def main() -> None:
             loss_sup, _, _ = depth_normal_loss(d_p1.float(), d_gt)
             y_rec_r = _render_eta(renderer, d_pr.float(), eta_pr)
             loss_robs = F.l1_loss(y_rec_r, y_real)
+            # Gauge anchor: R1s gap = close(H)-H is shift-invariant, so anchor intact stone floor (p15) to D=0!
+            d_r_p15 = torch.quantile(d_pr.float().flatten(1), 0.15, dim=1)
+            loss_gauge = d_r_p15.abs().mean() + F.relu(-d_pr.float()).mean() * 2.0
             # Gentle interior prior on g_raw to keep parameters away from hard sigmoid walls unless physically needed
             g_r = eta_pr["g_raw"]
             loss_edge_reg = F.relu(0.05 - g_r).mean() + F.relu(g_r - 0.95).mean()
             loss_grid_reg = eta_pr["grid"].pow(2).mean()
 
-            loss = loss_sup + 0.35 * loss_robs + 0.15 * loss_edge_reg + 0.02 * loss_grid_reg
+            loss = loss_sup + 0.35 * loss_robs + 0.50 * loss_gauge + 0.15 * loss_edge_reg + 0.02 * loss_grid_reg
             if use_invar:
                 loss_sup2, _, _ = depth_normal_loss(d_p2.float(), d_gt)
                 loss_inv = F.l1_loss(d_p1.float(), d_p2.float())
-                loss = 0.5 * loss_sup + 0.5 * loss_sup2 + 0.60 * loss_inv + 0.35 * loss_robs + 0.15 * loss_edge_reg + 0.02 * loss_grid_reg
+                loss = 0.5 * loss_sup + 0.5 * loss_sup2 + 0.60 * loss_inv + 0.35 * loss_robs + 0.50 * loss_gauge + 0.15 * loss_edge_reg + 0.02 * loss_grid_reg
             if use_real_invar:
                 loss = loss + 0.45 * F.l1_loss(d_pr_ramp.float(), d_pr.float().detach())
 

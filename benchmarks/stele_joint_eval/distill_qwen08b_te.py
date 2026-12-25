@@ -115,7 +115,12 @@ class CrossAttnBlock(nn.Module):
 
 
 class CrossAttnBridge(nn.Module):
-    """Maps Qwen3.5-0.8B hidden states [B, L_s, 1024] -> exact NoViT suf_pe [B, L_t, 4096]."""
+    """Maps Qwen3.5-0.8B hidden states [B, L_s, 1024] -> exact NoViT suf_pe [B, L_t, 4096].
+
+    Uses per-channel empirical teacher standardization (ch_mean, ch_std) so massive pre-norm
+    outlier channels (ch_rms up to 303 vs median 8.3) train at clean O(1) variance without
+    weight-decay shrinkage!
+    """
 
     def __init__(self, d_in: int = 1024, d_out: int = 4096, max_len: int = 256, n_layers: int = 2):
         super().__init__()
@@ -125,6 +130,12 @@ class CrossAttnBridge(nn.Module):
         self.blocks = nn.ModuleList([CrossAttnBlock(dim=d_in, n_heads=8, mlp_mult=2) for _ in range(n_layers)])
         self.out_norm = nn.LayerNorm(d_in)
         self.out_proj = nn.Linear(d_in, d_out)
+        self.register_buffer("ch_mean", torch.zeros(1, 1, d_out, dtype=torch.float32))
+        self.register_buffer("ch_std", torch.ones(1, 1, d_out, dtype=torch.float32))
+
+    def set_teacher_stats(self, ch_mean: torch.Tensor, ch_std: torch.Tensor) -> None:
+        self.ch_mean.copy_(ch_mean.view(1, 1, -1).float())
+        self.ch_std.copy_(ch_std.view(1, 1, -1).float().clamp_min(1e-2))
 
     def forward(
         self,
@@ -139,12 +150,11 @@ class CrossAttnBridge(nn.Module):
         q_mask = torch.zeros((B, Lt_max), dtype=torch.bool, device=h_s.device)
         q_init = torch.zeros((B, Lt_max, D), dtype=h_s.dtype, device=h_s.device)
 
-        # Length-aligned linear interpolation prior per sample so every target slot starts near its source token
         for i in range(B):
             ls, lt = s_lens[i], t_lens[i]
             kv_mask[i, :ls] = True
             q_mask[i, :lt] = True
-            src = h_s[i : i + 1, :ls, :].transpose(1, 2)  # [1, D, ls]
+            src = h_s[i : i + 1, :ls, :].transpose(1, 2)
             interp = F.interpolate(src.float(), size=lt, mode="linear", align_corners=False).transpose(1, 2).to(h_s.dtype)
             q_init[i, :lt, :] = interp[0]
 
@@ -152,7 +162,8 @@ class CrossAttnBridge(nn.Module):
         x = q_init + self.pos_q[:, :Lt_max, :].to(h_s.dtype)
         for blk in self.blocks:
             x = blk(x, kv, kv_mask, q_mask)
-        pred = self.out_proj(self.out_norm(x))
+        pred_norm = self.out_proj(self.out_norm(x)).float()
+        pred = pred_norm * self.ch_std + self.ch_mean
         return pred, q_mask
 
 
@@ -203,29 +214,26 @@ def reconstruct_prompts(cache_dir: Path, seed: int = 20261224) -> tuple[dict[str
     return prompt_by_id, meta_by_id
 
 
-def distill_loss(pred: torch.Tensor, tgt: torch.Tensor, mask: torch.Tensor) -> tuple[torch.Tensor, dict[str, float]]:
+def distill_loss(pred: torch.Tensor, tgt: torch.Tensor, mask: torch.Tensor, ch_std: torch.Tensor) -> tuple[torch.Tensor, dict[str, float]]:
     pf = pred.float()
     tf = tgt.float()
     m = mask.float()  # [B, Lt]
     denom = m.sum().clamp_min(1.0)
 
-    # Cosine similarity per token
     cos = F.cosine_similarity(pf, tf, dim=-1)  # [B, Lt]
     loss_cos = ((1.0 - cos) * m).sum() / denom
 
-    # Relative L2 & normalized Smooth-L1 matching NoViT hidden state magnitudes
-    t_rms = tf.pow(2).mean(dim=-1, keepdim=True).sqrt().clamp_min(1e-3)
-    loss_l1 = (F.smooth_l1_loss(pf / t_rms, tf / t_rms, reduction="none").mean(dim=-1) * m).sum() / denom
-    p_norm = pf.norm(dim=-1)
+    # Standardized per-channel Smooth-L1 (equal weight across all 4096 channels!) + direct relative L2
+    loss_std_l1 = (F.smooth_l1_loss(pf / ch_std, tf / ch_std, reduction="none").mean(dim=-1) * m).sum() / denom
     t_norm = tf.norm(dim=-1).clamp_min(1e-3)
-    loss_norm = (((p_norm - t_norm).abs() / t_norm) * m).sum() / denom
+    rel_l2_tok = (pf - tf).norm(dim=-1) / t_norm
+    loss_rel_l2 = (rel_l2_tok * m).sum() / denom
 
-    total = 1.0 * loss_cos + 0.6 * loss_l1 + 0.2 * loss_norm
-    rel_l2 = (((pf - tf).norm(dim=-1) / t_norm) * m).sum() / denom
+    total = 1.0 * loss_cos + 0.5 * loss_std_l1 + 1.0 * loss_rel_l2
     return total, {
         "cos": float((cos * m).sum().item() / denom.item()),
-        "rel_l2": float(rel_l2.item()),
-        "l1": float(loss_l1.item()),
+        "rel_l2": float(loss_rel_l2.item()),
+        "l1": float(loss_std_l1.item()),
     }
 
 
@@ -340,11 +348,28 @@ def main() -> None:
     )
 
     train_shards = sorted(glob.glob(str(args.cache_dir / "train" / "shard_*.pt")))
+    # Compute empirical per-channel (ch_mean, ch_std) strictly from train shards 0..3 (zero val leak!)
+    stat_chunks = []
+    for sp_path in train_shards[:4]:
+        for x in torch.load(sp_path, map_location="cpu", weights_only=False)[:64]:
+            stat_chunks.append(x["suf_pe"].float())
+    stat_all = torch.cat(stat_chunks, dim=0)
+    bridge.set_teacher_stats(stat_all.mean(dim=0), stat_all.std(dim=0))
+    print(
+        f"[0.8B-TE] Fitted train teacher stats on {len(stat_all)} tokens: "
+        f"ch_std med={bridge.ch_std.median().item():.2f}, max={bridge.ch_std.max().item():.2f}",
+        flush=True,
+    )
+    del stat_chunks, stat_all
+
     total_opt_steps = math.ceil((len(train_shards) * 512 * args.epochs) / (args.batch_size * args.grad_accum))
     opt = torch.optim.AdamW(
-        [p for p in lm.parameters() if p.requires_grad] + list(bridge.parameters()),
+        [
+            {"params": [p for p in lm.parameters() if p.requires_grad], "weight_decay": 1e-2},
+            {"params": [p for n, p in bridge.named_parameters() if "out_proj" not in n], "weight_decay": 1e-2},
+            {"params": list(bridge.out_proj.parameters()), "weight_decay": 0.0},
+        ],
         lr=args.lr,
-        weight_decay=1e-2,
     )
     warmup = min(200, total_opt_steps // 10)
 
@@ -389,7 +414,7 @@ def main() -> None:
                 with torch.amp.autocast("cuda", dtype=torch.bfloat16):
                     h_s = lm(input_ids=inp, attention_mask=am, use_cache=False).last_hidden_state
                     pred, qm = bridge(h_s, s_lens, t_lens)
-                    loss, stats = distill_loss(pred, tgt, qm)
+                    loss, stats = distill_loss(pred, tgt, qm, bridge.ch_std)
 
                 (loss / args.grad_accum).backward()
                 micro += 1
