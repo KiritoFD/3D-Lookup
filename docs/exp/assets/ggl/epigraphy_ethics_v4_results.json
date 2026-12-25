@@ -1,0 +1,817 @@
+{
+  "part_a_same_stele_variant_hsr50": {
+    "n_hsr50_pages": 50,
+    "n_taisho_aligned_damaged": 4472,
+    "baseline_exact_unicode": {
+      "hit": 3925,
+      "acc": 0.87768
+    },
+    "baseline_trad_eq": {
+      "hit": 3977,
+      "acc": 0.88931
+    },
+    "top20_taisho_vs_gt_mismatches": [
+      {
+        "taisho": "眾",
+        "gt": "衆",
+        "count": 23,
+        "trad_eq": false
+      },
+      {
+        "taisho": "此",
+        "gt": "𬼘",
+        "count": 22,
+        "trad_eq": false
+      },
+      {
+        "taisho": "念",
+        "gt": "𫝹",
+        "count": 17,
+        "trad_eq": false
+      },
+      {
+        "taisho": "來",
+        "gt": "来",
+        "count": 14,
+        "trad_eq": true
+      },
+      {
+        "taisho": "畫",
+        "gt": "𦘕",
+        "count": 14,
+        "trad_eq": false
+      },
+      {
+        "taisho": "無",
+        "gt": "𭴾",
+        "count": 14,
+        "trad_eq": false
+      },
+      {
+        "taisho": "覺",
+        "gt": "𮗜",
+        "count": 11,
+        "trad_eq": false
+      },
+      {
+        "taisho": "緣",
+        "gt": "縁",
+        "count": 10,
+        "trad_eq": false
+      },
+      {
+        "taisho": "蜜",
+        "gt": "𮔉",
+        "count": 10,
+        "trad_eq": false
+      },
+      {
+        "taisho": "寶",
+        "gt": "寳",
+        "count": 9,
+        "trad_eq": false
+      },
+      {
+        "taisho": "藏",
+        "gt": "蔵",
+        "count": 9,
+        "trad_eq": false
+      },
+      {
+        "taisho": "真",
+        "gt": "𫞲",
+        "count": 8,
+        "trad_eq": false
+      },
+      {
+        "taisho": "已",
+        "gt": "巳",
+        "count": 8,
+        "trad_eq": false
+      },
+      {
+        "taisho": "皆",
+        "gt": "𣅜",
+        "count": 8,
+        "trad_eq": false
+      },
+      {
+        "taisho": "為",
+        "gt": "爲",
+        "count": 8,
+        "trad_eq": false
+      },
+      {
+        "taisho": "說",
+        "gt": "説",
+        "count": 7,
+        "trad_eq": false
+      },
+      {
+        "taisho": "世",
+        "gt": "𠀍",
+        "count": 7,
+        "trad_eq": false
+      },
+      {
+        "taisho": "世",
+        "gt": "丗",
+        "count": 6,
+        "trad_eq": false
+      },
+      {
+        "taisho": "指",
+        "gt": "𢫾",
+        "count": 6,
+        "trad_eq": false
+      },
+      {
+        "taisho": "內",
+        "gt": "内",
+        "count": 6,
+        "trad_eq": true
+      }
+    ],
+    "policies": {
+      "page_strict_ge2": {
+        "n_changed": 50,
+        "fixed_exact": 48,
+        "broken_exact": 0,
+        "net_exact": 48,
+        "precision_exact": 0.96,
+        "new_exact_acc": 0.88842,
+        "net_trad_eq": 42,
+        "new_trad_eq_acc": 0.8987,
+        "top_fixed": [
+          {
+            "from": "眾",
+            "to": "衆",
+            "n": 14
+          },
+          {
+            "from": "念",
+            "to": "𫝹",
+            "n": 8
+          },
+          {
+            "from": "內",
+            "to": "内",
+            "n": 4
+          },
+          {
+            "from": "所",
+            "to": "𫠦",
+            "n": 3
+          },
+          {
+            "from": "萬",
+            "to": "万",
+            "n": 2
+          },
+          {
+            "from": "槃",
+            "to": "盤",
+            "n": 2
+          },
+          {
+            "from": "毘",
+            "to": "毗",
+            "n": 2
+          },
+          {
+            "from": "發",
+            "to": "𤼲",
+            "n": 2
+          },
+          {
+            "from": "彌",
+            "to": "弥",
+            "n": 1
+          },
+          {
+            "from": "從",
+            "to": "従",
+            "n": 1
+          }
+        ],
+        "top_broken": []
+      },
+      "page_trad_ge1": {
+        "n_changed": 18,
+        "fixed_exact": 17,
+        "broken_exact": 1,
+        "net_exact": 16,
+        "precision_exact": 0.9444,
+        "new_exact_acc": 0.88126,
+        "net_trad_eq": 0,
+        "new_trad_eq_acc": 0.88931,
+        "top_fixed": [
+          {
+            "from": "來",
+            "to": "来",
+            "n": 7
+          },
+          {
+            "from": "內",
+            "to": "内",
+            "n": 5
+          },
+          {
+            "from": "亂",
+            "to": "乱",
+            "n": 2
+          },
+          {
+            "from": "著",
+            "to": "着",
+            "n": 1
+          },
+          {
+            "from": "宮",
+            "to": "宫",
+            "n": 1
+          },
+          {
+            "from": "況",
+            "to": "况",
+            "n": 1
+          }
+        ],
+        "top_broken": [
+          {
+            "from": "來",
+            "to": "来",
+            "gt": "來",
+            "n": 1
+          }
+        ]
+      },
+      "vol_strict_ge2": {
+        "n_changed": 87,
+        "fixed_exact": 82,
+        "broken_exact": 3,
+        "net_exact": 79,
+        "precision_exact": 0.9425,
+        "new_exact_acc": 0.89535,
+        "net_trad_eq": 71,
+        "new_trad_eq_acc": 0.90519,
+        "top_fixed": [
+          {
+            "from": "眾",
+            "to": "衆",
+            "n": 20
+          },
+          {
+            "from": "念",
+            "to": "𫝹",
+            "n": 11
+          },
+          {
+            "from": "皆",
+            "to": "𣅜",
+            "n": 6
+          },
+          {
+            "from": "所",
+            "to": "𫠦",
+            "n": 6
+          },
+          {
+            "from": "內",
+            "to": "内",
+            "n": 5
+          },
+          {
+            "from": "華",
+            "to": "花",
+            "n": 4
+          },
+          {
+            "from": "明",
+            "to": "眀",
+            "n": 4
+          },
+          {
+            "from": "槃",
+            "to": "盤",
+            "n": 3
+          },
+          {
+            "from": "毘",
+            "to": "毗",
+            "n": 3
+          },
+          {
+            "from": "萬",
+            "to": "万",
+            "n": 2
+          }
+        ],
+        "top_broken": [
+          {
+            "from": "增",
+            "to": "増",
+            "gt": "增",
+            "n": 2
+          },
+          {
+            "from": "皆",
+            "to": "𣅜",
+            "gt": "皆",
+            "n": 1
+          }
+        ]
+      },
+      "vol_strict_ge3": {
+        "n_changed": 64,
+        "fixed_exact": 62,
+        "broken_exact": 2,
+        "net_exact": 60,
+        "precision_exact": 0.9688,
+        "new_exact_acc": 0.8911,
+        "net_trad_eq": 55,
+        "new_trad_eq_acc": 0.90161,
+        "top_fixed": [
+          {
+            "from": "眾",
+            "to": "衆",
+            "n": 20
+          },
+          {
+            "from": "念",
+            "to": "𫝹",
+            "n": 11
+          },
+          {
+            "from": "所",
+            "to": "𫠦",
+            "n": 6
+          },
+          {
+            "from": "華",
+            "to": "花",
+            "n": 4
+          },
+          {
+            "from": "內",
+            "to": "内",
+            "n": 4
+          },
+          {
+            "from": "皆",
+            "to": "𣅜",
+            "n": 3
+          },
+          {
+            "from": "爾",
+            "to": "尒",
+            "n": 2
+          },
+          {
+            "from": "槃",
+            "to": "盤",
+            "n": 2
+          },
+          {
+            "from": "密",
+            "to": "宻",
+            "n": 2
+          },
+          {
+            "from": "教",
+            "to": "敎",
+            "n": 1
+          }
+        ],
+        "top_broken": [
+          {
+            "from": "增",
+            "to": "増",
+            "gt": "增",
+            "n": 2
+          }
+        ]
+      },
+      "vol_trad_ge2": {
+        "n_changed": 8,
+        "fixed_exact": 8,
+        "broken_exact": 0,
+        "net_exact": 8,
+        "precision_exact": 1.0,
+        "new_exact_acc": 0.87947,
+        "net_trad_eq": 0,
+        "new_trad_eq_acc": 0.88931,
+        "top_fixed": [
+          {
+            "from": "內",
+            "to": "内",
+            "n": 5
+          },
+          {
+            "from": "蓋",
+            "to": "盖",
+            "n": 1
+          },
+          {
+            "from": "宮",
+            "to": "宫",
+            "n": 1
+          },
+          {
+            "from": "斷",
+            "to": "断",
+            "n": 1
+          }
+        ],
+        "top_broken": []
+      },
+      "global_strict_ge3": {
+        "n_changed": 131,
+        "fixed_exact": 120,
+        "broken_exact": 10,
+        "net_exact": 110,
+        "precision_exact": 0.916,
+        "new_exact_acc": 0.90228,
+        "net_trad_eq": 96,
+        "new_trad_eq_acc": 0.91078,
+        "top_fixed": [
+          {
+            "from": "眾",
+            "to": "衆",
+            "n": 23
+          },
+          {
+            "from": "念",
+            "to": "𫝹",
+            "n": 17
+          },
+          {
+            "from": "寶",
+            "to": "寳",
+            "n": 9
+          },
+          {
+            "from": "皆",
+            "to": "𣅜",
+            "n": 8
+          },
+          {
+            "from": "內",
+            "to": "内",
+            "n": 6
+          },
+          {
+            "from": "爾",
+            "to": "尒",
+            "n": 5
+          },
+          {
+            "from": "毘",
+            "to": "毗",
+            "n": 5
+          },
+          {
+            "from": "華",
+            "to": "花",
+            "n": 5
+          },
+          {
+            "from": "槃",
+            "to": "盤",
+            "n": 4
+          },
+          {
+            "from": "教",
+            "to": "敎",
+            "n": 4
+          }
+        ],
+        "top_broken": [
+          {
+            "from": "寶",
+            "to": "寳",
+            "gt": "寶",
+            "n": 5
+          },
+          {
+            "from": "皆",
+            "to": "𣅜",
+            "gt": "皆",
+            "n": 2
+          },
+          {
+            "from": "增",
+            "to": "増",
+            "gt": "增",
+            "n": 2
+          },
+          {
+            "from": "舍",
+            "to": "舎",
+            "gt": "舍",
+            "n": 1
+          }
+        ]
+      }
+    }
+  },
+  "part_b_non_corpus_abstain_300": {
+    "n_chars": 300,
+    "baseline_no_abstain": {
+      "coverage": 1.0,
+      "acc": 0.6533,
+      "n_errors_hallucinations": 104
+    },
+    "cv5_policies": {
+      "P1_vlm_conf": {
+        "aurc": 0.207,
+        "roc_auc_correctness": 0.7388,
+        "operating_points": {
+          "cov_90": {
+            "n_commit": 270,
+            "n_abstain": 30,
+            "selective_acc": 0.6963,
+            "abstain_precision": 0.7333,
+            "hallucinations_prevented": 22
+          },
+          "cov_80": {
+            "n_commit": 240,
+            "n_abstain": 60,
+            "selective_acc": 0.7542,
+            "abstain_precision": 0.75,
+            "hallucinations_prevented": 45
+          },
+          "cov_75": {
+            "n_commit": 225,
+            "n_abstain": 75,
+            "selective_acc": 0.76,
+            "abstain_precision": 0.6667,
+            "hallucinations_prevented": 50
+          },
+          "cov_70": {
+            "n_commit": 210,
+            "n_abstain": 90,
+            "selective_acc": 0.7571,
+            "abstain_precision": 0.5889,
+            "hallucinations_prevented": 53
+          },
+          "cov_60": {
+            "n_commit": 180,
+            "n_abstain": 120,
+            "selective_acc": 0.75,
+            "abstain_precision": 0.4917,
+            "hallucinations_prevented": 59
+          },
+          "cov_50": {
+            "n_commit": 150,
+            "n_abstain": 150,
+            "selective_acc": 0.76,
+            "abstain_precision": 0.4533,
+            "hallucinations_prevented": 68
+          }
+        }
+      },
+      "P2_ocr_p1": {
+        "aurc": 0.14873,
+        "roc_auc_correctness": 0.8019,
+        "operating_points": {
+          "cov_90": {
+            "n_commit": 270,
+            "n_abstain": 30,
+            "selective_acc": 0.6963,
+            "abstain_precision": 0.7333,
+            "hallucinations_prevented": 22
+          },
+          "cov_80": {
+            "n_commit": 240,
+            "n_abstain": 60,
+            "selective_acc": 0.7375,
+            "abstain_precision": 0.6833,
+            "hallucinations_prevented": 41
+          },
+          "cov_75": {
+            "n_commit": 225,
+            "n_abstain": 75,
+            "selective_acc": 0.7511,
+            "abstain_precision": 0.64,
+            "hallucinations_prevented": 48
+          },
+          "cov_70": {
+            "n_commit": 210,
+            "n_abstain": 90,
+            "selective_acc": 0.7857,
+            "abstain_precision": 0.6556,
+            "hallucinations_prevented": 59
+          },
+          "cov_60": {
+            "n_commit": 180,
+            "n_abstain": 120,
+            "selective_acc": 0.8167,
+            "abstain_precision": 0.5917,
+            "hallucinations_prevented": 71
+          },
+          "cov_50": {
+            "n_commit": 150,
+            "n_abstain": 150,
+            "selective_acc": 0.8667,
+            "abstain_precision": 0.56,
+            "hallucinations_prevented": 84
+          }
+        }
+      },
+      "P3_yd_phys": {
+        "aurc": 0.25672,
+        "roc_auc_correctness": 0.6951,
+        "operating_points": {
+          "cov_90": {
+            "n_commit": 270,
+            "n_abstain": 30,
+            "selective_acc": 0.6963,
+            "abstain_precision": 0.7333,
+            "hallucinations_prevented": 22
+          },
+          "cov_80": {
+            "n_commit": 240,
+            "n_abstain": 60,
+            "selective_acc": 0.7333,
+            "abstain_precision": 0.6667,
+            "hallucinations_prevented": 40
+          },
+          "cov_75": {
+            "n_commit": 225,
+            "n_abstain": 75,
+            "selective_acc": 0.7556,
+            "abstain_precision": 0.6533,
+            "hallucinations_prevented": 49
+          },
+          "cov_70": {
+            "n_commit": 210,
+            "n_abstain": 90,
+            "selective_acc": 0.7571,
+            "abstain_precision": 0.5889,
+            "hallucinations_prevented": 53
+          },
+          "cov_60": {
+            "n_commit": 180,
+            "n_abstain": 120,
+            "selective_acc": 0.7667,
+            "abstain_precision": 0.5167,
+            "hallucinations_prevented": 62
+          },
+          "cov_50": {
+            "n_commit": 150,
+            "n_abstain": 150,
+            "selective_acc": 0.7867,
+            "abstain_precision": 0.48,
+            "hallucinations_prevented": 72
+          }
+        }
+      },
+      "P4_ocr_plus_vlm": {
+        "aurc": 0.1139,
+        "roc_auc_correctness": 0.8766,
+        "operating_points": {
+          "cov_90": {
+            "n_commit": 270,
+            "n_abstain": 30,
+            "selective_acc": 0.7074,
+            "abstain_precision": 0.8333,
+            "hallucinations_prevented": 25
+          },
+          "cov_80": {
+            "n_commit": 240,
+            "n_abstain": 60,
+            "selective_acc": 0.7625,
+            "abstain_precision": 0.7833,
+            "hallucinations_prevented": 47
+          },
+          "cov_75": {
+            "n_commit": 225,
+            "n_abstain": 75,
+            "selective_acc": 0.7956,
+            "abstain_precision": 0.7733,
+            "hallucinations_prevented": 58
+          },
+          "cov_70": {
+            "n_commit": 210,
+            "n_abstain": 90,
+            "selective_acc": 0.8143,
+            "abstain_precision": 0.7222,
+            "hallucinations_prevented": 65
+          },
+          "cov_60": {
+            "n_commit": 180,
+            "n_abstain": 120,
+            "selective_acc": 0.8611,
+            "abstain_precision": 0.6583,
+            "hallucinations_prevented": 79
+          },
+          "cov_50": {
+            "n_commit": 150,
+            "n_abstain": 150,
+            "selective_acc": 0.9267,
+            "abstain_precision": 0.62,
+            "hallucinations_prevented": 93
+          }
+        }
+      },
+      "P5_joint_yd_ocr_vlm": {
+        "aurc": 0.11472,
+        "roc_auc_correctness": 0.8785,
+        "operating_points": {
+          "cov_90": {
+            "n_commit": 270,
+            "n_abstain": 30,
+            "selective_acc": 0.7111,
+            "abstain_precision": 0.8667,
+            "hallucinations_prevented": 26
+          },
+          "cov_80": {
+            "n_commit": 240,
+            "n_abstain": 60,
+            "selective_acc": 0.7708,
+            "abstain_precision": 0.8167,
+            "hallucinations_prevented": 49
+          },
+          "cov_75": {
+            "n_commit": 225,
+            "n_abstain": 75,
+            "selective_acc": 0.7956,
+            "abstain_precision": 0.7733,
+            "hallucinations_prevented": 58
+          },
+          "cov_70": {
+            "n_commit": 210,
+            "n_abstain": 90,
+            "selective_acc": 0.8238,
+            "abstain_precision": 0.7444,
+            "hallucinations_prevented": 67
+          },
+          "cov_60": {
+            "n_commit": 180,
+            "n_abstain": 120,
+            "selective_acc": 0.8722,
+            "abstain_precision": 0.675,
+            "hallucinations_prevented": 81
+          },
+          "cov_50": {
+            "n_commit": 150,
+            "n_abstain": 150,
+            "selective_acc": 0.9,
+            "abstain_precision": 0.5933,
+            "hallucinations_prevented": 89
+          }
+        }
+      }
+    },
+    "three_state_contract_oof": {
+      "PRESERVE_HIGH": {
+        "count": 151,
+        "fraction": 0.5033,
+        "reading_acc": 0.894,
+        "error_rate_if_guessed": 0.106
+      },
+      "RECOVERABLE_CAUTION": {
+        "count": 56,
+        "fraction": 0.1867,
+        "reading_acc": 0.6607,
+        "error_rate_if_guessed": 0.3393
+      },
+      "ABSTAIN_OBLITERATED": {
+        "count": 93,
+        "fraction": 0.31,
+        "reading_acc": 0.2581,
+        "error_rate_if_guessed": 0.7419
+      }
+    },
+    "bucket_breakdown_p5_048": {
+      "severe_body": {
+        "tot": 100,
+        "commit": 35,
+        "commit_ok": 16,
+        "abstain": 65,
+        "abstain_err": 50,
+        "commit_acc": 0.4571,
+        "abstain_prec": 0.7692
+      },
+      "medium_body": {
+        "tot": 100,
+        "commit": 87,
+        "commit_ok": 79,
+        "abstain": 13,
+        "abstain_err": 10,
+        "commit_acc": 0.908,
+        "abstain_prec": 0.7692
+      },
+      "edge": {
+        "tot": 100,
+        "commit": 85,
+        "commit_ok": 77,
+        "abstain": 15,
+        "abstain_err": 9,
+        "commit_acc": 0.9059,
+        "abstain_prec": 0.6
+      }
+    }
+  }
+}
