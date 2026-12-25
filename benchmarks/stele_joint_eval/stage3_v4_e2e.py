@@ -506,7 +506,6 @@ def run_stage4_qwen256(
 ) -> dict:
     """Run Stage 4 Qwen-Image 256^2 BF16 (delta inference) + Gate 3 Retry + official hsr50_score.py."""
     import run_qwen256_eval as rq
-    from benchmarks.stele_joint_eval import hsr50_score as hs
 
     device = torch.device(f"cuda:{gpu_gen}")
     pids = fe_state["pids"]
