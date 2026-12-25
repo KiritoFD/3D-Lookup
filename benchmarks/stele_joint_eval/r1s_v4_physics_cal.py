@@ -257,6 +257,11 @@ def depth_normal_loss(d_pred: torch.Tensor, d_gt: torch.Tensor) -> tuple[torch.T
     return l1 + 0.8 * l_grad + 2.0 * l_norm, float(l1.item()), ang_deg
 
 
+def _run_yd(model: nn.Module, y: torch.Tensor) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+    out = model(y)
+    return out["D"], out["eta"]
+
+
 @torch.no_grad()
 def evaluate_arm(
     model: nn.Module,
@@ -276,7 +281,7 @@ def evaluate_arm(
     for i in range(0, len(real_val_crops), bs):
         yb = real_val_crops[i : i + bs].to(device)
         with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-            d_p, eta_p = model(yb)
+            d_p, eta_p = _run_yd(model, yb)
         d_f = d_p.float()
         y_rec = _render_eta(renderer, d_f, eta_p)
         robs_vals.append(float(F.l1_loss(y_rec, yb).item()))
@@ -295,8 +300,8 @@ def evaluate_arm(
         y1 = synth_y1_val[i : i + bs].to(device)
         y2 = synth_y2_val[i : i + bs].to(device)
         with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-            d1, _ = model(y1)
-            d2, _ = model(y2)
+            d1, _ = _run_yd(model, y1)
+            d2, _ = _run_yd(model, y2)
         _, l1_1, ang_1 = depth_normal_loss(d1.float(), dg)
         _, l1_2, ang_2 = depth_normal_loss(d2.float(), dg)
         l1_list.append(0.5 * (l1_1 + l1_2))
@@ -305,8 +310,8 @@ def evaluate_arm(
 
     # 3. Pure 2D ink-spot phantom test: flat stone + pure 2D bright/dark blotch (true D == 0!)
     with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-        d_flat, _ = model(phantom_flat_y.to(device))
-        d_spot, _ = model(phantom_spot_y.to(device))
+        d_flat, _ = _run_yd(model, phantom_flat_y.to(device))
+        d_spot, _ = _run_yd(model, phantom_spot_y.to(device))
     phantom_leak = float((d_spot.float() - d_flat.float()).abs().mean().item())
     phantom_spot_p95 = float(torch.quantile((d_spot.float() - d_flat.float()).abs().flatten(), 0.95).item())
 
@@ -464,10 +469,10 @@ def main() -> None:
 
             opt.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-                d_p1, eta_p1 = model(y1)
-                d_pr, eta_pr = model(y_real)
+                d_p1, eta_p1 = _run_yd(model, y1)
+                d_pr, eta_pr = _run_yd(model, y_real)
                 if use_invar:
-                    d_p2, _ = model(y2)
+                    d_p2, _ = _run_yd(model, y2)
 
             loss_sup, _, _ = depth_normal_loss(d_p1.float(), d_gt)
             y_rec_r = _render_eta(renderer, d_pr.float(), eta_pr)
