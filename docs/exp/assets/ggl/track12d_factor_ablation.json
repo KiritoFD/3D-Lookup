@@ -1,0 +1,219 @@
+{
+  "A0_Legacy_Frozen": {
+    "active": [],
+    "wall_s": 107.0,
+    "final": {
+      "real_r_obs_l1": 0.07671,
+      "real_corr_Y_D": 0.847,
+      "real_eta_edge_touch": 0.0,
+      "real_D_p15": 0.0028,
+      "real_D_p90": 1.025,
+      "stroke_to_stone_snr": 14.191,
+      "synth_depth_l1": 0.01263,
+      "synth_normal_deg": 0.583,
+      "multi_ink_invar_l1": 0.00436,
+      "phantom_ink_spot_mean": 0.02975,
+      "phantom_ink_spot_p95": 0.14854,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.373,
+        "scale_w": [
+          0.333,
+          0.333,
+          0.333
+        ],
+        "drop_u": 0.0,
+        "sigma_ink": 0.7,
+        "alpha_ink": 1.0,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0
+      }
+    }
+  },
+  "A1_Only_Blur_Sharp": {
+    "active": [
+      "blur"
+    ],
+    "wall_s": 106.4,
+    "final": {
+      "real_r_obs_l1": 0.04105,
+      "real_corr_Y_D": 0.8927,
+      "real_eta_edge_touch": 0.0208,
+      "real_D_p15": 0.0026,
+      "real_D_p90": 0.6277,
+      "stroke_to_stone_snr": 31.536,
+      "synth_depth_l1": 0.0133,
+      "synth_normal_deg": 0.577,
+      "multi_ink_invar_l1": 0.00418,
+      "phantom_ink_spot_mean": 0.02765,
+      "phantom_ink_spot_p95": 0.14383,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.6,
+        "gamma": 1.373,
+        "scale_w": [
+          0.333,
+          0.333,
+          0.333
+        ],
+        "drop_u": 0.0,
+        "sigma_ink": 0.44,
+        "alpha_ink": 1.0,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0
+      }
+    }
+  },
+  "A2_Only_WetPaper_Bridge": {
+    "active": [
+      "bridge"
+    ],
+    "wall_s": 106.4,
+    "final": {
+      "real_r_obs_l1": 0.07793,
+      "real_corr_Y_D": 0.8188,
+      "real_eta_edge_touch": 0.0208,
+      "real_D_p15": 0.0018,
+      "real_D_p90": 0.9831,
+      "stroke_to_stone_snr": 13.053,
+      "synth_depth_l1": 0.01337,
+      "synth_normal_deg": 0.59,
+      "multi_ink_invar_l1": 0.00411,
+      "phantom_ink_spot_mean": 0.02731,
+      "phantom_ink_spot_p95": 0.08613,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.373,
+        "scale_w": [
+          0.26,
+          0.26,
+          0.48
+        ],
+        "drop_u": -0.16,
+        "sigma_ink": 0.7,
+        "alpha_ink": 1.0,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0
+      }
+    }
+  },
+  "A3_Only_Tone_Contact": {
+    "active": [
+      "tone"
+    ],
+    "wall_s": 106.3,
+    "final": {
+      "real_r_obs_l1": 0.07671,
+      "real_corr_Y_D": 0.8413,
+      "real_eta_edge_touch": 0.0104,
+      "real_D_p15": 0.0023,
+      "real_D_p90": 1.1069,
+      "stroke_to_stone_snr": 14.551,
+      "synth_depth_l1": 0.01282,
+      "synth_normal_deg": 0.586,
+      "multi_ink_invar_l1": 0.00407,
+      "phantom_ink_spot_mean": 0.03577,
+      "phantom_ink_spot_p95": 0.19999,
+      "learned_phys": {
+        "tau": 0.145,
+        "temp": 0.072,
+        "psf": 0.95,
+        "gamma": 1.46,
+        "scale_w": [
+          0.333,
+          0.333,
+          0.333
+        ],
+        "drop_u": 0.0,
+        "sigma_ink": 0.7,
+        "alpha_ink": 0.95,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0
+      }
+    }
+  },
+  "A4_Only_LocalDepth_Tau": {
+    "active": [
+      "local"
+    ],
+    "wall_s": 106.3,
+    "final": {
+      "real_r_obs_l1": 0.07771,
+      "real_corr_Y_D": 0.8323,
+      "real_eta_edge_touch": 0.0104,
+      "real_D_p15": 0.0039,
+      "real_D_p90": 1.0354,
+      "stroke_to_stone_snr": 14.143,
+      "synth_depth_l1": 0.01295,
+      "synth_normal_deg": 0.583,
+      "multi_ink_invar_l1": 0.0042,
+      "phantom_ink_spot_mean": 0.02931,
+      "phantom_ink_spot_p95": 0.14466,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.373,
+        "scale_w": [
+          0.333,
+          0.333,
+          0.333
+        ],
+        "drop_u": 0.0,
+        "sigma_ink": 0.7,
+        "alpha_ink": 1.0,
+        "c_depth": -0.01,
+        "c_slope": -0.008,
+        "c_gap2": -0.015
+      }
+    }
+  },
+  "A5_All_R1pp_Locked": {
+    "active": [
+      "blur",
+      "bridge",
+      "local",
+      "tone"
+    ],
+    "wall_s": 106.4,
+    "final": {
+      "real_r_obs_l1": 0.04217,
+      "real_corr_Y_D": 0.8997,
+      "real_eta_edge_touch": 0.0104,
+      "real_D_p15": 0.002,
+      "real_D_p90": 0.673,
+      "stroke_to_stone_snr": 35.845,
+      "synth_depth_l1": 0.01317,
+      "synth_normal_deg": 0.585,
+      "multi_ink_invar_l1": 0.00404,
+      "phantom_ink_spot_mean": 0.03608,
+      "phantom_ink_spot_p95": 0.20393,
+      "learned_phys": {
+        "tau": 0.145,
+        "temp": 0.072,
+        "psf": 0.6,
+        "gamma": 1.46,
+        "scale_w": [
+          0.26,
+          0.26,
+          0.48
+        ],
+        "drop_u": -0.16,
+        "sigma_ink": 0.44,
+        "alpha_ink": 0.95,
+        "c_depth": -0.01,
+        "c_slope": -0.008,
+        "c_gap2": -0.015
+      }
+    }
+  }
+}
