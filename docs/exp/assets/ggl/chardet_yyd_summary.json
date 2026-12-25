@@ -1,0 +1,1203 @@
+{
+  "autohdr_hsr50": {
+    "precision": 0.99633,
+    "recall": 0.97012,
+    "f1": 0.98305,
+    "tp": 22562,
+    "fp": 83,
+    "fn": 695,
+    "dmg_recall_50": 0.86735,
+    "dmg_recall_30": 0.87099,
+    "per_grade_50": {
+      "intact": {
+        "hit": 18266,
+        "tot": 18304,
+        "rec": 0.99792
+      },
+      "light": {
+        "hit": 842,
+        "tot": 854,
+        "rec": 0.98595
+      },
+      "medium": {
+        "hit": 3093,
+        "tot": 3346,
+        "rec": 0.92439
+      },
+      "severe": {
+        "hit": 361,
+        "tot": 753,
+        "rec": 0.47942
+      }
+    },
+    "per_grade_30": {
+      "intact": {
+        "hit": 18270,
+        "tot": 18304,
+        "rec": 0.99814
+      },
+      "light": {
+        "hit": 847,
+        "tot": 854,
+        "rec": 0.9918
+      },
+      "medium": {
+        "hit": 3105,
+        "tot": 3346,
+        "rec": 0.92797
+      },
+      "severe": {
+        "hit": 362,
+        "tot": 753,
+        "rec": 0.48074
+      }
+    },
+    "mean_wall_ms": 1809.0
+  },
+  "arms": {
+    "D0_Y_base": {
+      "arm": "D0_Y_base",
+      "mode": "Y_only",
+      "chalk_aug": false,
+      "params": 7848246,
+      "best_epoch": 35,
+      "locked_thr": 0.4,
+      "train_wall_s": 3542.9,
+      "hsr50_ms_per_page_tta2": 53.3,
+      "val2": {
+        "precision": 0.98888,
+        "recall": 0.9617,
+        "f1": 0.9751,
+        "tp": 48635,
+        "fp": 547,
+        "fn": 1937,
+        "dmg_recall_50": 0.88366,
+        "dmg_recall_30": 0.90454,
+        "per_grade_50": {
+          "intact": {
+            "hit": 33991,
+            "tot": 34000,
+            "rec": 0.99974
+          },
+          "light": {
+            "hit": 945,
+            "tot": 947,
+            "rec": 0.99789
+          },
+          "medium": {
+            "hit": 7938,
+            "tot": 7952,
+            "rec": 0.99824
+          },
+          "severe": {
+            "hit": 5761,
+            "tot": 7673,
+            "rec": 0.75081
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 33996,
+            "tot": 34000,
+            "rec": 0.99988
+          },
+          "light": {
+            "hit": 947,
+            "tot": 947,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 7947,
+            "tot": 7952,
+            "rec": 0.99937
+          },
+          "severe": {
+            "hit": 6096,
+            "tot": 7673,
+            "rec": 0.79447
+          }
+        }
+      },
+      "test21": {
+        "precision": 0.99943,
+        "recall": 0.9998,
+        "f1": 0.99962,
+        "tp": 35104,
+        "fp": 20,
+        "fn": 7,
+        "dmg_recall_50": 0.99899,
+        "dmg_recall_30": 0.99916,
+        "per_grade_50": {
+          "intact": {
+            "hit": 29160,
+            "tot": 29161,
+            "rec": 0.99997
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4403,
+            "tot": 4404,
+            "rec": 0.99977
+          },
+          "severe": {
+            "hit": 267,
+            "tot": 272,
+            "rec": 0.98162
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 29160,
+            "tot": 29161,
+            "rec": 0.99997
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4403,
+            "tot": 4404,
+            "rec": 0.99977
+          },
+          "severe": {
+            "hit": 268,
+            "tot": 272,
+            "rec": 0.98529
+          }
+        }
+      },
+      "hsr50_standalone": {
+        "precision": 0.99841,
+        "recall": 0.99862,
+        "f1": 0.99852,
+        "tp": 23225,
+        "fp": 37,
+        "fn": 32,
+        "dmg_recall_50": 0.99435,
+        "dmg_recall_30": 0.99596,
+        "per_grade_50": {
+          "intact": {
+            "hit": 18300,
+            "tot": 18304,
+            "rec": 0.99978
+          },
+          "light": {
+            "hit": 852,
+            "tot": 854,
+            "rec": 0.99766
+          },
+          "medium": {
+            "hit": 3338,
+            "tot": 3346,
+            "rec": 0.99761
+          },
+          "severe": {
+            "hit": 735,
+            "tot": 753,
+            "rec": 0.9761
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 18301,
+            "tot": 18304,
+            "rec": 0.99984
+          },
+          "light": {
+            "hit": 854,
+            "tot": 854,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 3342,
+            "tot": 3346,
+            "rec": 0.9988
+          },
+          "severe": {
+            "hit": 737,
+            "tot": 753,
+            "rec": 0.97875
+          }
+        }
+      },
+      "hsr50_hybrid": {
+        "hybrid_thr": {
+          "precision": 0.99562,
+          "recall": 0.99802,
+          "f1": 0.99682,
+          "tp": 23211,
+          "fp": 102,
+          "fn": 46,
+          "dmg_recall_50": 0.99213,
+          "dmg_recall_30": 0.99596,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18297,
+              "tot": 18304,
+              "rec": 0.99962
+            },
+            "light": {
+              "hit": 849,
+              "tot": 854,
+              "rec": 0.99415
+            },
+            "medium": {
+              "hit": 3328,
+              "tot": 3346,
+              "rec": 0.99462
+            },
+            "severe": {
+              "hit": 737,
+              "tot": 753,
+              "rec": 0.97875
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18301,
+              "tot": 18304,
+              "rec": 0.99984
+            },
+            "light": {
+              "hit": 853,
+              "tot": 854,
+              "rec": 0.99883
+            },
+            "medium": {
+              "hit": 3340,
+              "tot": 3346,
+              "rec": 0.99821
+            },
+            "severe": {
+              "hit": 740,
+              "tot": 753,
+              "rec": 0.98274
+            }
+          },
+          "n_added_boxes": 668,
+          "add_thr": 0.4
+        },
+        "hybrid_hi": {
+          "precision": 0.99579,
+          "recall": 0.99776,
+          "f1": 0.99678,
+          "tp": 23205,
+          "fp": 98,
+          "fn": 52,
+          "dmg_recall_50": 0.99091,
+          "dmg_recall_30": 0.99455,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18297,
+              "tot": 18304,
+              "rec": 0.99962
+            },
+            "light": {
+              "hit": 849,
+              "tot": 854,
+              "rec": 0.99415
+            },
+            "medium": {
+              "hit": 3325,
+              "tot": 3346,
+              "rec": 0.99372
+            },
+            "severe": {
+              "hit": 734,
+              "tot": 753,
+              "rec": 0.97477
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18301,
+              "tot": 18304,
+              "rec": 0.99984
+            },
+            "light": {
+              "hit": 853,
+              "tot": 854,
+              "rec": 0.99883
+            },
+            "medium": {
+              "hit": 3337,
+              "tot": 3346,
+              "rec": 0.99731
+            },
+            "severe": {
+              "hit": 736,
+              "tot": 753,
+              "rec": 0.97742
+            }
+          },
+          "n_added_boxes": 658,
+          "add_thr": 0.46
+        }
+      }
+    },
+    "D1_YYD_base": {
+      "arm": "D1_YYD_base",
+      "mode": "Y_plus_YD",
+      "chalk_aug": false,
+      "params": 7850406,
+      "best_epoch": 15,
+      "locked_thr": 0.28,
+      "train_wall_s": 3929.0,
+      "hsr50_ms_per_page_tta2": 64.6,
+      "val2": {
+        "precision": 0.98458,
+        "recall": 0.9683,
+        "f1": 0.97637,
+        "tp": 48969,
+        "fp": 767,
+        "fn": 1603,
+        "dmg_recall_50": 0.90399,
+        "dmg_recall_30": 0.93537,
+        "per_grade_50": {
+          "intact": {
+            "hit": 33988,
+            "tot": 34000,
+            "rec": 0.99965
+          },
+          "light": {
+            "hit": 947,
+            "tot": 947,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 7931,
+            "tot": 7952,
+            "rec": 0.99736
+          },
+          "severe": {
+            "hit": 6103,
+            "tot": 7673,
+            "rec": 0.79539
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 33997,
+            "tot": 34000,
+            "rec": 0.99991
+          },
+          "light": {
+            "hit": 947,
+            "tot": 947,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 7943,
+            "tot": 7952,
+            "rec": 0.99887
+          },
+          "severe": {
+            "hit": 6611,
+            "tot": 7673,
+            "rec": 0.86159
+          }
+        }
+      },
+      "test21": {
+        "precision": 0.999,
+        "recall": 0.99974,
+        "f1": 0.99937,
+        "tp": 35102,
+        "fp": 35,
+        "fn": 9,
+        "dmg_recall_50": 0.99916,
+        "dmg_recall_30": 0.99933,
+        "per_grade_50": {
+          "intact": {
+            "hit": 29157,
+            "tot": 29161,
+            "rec": 0.99986
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4402,
+            "tot": 4404,
+            "rec": 0.99955
+          },
+          "severe": {
+            "hit": 269,
+            "tot": 272,
+            "rec": 0.98897
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 29160,
+            "tot": 29161,
+            "rec": 0.99997
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4403,
+            "tot": 4404,
+            "rec": 0.99977
+          },
+          "severe": {
+            "hit": 269,
+            "tot": 272,
+            "rec": 0.98897
+          }
+        }
+      },
+      "hsr50_standalone": {
+        "precision": 0.99678,
+        "recall": 0.99789,
+        "f1": 0.99734,
+        "tp": 23208,
+        "fp": 75,
+        "fn": 49,
+        "dmg_recall_50": 0.99051,
+        "dmg_recall_30": 0.99293,
+        "per_grade_50": {
+          "intact": {
+            "hit": 18302,
+            "tot": 18304,
+            "rec": 0.99989
+          },
+          "light": {
+            "hit": 850,
+            "tot": 854,
+            "rec": 0.99532
+          },
+          "medium": {
+            "hit": 3327,
+            "tot": 3346,
+            "rec": 0.99432
+          },
+          "severe": {
+            "hit": 729,
+            "tot": 753,
+            "rec": 0.96813
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 18303,
+            "tot": 18304,
+            "rec": 0.99995
+          },
+          "light": {
+            "hit": 853,
+            "tot": 854,
+            "rec": 0.99883
+          },
+          "medium": {
+            "hit": 3331,
+            "tot": 3346,
+            "rec": 0.99552
+          },
+          "severe": {
+            "hit": 734,
+            "tot": 753,
+            "rec": 0.97477
+          }
+        }
+      },
+      "hsr50_hybrid": {
+        "hybrid_thr": {
+          "precision": 0.99489,
+          "recall": 0.99716,
+          "f1": 0.99603,
+          "tp": 23191,
+          "fp": 119,
+          "fn": 66,
+          "dmg_recall_50": 0.98789,
+          "dmg_recall_30": 0.99293,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18298,
+              "tot": 18304,
+              "rec": 0.99967
+            },
+            "light": {
+              "hit": 847,
+              "tot": 854,
+              "rec": 0.9918
+            },
+            "medium": {
+              "hit": 3315,
+              "tot": 3346,
+              "rec": 0.99074
+            },
+            "severe": {
+              "hit": 731,
+              "tot": 753,
+              "rec": 0.97078
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18302,
+              "tot": 18304,
+              "rec": 0.99989
+            },
+            "light": {
+              "hit": 852,
+              "tot": 854,
+              "rec": 0.99766
+            },
+            "medium": {
+              "hit": 3329,
+              "tot": 3346,
+              "rec": 0.99492
+            },
+            "severe": {
+              "hit": 737,
+              "tot": 753,
+              "rec": 0.97875
+            }
+          },
+          "n_added_boxes": 665,
+          "add_thr": 0.28
+        },
+        "hybrid_hi": {
+          "precision": 0.99524,
+          "recall": 0.99703,
+          "f1": 0.99613,
+          "tp": 23188,
+          "fp": 111,
+          "fn": 69,
+          "dmg_recall_50": 0.98728,
+          "dmg_recall_30": 0.99233,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18298,
+              "tot": 18304,
+              "rec": 0.99967
+            },
+            "light": {
+              "hit": 847,
+              "tot": 854,
+              "rec": 0.9918
+            },
+            "medium": {
+              "hit": 3315,
+              "tot": 3346,
+              "rec": 0.99074
+            },
+            "severe": {
+              "hit": 728,
+              "tot": 753,
+              "rec": 0.9668
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18302,
+              "tot": 18304,
+              "rec": 0.99989
+            },
+            "light": {
+              "hit": 852,
+              "tot": 854,
+              "rec": 0.99766
+            },
+            "medium": {
+              "hit": 3329,
+              "tot": 3346,
+              "rec": 0.99492
+            },
+            "severe": {
+              "hit": 734,
+              "tot": 753,
+              "rec": 0.97477
+            }
+          },
+          "n_added_boxes": 654,
+          "add_thr": 0.34
+        }
+      }
+    },
+    "D2_Y_chalk": {
+      "arm": "D2_Y_chalk",
+      "mode": "Y_only",
+      "chalk_aug": true,
+      "params": 7848246,
+      "best_epoch": 30,
+      "locked_thr": 0.36,
+      "train_wall_s": 3810.9,
+      "hsr50_ms_per_page_tta2": 51.4,
+      "val2": {
+        "precision": 0.98825,
+        "recall": 0.96296,
+        "f1": 0.97544,
+        "tp": 48699,
+        "fp": 579,
+        "fn": 1873,
+        "dmg_recall_50": 0.88764,
+        "dmg_recall_30": 0.9113,
+        "per_grade_50": {
+          "intact": {
+            "hit": 33989,
+            "tot": 34000,
+            "rec": 0.99968
+          },
+          "light": {
+            "hit": 945,
+            "tot": 947,
+            "rec": 0.99789
+          },
+          "medium": {
+            "hit": 7939,
+            "tot": 7952,
+            "rec": 0.99837
+          },
+          "severe": {
+            "hit": 5826,
+            "tot": 7673,
+            "rec": 0.75929
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 33997,
+            "tot": 34000,
+            "rec": 0.99991
+          },
+          "light": {
+            "hit": 947,
+            "tot": 947,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 7947,
+            "tot": 7952,
+            "rec": 0.99937
+          },
+          "severe": {
+            "hit": 6208,
+            "tot": 7673,
+            "rec": 0.80907
+          }
+        }
+      },
+      "test21": {
+        "precision": 0.99912,
+        "recall": 0.99974,
+        "f1": 0.99943,
+        "tp": 35102,
+        "fp": 31,
+        "fn": 9,
+        "dmg_recall_50": 0.99899,
+        "dmg_recall_30": 0.99933,
+        "per_grade_50": {
+          "intact": {
+            "hit": 29158,
+            "tot": 29161,
+            "rec": 0.9999
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4403,
+            "tot": 4404,
+            "rec": 0.99977
+          },
+          "severe": {
+            "hit": 267,
+            "tot": 272,
+            "rec": 0.98162
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 29161,
+            "tot": 29161,
+            "rec": 1.0
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4404,
+            "tot": 4404,
+            "rec": 1.0
+          },
+          "severe": {
+            "hit": 268,
+            "tot": 272,
+            "rec": 0.98529
+          }
+        }
+      },
+      "hsr50_standalone": {
+        "precision": 0.99777,
+        "recall": 0.99841,
+        "f1": 0.99809,
+        "tp": 23220,
+        "fp": 52,
+        "fn": 37,
+        "dmg_recall_50": 0.99314,
+        "dmg_recall_30": 0.99556,
+        "per_grade_50": {
+          "intact": {
+            "hit": 18301,
+            "tot": 18304,
+            "rec": 0.99984
+          },
+          "light": {
+            "hit": 851,
+            "tot": 854,
+            "rec": 0.99649
+          },
+          "medium": {
+            "hit": 3334,
+            "tot": 3346,
+            "rec": 0.99641
+          },
+          "severe": {
+            "hit": 734,
+            "tot": 753,
+            "rec": 0.97477
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 18302,
+            "tot": 18304,
+            "rec": 0.99989
+          },
+          "light": {
+            "hit": 854,
+            "tot": 854,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 3339,
+            "tot": 3346,
+            "rec": 0.99791
+          },
+          "severe": {
+            "hit": 738,
+            "tot": 753,
+            "rec": 0.98008
+          }
+        }
+      },
+      "hsr50_hybrid": {
+        "hybrid_thr": {
+          "precision": 0.99532,
+          "recall": 0.99781,
+          "f1": 0.99656,
+          "tp": 23206,
+          "fp": 109,
+          "fn": 51,
+          "dmg_recall_50": 0.99091,
+          "dmg_recall_30": 0.99556,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18298,
+              "tot": 18304,
+              "rec": 0.99967
+            },
+            "light": {
+              "hit": 849,
+              "tot": 854,
+              "rec": 0.99415
+            },
+            "medium": {
+              "hit": 3324,
+              "tot": 3346,
+              "rec": 0.99342
+            },
+            "severe": {
+              "hit": 735,
+              "tot": 753,
+              "rec": 0.9761
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18302,
+              "tot": 18304,
+              "rec": 0.99989
+            },
+            "light": {
+              "hit": 853,
+              "tot": 854,
+              "rec": 0.99883
+            },
+            "medium": {
+              "hit": 3338,
+              "tot": 3346,
+              "rec": 0.99761
+            },
+            "severe": {
+              "hit": 740,
+              "tot": 753,
+              "rec": 0.98274
+            }
+          },
+          "n_added_boxes": 670,
+          "add_thr": 0.36
+        },
+        "hybrid_hi": {
+          "precision": 0.99554,
+          "recall": 0.99764,
+          "f1": 0.99659,
+          "tp": 23202,
+          "fp": 104,
+          "fn": 55,
+          "dmg_recall_50": 0.99011,
+          "dmg_recall_30": 0.99475,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18298,
+              "tot": 18304,
+              "rec": 0.99967
+            },
+            "light": {
+              "hit": 849,
+              "tot": 854,
+              "rec": 0.99415
+            },
+            "medium": {
+              "hit": 3324,
+              "tot": 3346,
+              "rec": 0.99342
+            },
+            "severe": {
+              "hit": 731,
+              "tot": 753,
+              "rec": 0.97078
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18302,
+              "tot": 18304,
+              "rec": 0.99989
+            },
+            "light": {
+              "hit": 853,
+              "tot": 854,
+              "rec": 0.99883
+            },
+            "medium": {
+              "hit": 3338,
+              "tot": 3346,
+              "rec": 0.99761
+            },
+            "severe": {
+              "hit": 736,
+              "tot": 753,
+              "rec": 0.97742
+            }
+          },
+          "n_added_boxes": 661,
+          "add_thr": 0.42
+        }
+      }
+    },
+    "D3_YYD_chalk": {
+      "arm": "D3_YYD_chalk",
+      "mode": "Y_plus_YD",
+      "chalk_aug": true,
+      "params": 7850406,
+      "best_epoch": 15,
+      "locked_thr": 0.28,
+      "train_wall_s": 4191.4,
+      "hsr50_ms_per_page_tta2": 62.3,
+      "val2": {
+        "precision": 0.98204,
+        "recall": 0.96654,
+        "f1": 0.97423,
+        "tp": 48880,
+        "fp": 894,
+        "fn": 1692,
+        "dmg_recall_50": 0.89899,
+        "dmg_recall_30": 0.93374,
+        "per_grade_50": {
+          "intact": {
+            "hit": 33982,
+            "tot": 34000,
+            "rec": 0.99947
+          },
+          "light": {
+            "hit": 946,
+            "tot": 947,
+            "rec": 0.99894
+          },
+          "medium": {
+            "hit": 7928,
+            "tot": 7952,
+            "rec": 0.99698
+          },
+          "severe": {
+            "hit": 6024,
+            "tot": 7673,
+            "rec": 0.78509
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 33992,
+            "tot": 34000,
+            "rec": 0.99976
+          },
+          "light": {
+            "hit": 947,
+            "tot": 947,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 7940,
+            "tot": 7952,
+            "rec": 0.99849
+          },
+          "severe": {
+            "hit": 6587,
+            "tot": 7673,
+            "rec": 0.85846
+          }
+        }
+      },
+      "test21": {
+        "precision": 0.99903,
+        "recall": 0.99949,
+        "f1": 0.99926,
+        "tp": 35093,
+        "fp": 34,
+        "fn": 18,
+        "dmg_recall_50": 0.99731,
+        "dmg_recall_30": 0.99782,
+        "per_grade_50": {
+          "intact": {
+            "hit": 29159,
+            "tot": 29161,
+            "rec": 0.99993
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4399,
+            "tot": 4404,
+            "rec": 0.99886
+          },
+          "severe": {
+            "hit": 261,
+            "tot": 272,
+            "rec": 0.95956
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 29161,
+            "tot": 29161,
+            "rec": 1.0
+          },
+          "light": {
+            "hit": 1274,
+            "tot": 1274,
+            "rec": 1.0
+          },
+          "medium": {
+            "hit": 4400,
+            "tot": 4404,
+            "rec": 0.99909
+          },
+          "severe": {
+            "hit": 263,
+            "tot": 272,
+            "rec": 0.96691
+          }
+        }
+      },
+      "hsr50_standalone": {
+        "precision": 0.99678,
+        "recall": 0.99721,
+        "f1": 0.99699,
+        "tp": 23192,
+        "fp": 75,
+        "fn": 65,
+        "dmg_recall_50": 0.98768,
+        "dmg_recall_30": 0.99112,
+        "per_grade_50": {
+          "intact": {
+            "hit": 18300,
+            "tot": 18304,
+            "rec": 0.99978
+          },
+          "light": {
+            "hit": 850,
+            "tot": 854,
+            "rec": 0.99532
+          },
+          "medium": {
+            "hit": 3321,
+            "tot": 3346,
+            "rec": 0.99253
+          },
+          "severe": {
+            "hit": 721,
+            "tot": 753,
+            "rec": 0.9575
+          }
+        },
+        "per_grade_30": {
+          "intact": {
+            "hit": 18301,
+            "tot": 18304,
+            "rec": 0.99984
+          },
+          "light": {
+            "hit": 852,
+            "tot": 854,
+            "rec": 0.99766
+          },
+          "medium": {
+            "hit": 3328,
+            "tot": 3346,
+            "rec": 0.99462
+          },
+          "severe": {
+            "hit": 729,
+            "tot": 753,
+            "rec": 0.96813
+          }
+        }
+      },
+      "hsr50_hybrid": {
+        "hybrid_thr": {
+          "precision": 0.99464,
+          "recall": 0.99682,
+          "f1": 0.99573,
+          "tp": 23183,
+          "fp": 125,
+          "fn": 74,
+          "dmg_recall_50": 0.98627,
+          "dmg_recall_30": 0.99132,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18298,
+              "tot": 18304,
+              "rec": 0.99967
+            },
+            "light": {
+              "hit": 848,
+              "tot": 854,
+              "rec": 0.99297
+            },
+            "medium": {
+              "hit": 3314,
+              "tot": 3346,
+              "rec": 0.99044
+            },
+            "severe": {
+              "hit": 723,
+              "tot": 753,
+              "rec": 0.96016
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18302,
+              "tot": 18304,
+              "rec": 0.99989
+            },
+            "light": {
+              "hit": 852,
+              "tot": 854,
+              "rec": 0.99766
+            },
+            "medium": {
+              "hit": 3327,
+              "tot": 3346,
+              "rec": 0.99432
+            },
+            "severe": {
+              "hit": 731,
+              "tot": 753,
+              "rec": 0.97078
+            }
+          },
+          "n_added_boxes": 663,
+          "add_thr": 0.28
+        },
+        "hybrid_hi": {
+          "precision": 0.9954,
+          "recall": 0.9963,
+          "f1": 0.99585,
+          "tp": 23171,
+          "fp": 107,
+          "fn": 86,
+          "dmg_recall_50": 0.98405,
+          "dmg_recall_30": 0.98869,
+          "per_grade_50": {
+            "intact": {
+              "hit": 18297,
+              "tot": 18304,
+              "rec": 0.99962
+            },
+            "light": {
+              "hit": 848,
+              "tot": 854,
+              "rec": 0.99297
+            },
+            "medium": {
+              "hit": 3313,
+              "tot": 3346,
+              "rec": 0.99014
+            },
+            "severe": {
+              "hit": 713,
+              "tot": 753,
+              "rec": 0.94688
+            }
+          },
+          "per_grade_30": {
+            "intact": {
+              "hit": 18301,
+              "tot": 18304,
+              "rec": 0.99984
+            },
+            "light": {
+              "hit": 852,
+              "tot": 854,
+              "rec": 0.99766
+            },
+            "medium": {
+              "hit": 3326,
+              "tot": 3346,
+              "rec": 0.99402
+            },
+            "severe": {
+              "hit": 719,
+              "tot": 753,
+              "rec": 0.95485
+            }
+          },
+          "n_added_boxes": 633,
+          "add_thr": 0.34
+        }
+      }
+    }
+  }
+}
