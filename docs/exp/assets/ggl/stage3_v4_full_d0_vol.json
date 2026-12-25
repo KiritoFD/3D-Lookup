@@ -1,0 +1,1099 @@
+{
+  "preds_json": "/root/bagel_exp/ggl_exp/chardet_yyd_exp/D0_Y_base_hsr50_preds.json",
+  "wall_s": 136.1,
+  "n_reused_ocr": 23119,
+  "n_novel_ocr": 143,
+  "policies": {
+    "none": {
+      "n_gt": 4953,
+      "n_pred": 4852,
+      "tp": 4221,
+      "fp": 631,
+      "P": 87.0,
+      "R": 85.22,
+      "F1": 86.1,
+      "r_L": 45.9,
+      "r_M": 92.56,
+      "r_S": 97.21,
+      "missed_severe": 21,
+      "prompt_acc_trad_on_tp": 88.15,
+      "prompt_acc_exact_on_tp": 86.95,
+      "JOINT_trad": 75.13,
+      "JOINT_exact": 74.1,
+      "JOINT_severe_trad": 81.54,
+      "aligned_pages": 50
+    },
+    "page_strict_ge2": {
+      "n_gt": 4953,
+      "n_pred": 4852,
+      "tp": 4221,
+      "fp": 631,
+      "P": 87.0,
+      "R": 85.22,
+      "F1": 86.1,
+      "r_L": 45.9,
+      "r_M": 92.56,
+      "r_S": 97.21,
+      "missed_severe": 21,
+      "prompt_acc_trad_on_tp": 88.87,
+      "prompt_acc_exact_on_tp": 87.78,
+      "JOINT_trad": 75.73,
+      "JOINT_exact": 74.8,
+      "JOINT_severe_trad": 82.34,
+      "aligned_pages": 50
+    },
+    "vol_strict_ge2": {
+      "n_gt": 4953,
+      "n_pred": 4852,
+      "tp": 4221,
+      "fp": 631,
+      "P": 87.0,
+      "R": 85.22,
+      "F1": 86.1,
+      "r_L": 45.9,
+      "r_M": 92.56,
+      "r_S": 97.21,
+      "missed_severe": 21,
+      "prompt_acc_trad_on_tp": 89.29,
+      "prompt_acc_exact_on_tp": 88.27,
+      "JOINT_trad": 76.1,
+      "JOINT_exact": 75.23,
+      "JOINT_severe_trad": 82.74,
+      "aligned_pages": 50
+    }
+  },
+  "stage4": {
+    "v4a": {
+      "ocr": {
+        "all": {
+          "n": 23257,
+          "original": 20429,
+          "original_exact": 20399,
+          "native": 21436,
+          "native_exact": 21410,
+          "qwen": 21574,
+          "qwen_exact": 21547,
+          "previous": 21058,
+          "previous_exact": 21028,
+          "nb_blend": 21671,
+          "nb_blend_exact": 21641,
+          "original_pct": 87.84,
+          "native_pct": 92.17,
+          "qwen_pct": 92.763,
+          "previous_pct": 90.545,
+          "nb_blend_pct": 93.181
+        },
+        "intact": {
+          "n": 18304,
+          "original": 17142,
+          "original_exact": 17123,
+          "native": 17131,
+          "native_exact": 17113,
+          "qwen": 17195,
+          "qwen_exact": 17176,
+          "previous": 17172,
+          "previous_exact": 17151,
+          "nb_blend": 17232,
+          "nb_blend_exact": 17212,
+          "original_pct": 93.652,
+          "native_pct": 93.592,
+          "qwen_pct": 93.941,
+          "previous_pct": 93.816,
+          "nb_blend_pct": 94.143
+        },
+        "medium": {
+          "n": 3346,
+          "original": 2430,
+          "original_exact": 2423,
+          "native": 3008,
+          "native_exact": 3004,
+          "qwen": 3073,
+          "qwen_exact": 3072,
+          "previous": 2861,
+          "previous_exact": 2857,
+          "nb_blend": 3077,
+          "nb_blend_exact": 3073,
+          "original_pct": 72.624,
+          "native_pct": 89.898,
+          "qwen_pct": 91.841,
+          "previous_pct": 85.505,
+          "nb_blend_pct": 91.961
+        },
+        "damaged": {
+          "n": 4953,
+          "original": 3287,
+          "original_exact": 3276,
+          "native": 4305,
+          "native_exact": 4297,
+          "qwen": 4379,
+          "qwen_exact": 4371,
+          "previous": 3886,
+          "previous_exact": 3877,
+          "nb_blend": 4439,
+          "nb_blend_exact": 4429,
+          "original_pct": 66.364,
+          "native_pct": 86.917,
+          "qwen_pct": 88.411,
+          "previous_pct": 78.458,
+          "nb_blend_pct": 89.622
+        },
+        "severe": {
+          "n": 753,
+          "original": 138,
+          "original_exact": 137,
+          "native": 573,
+          "native_exact": 573,
+          "qwen": 555,
+          "qwen_exact": 552,
+          "previous": 278,
+          "previous_exact": 278,
+          "nb_blend": 580,
+          "nb_blend_exact": 576,
+          "original_pct": 18.327,
+          "native_pct": 76.096,
+          "qwen_pct": 73.705,
+          "previous_pct": 36.919,
+          "nb_blend_pct": 77.025
+        },
+        "light": {
+          "n": 854,
+          "original": 719,
+          "original_exact": 716,
+          "native": 724,
+          "native_exact": 720,
+          "qwen": 751,
+          "qwen_exact": 747,
+          "previous": 747,
+          "previous_exact": 742,
+          "nb_blend": 782,
+          "nb_blend_exact": 780,
+          "original_pct": 84.192,
+          "native_pct": 84.778,
+          "qwen_pct": 87.939,
+          "previous_pct": 87.471,
+          "nb_blend_pct": 91.569
+        }
+      },
+      "per_page": {
+        "FS_13_157_1": {
+          "dmg_n": 35,
+          "orig": 26,
+          "native": 30,
+          "q512": 30,
+          "nb": 33,
+          "n_slots": 55
+        },
+        "FS_12_52_2": {
+          "dmg_n": 73,
+          "orig": 58,
+          "native": 67,
+          "q512": 66,
+          "nb": 69,
+          "n_slots": 73
+        },
+        "FS_19_511_2": {
+          "dmg_n": 95,
+          "orig": 73,
+          "native": 87,
+          "q512": 90,
+          "nb": 87,
+          "n_slots": 97
+        },
+        "FS_23_99_2": {
+          "dmg_n": 132,
+          "orig": 85,
+          "native": 122,
+          "q512": 126,
+          "nb": 127,
+          "n_slots": 141
+        },
+        "FS_13_108_1": {
+          "dmg_n": 174,
+          "orig": 102,
+          "native": 147,
+          "q512": 155,
+          "nb": 158,
+          "n_slots": 171
+        },
+        "FS_18_886_2": {
+          "dmg_n": 12,
+          "orig": 5,
+          "native": 9,
+          "q512": 9,
+          "nb": 9,
+          "n_slots": 11
+        },
+        "FS_26_610_1": {
+          "dmg_n": 63,
+          "orig": 44,
+          "native": 48,
+          "q512": 49,
+          "nb": 51,
+          "n_slots": 44
+        },
+        "FS_13_559_2": {
+          "dmg_n": 75,
+          "orig": 69,
+          "native": 65,
+          "q512": 71,
+          "nb": 71,
+          "n_slots": 80
+        },
+        "FS_12_39_2": {
+          "dmg_n": 141,
+          "orig": 69,
+          "native": 119,
+          "q512": 117,
+          "nb": 123,
+          "n_slots": 146
+        },
+        "FS_13_376_2": {
+          "dmg_n": 372,
+          "orig": 243,
+          "native": 317,
+          "q512": 334,
+          "nb": 348,
+          "n_slots": 366
+        },
+        "FS_27_518_1": {
+          "dmg_n": 6,
+          "orig": 2,
+          "native": 4,
+          "q512": 3,
+          "nb": 3,
+          "n_slots": 9
+        },
+        "FS_12_626_2": {
+          "dmg_n": 47,
+          "orig": 24,
+          "native": 40,
+          "q512": 38,
+          "nb": 38,
+          "n_slots": 53
+        },
+        "FS_12_582_1": {
+          "dmg_n": 94,
+          "orig": 44,
+          "native": 77,
+          "q512": 77,
+          "nb": 75,
+          "n_slots": 86
+        },
+        "FS_28_524_1": {
+          "dmg_n": 120,
+          "orig": 93,
+          "native": 96,
+          "q512": 101,
+          "nb": 106,
+          "n_slots": 90
+        },
+        "FS_13_121_2": {
+          "dmg_n": 187,
+          "orig": 109,
+          "native": 137,
+          "q512": 152,
+          "nb": 153,
+          "n_slots": 175
+        },
+        "FS_27_541_2": {
+          "dmg_n": 38,
+          "orig": 25,
+          "native": 34,
+          "q512": 30,
+          "nb": 32,
+          "n_slots": 39
+        },
+        "FS_28_485_2": {
+          "dmg_n": 64,
+          "orig": 49,
+          "native": 55,
+          "q512": 53,
+          "nb": 53,
+          "n_slots": 46
+        },
+        "FS_26_454_1": {
+          "dmg_n": 82,
+          "orig": 62,
+          "native": 78,
+          "q512": 76,
+          "nb": 78,
+          "n_slots": 71
+        },
+        "FS_16_215_2": {
+          "dmg_n": 100,
+          "orig": 75,
+          "native": 89,
+          "q512": 88,
+          "nb": 86,
+          "n_slots": 93
+        },
+        "FS_12_577_2": {
+          "dmg_n": 164,
+          "orig": 90,
+          "native": 144,
+          "q512": 149,
+          "nb": 157,
+          "n_slots": 170
+        },
+        "FS_13_510_2": {
+          "dmg_n": 20,
+          "orig": 16,
+          "native": 19,
+          "q512": 20,
+          "nb": 20,
+          "n_slots": 31
+        },
+        "FS_13_98_1": {
+          "dmg_n": 59,
+          "orig": 40,
+          "native": 50,
+          "q512": 53,
+          "nb": 48,
+          "n_slots": 52
+        },
+        "FS_22_41_2": {
+          "dmg_n": 98,
+          "orig": 74,
+          "native": 92,
+          "q512": 90,
+          "nb": 91,
+          "n_slots": 75
+        },
+        "FS_16_362_2": {
+          "dmg_n": 150,
+          "orig": 96,
+          "native": 132,
+          "q512": 134,
+          "nb": 134,
+          "n_slots": 157
+        },
+        "FS_27_221_1": {
+          "dmg_n": 161,
+          "orig": 129,
+          "native": 143,
+          "q512": 143,
+          "nb": 139,
+          "n_slots": 139
+        },
+        "FS_18_37_2": {
+          "dmg_n": 19,
+          "orig": 11,
+          "native": 16,
+          "q512": 15,
+          "nb": 16,
+          "n_slots": 19
+        },
+        "FS_12_34_1": {
+          "dmg_n": 44,
+          "orig": 22,
+          "native": 43,
+          "q512": 43,
+          "nb": 43,
+          "n_slots": 72
+        },
+        "FS_12_86_2": {
+          "dmg_n": 97,
+          "orig": 63,
+          "native": 93,
+          "q512": 92,
+          "nb": 93,
+          "n_slots": 108
+        },
+        "FS_28_555_2": {
+          "dmg_n": 112,
+          "orig": 78,
+          "native": 94,
+          "q512": 91,
+          "nb": 94,
+          "n_slots": 85
+        },
+        "FS_13_89_2": {
+          "dmg_n": 190,
+          "orig": 101,
+          "native": 167,
+          "q512": 168,
+          "nb": 163,
+          "n_slots": 197
+        },
+        "FS_17_311_1": {
+          "dmg_n": 19,
+          "orig": 14,
+          "native": 17,
+          "q512": 18,
+          "nb": 18,
+          "n_slots": 16
+        },
+        "FS_27_546_1": {
+          "dmg_n": 43,
+          "orig": 40,
+          "native": 36,
+          "q512": 39,
+          "nb": 39,
+          "n_slots": 30
+        },
+        "FS_13_463_2": {
+          "dmg_n": 98,
+          "orig": 78,
+          "native": 87,
+          "q512": 87,
+          "nb": 86,
+          "n_slots": 107
+        },
+        "FS_13_32_2": {
+          "dmg_n": 145,
+          "orig": 104,
+          "native": 134,
+          "q512": 131,
+          "nb": 134,
+          "n_slots": 137
+        },
+        "FS_26_64_1": {
+          "dmg_n": 163,
+          "orig": 135,
+          "native": 150,
+          "q512": 149,
+          "nb": 152,
+          "n_slots": 139
+        },
+        "FS_18_868_2": {
+          "dmg_n": 14,
+          "orig": 9,
+          "native": 9,
+          "q512": 10,
+          "nb": 12,
+          "n_slots": 11
+        },
+        "FS_13_66_1": {
+          "dmg_n": 50,
+          "orig": 36,
+          "native": 35,
+          "q512": 41,
+          "nb": 42,
+          "n_slots": 50
+        },
+        "FS_28_538_2": {
+          "dmg_n": 93,
+          "orig": 65,
+          "native": 84,
+          "q512": 85,
+          "nb": 85,
+          "n_slots": 82
+        },
+        "FS_13_51_2": {
+          "dmg_n": 131,
+          "orig": 93,
+          "native": 104,
+          "q512": 108,
+          "nb": 117,
+          "n_slots": 107
+        },
+        "FS_13_357_1": {
+          "dmg_n": 189,
+          "orig": 104,
+          "native": 158,
+          "q512": 163,
+          "nb": 164,
+          "n_slots": 235
+        },
+        "FS_18_520_1": {
+          "dmg_n": 11,
+          "orig": 8,
+          "native": 10,
+          "q512": 10,
+          "nb": 10,
+          "n_slots": 11
+        },
+        "FS_16_546_1": {
+          "dmg_n": 50,
+          "orig": 45,
+          "native": 49,
+          "q512": 48,
+          "nb": 49,
+          "n_slots": 51
+        },
+        "FS_13_291_1": {
+          "dmg_n": 89,
+          "orig": 55,
+          "native": 78,
+          "q512": 81,
+          "nb": 84,
+          "n_slots": 119
+        },
+        "FS_12_421_1": {
+          "dmg_n": 126,
+          "orig": 79,
+          "native": 111,
+          "q512": 110,
+          "nb": 113,
+          "n_slots": 126
+        },
+        "FS_25_166_1": {
+          "dmg_n": 187,
+          "orig": 106,
+          "native": 163,
+          "q512": 165,
+          "nb": 160,
+          "n_slots": 200
+        },
+        "FS_13_412_1": {
+          "dmg_n": 36,
+          "orig": 32,
+          "native": 34,
+          "q512": 35,
+          "nb": 36,
+          "n_slots": 16
+        },
+        "FS_25_1_2": {
+          "dmg_n": 62,
+          "orig": 40,
+          "native": 53,
+          "q512": 53,
+          "nb": 55,
+          "n_slots": 70
+        },
+        "FS_12_628_1": {
+          "dmg_n": 83,
+          "orig": 35,
+          "native": 77,
+          "q512": 71,
+          "nb": 72,
+          "n_slots": 80
+        },
+        "FS_22_2_1": {
+          "dmg_n": 112,
+          "orig": 94,
+          "native": 106,
+          "q512": 105,
+          "nb": 102,
+          "n_slots": 117
+        },
+        "FS_13_83_1": {
+          "dmg_n": 228,
+          "orig": 138,
+          "native": 196,
+          "q512": 207,
+          "nb": 211,
+          "n_slots": 197
+        }
+      },
+      "ocr_s": 97.64
+    },
+    "v4b_retry": {
+      "ocr": {
+        "all": {
+          "n": 23257,
+          "original": 20429,
+          "original_exact": 20399,
+          "native": 21436,
+          "native_exact": 21410,
+          "qwen": 21574,
+          "qwen_exact": 21547,
+          "previous": 21058,
+          "previous_exact": 21028,
+          "nb_blend": 21671,
+          "nb_blend_exact": 21641,
+          "original_pct": 87.84,
+          "native_pct": 92.17,
+          "qwen_pct": 92.763,
+          "previous_pct": 90.545,
+          "nb_blend_pct": 93.181
+        },
+        "intact": {
+          "n": 18304,
+          "original": 17142,
+          "original_exact": 17123,
+          "native": 17131,
+          "native_exact": 17113,
+          "qwen": 17195,
+          "qwen_exact": 17176,
+          "previous": 17172,
+          "previous_exact": 17151,
+          "nb_blend": 17232,
+          "nb_blend_exact": 17212,
+          "original_pct": 93.652,
+          "native_pct": 93.592,
+          "qwen_pct": 93.941,
+          "previous_pct": 93.816,
+          "nb_blend_pct": 94.143
+        },
+        "medium": {
+          "n": 3346,
+          "original": 2430,
+          "original_exact": 2423,
+          "native": 3008,
+          "native_exact": 3004,
+          "qwen": 3073,
+          "qwen_exact": 3072,
+          "previous": 2861,
+          "previous_exact": 2857,
+          "nb_blend": 3077,
+          "nb_blend_exact": 3073,
+          "original_pct": 72.624,
+          "native_pct": 89.898,
+          "qwen_pct": 91.841,
+          "previous_pct": 85.505,
+          "nb_blend_pct": 91.961
+        },
+        "damaged": {
+          "n": 4953,
+          "original": 3287,
+          "original_exact": 3276,
+          "native": 4305,
+          "native_exact": 4297,
+          "qwen": 4379,
+          "qwen_exact": 4371,
+          "previous": 3886,
+          "previous_exact": 3877,
+          "nb_blend": 4439,
+          "nb_blend_exact": 4429,
+          "original_pct": 66.364,
+          "native_pct": 86.917,
+          "qwen_pct": 88.411,
+          "previous_pct": 78.458,
+          "nb_blend_pct": 89.622
+        },
+        "severe": {
+          "n": 753,
+          "original": 138,
+          "original_exact": 137,
+          "native": 573,
+          "native_exact": 573,
+          "qwen": 555,
+          "qwen_exact": 552,
+          "previous": 278,
+          "previous_exact": 278,
+          "nb_blend": 580,
+          "nb_blend_exact": 576,
+          "original_pct": 18.327,
+          "native_pct": 76.096,
+          "qwen_pct": 73.705,
+          "previous_pct": 36.919,
+          "nb_blend_pct": 77.025
+        },
+        "light": {
+          "n": 854,
+          "original": 719,
+          "original_exact": 716,
+          "native": 724,
+          "native_exact": 720,
+          "qwen": 751,
+          "qwen_exact": 747,
+          "previous": 747,
+          "previous_exact": 742,
+          "nb_blend": 782,
+          "nb_blend_exact": 780,
+          "original_pct": 84.192,
+          "native_pct": 84.778,
+          "qwen_pct": 87.939,
+          "previous_pct": 87.471,
+          "nb_blend_pct": 91.569
+        }
+      },
+      "per_page": {
+        "FS_13_157_1": {
+          "dmg_n": 35,
+          "orig": 26,
+          "native": 30,
+          "q512": 30,
+          "nb": 33,
+          "n_slots": 55
+        },
+        "FS_12_52_2": {
+          "dmg_n": 73,
+          "orig": 58,
+          "native": 67,
+          "q512": 66,
+          "nb": 69,
+          "n_slots": 73
+        },
+        "FS_19_511_2": {
+          "dmg_n": 95,
+          "orig": 73,
+          "native": 87,
+          "q512": 90,
+          "nb": 87,
+          "n_slots": 97
+        },
+        "FS_23_99_2": {
+          "dmg_n": 132,
+          "orig": 85,
+          "native": 122,
+          "q512": 126,
+          "nb": 127,
+          "n_slots": 141
+        },
+        "FS_13_108_1": {
+          "dmg_n": 174,
+          "orig": 102,
+          "native": 147,
+          "q512": 155,
+          "nb": 158,
+          "n_slots": 171
+        },
+        "FS_18_886_2": {
+          "dmg_n": 12,
+          "orig": 5,
+          "native": 9,
+          "q512": 9,
+          "nb": 9,
+          "n_slots": 11
+        },
+        "FS_26_610_1": {
+          "dmg_n": 63,
+          "orig": 44,
+          "native": 48,
+          "q512": 49,
+          "nb": 51,
+          "n_slots": 44
+        },
+        "FS_13_559_2": {
+          "dmg_n": 75,
+          "orig": 69,
+          "native": 65,
+          "q512": 71,
+          "nb": 71,
+          "n_slots": 80
+        },
+        "FS_12_39_2": {
+          "dmg_n": 141,
+          "orig": 69,
+          "native": 119,
+          "q512": 117,
+          "nb": 123,
+          "n_slots": 146
+        },
+        "FS_13_376_2": {
+          "dmg_n": 372,
+          "orig": 243,
+          "native": 317,
+          "q512": 334,
+          "nb": 348,
+          "n_slots": 366
+        },
+        "FS_27_518_1": {
+          "dmg_n": 6,
+          "orig": 2,
+          "native": 4,
+          "q512": 3,
+          "nb": 3,
+          "n_slots": 9
+        },
+        "FS_12_626_2": {
+          "dmg_n": 47,
+          "orig": 24,
+          "native": 40,
+          "q512": 38,
+          "nb": 38,
+          "n_slots": 53
+        },
+        "FS_12_582_1": {
+          "dmg_n": 94,
+          "orig": 44,
+          "native": 77,
+          "q512": 77,
+          "nb": 75,
+          "n_slots": 86
+        },
+        "FS_28_524_1": {
+          "dmg_n": 120,
+          "orig": 93,
+          "native": 96,
+          "q512": 101,
+          "nb": 106,
+          "n_slots": 90
+        },
+        "FS_13_121_2": {
+          "dmg_n": 187,
+          "orig": 109,
+          "native": 137,
+          "q512": 152,
+          "nb": 153,
+          "n_slots": 175
+        },
+        "FS_27_541_2": {
+          "dmg_n": 38,
+          "orig": 25,
+          "native": 34,
+          "q512": 30,
+          "nb": 32,
+          "n_slots": 39
+        },
+        "FS_28_485_2": {
+          "dmg_n": 64,
+          "orig": 49,
+          "native": 55,
+          "q512": 53,
+          "nb": 53,
+          "n_slots": 46
+        },
+        "FS_26_454_1": {
+          "dmg_n": 82,
+          "orig": 62,
+          "native": 78,
+          "q512": 76,
+          "nb": 78,
+          "n_slots": 71
+        },
+        "FS_16_215_2": {
+          "dmg_n": 100,
+          "orig": 75,
+          "native": 89,
+          "q512": 88,
+          "nb": 86,
+          "n_slots": 93
+        },
+        "FS_12_577_2": {
+          "dmg_n": 164,
+          "orig": 90,
+          "native": 144,
+          "q512": 149,
+          "nb": 157,
+          "n_slots": 170
+        },
+        "FS_13_510_2": {
+          "dmg_n": 20,
+          "orig": 16,
+          "native": 19,
+          "q512": 20,
+          "nb": 20,
+          "n_slots": 31
+        },
+        "FS_13_98_1": {
+          "dmg_n": 59,
+          "orig": 40,
+          "native": 50,
+          "q512": 53,
+          "nb": 48,
+          "n_slots": 52
+        },
+        "FS_22_41_2": {
+          "dmg_n": 98,
+          "orig": 74,
+          "native": 92,
+          "q512": 90,
+          "nb": 91,
+          "n_slots": 75
+        },
+        "FS_16_362_2": {
+          "dmg_n": 150,
+          "orig": 96,
+          "native": 132,
+          "q512": 134,
+          "nb": 134,
+          "n_slots": 157
+        },
+        "FS_27_221_1": {
+          "dmg_n": 161,
+          "orig": 129,
+          "native": 143,
+          "q512": 143,
+          "nb": 139,
+          "n_slots": 139
+        },
+        "FS_18_37_2": {
+          "dmg_n": 19,
+          "orig": 11,
+          "native": 16,
+          "q512": 15,
+          "nb": 16,
+          "n_slots": 19
+        },
+        "FS_12_34_1": {
+          "dmg_n": 44,
+          "orig": 22,
+          "native": 43,
+          "q512": 43,
+          "nb": 43,
+          "n_slots": 72
+        },
+        "FS_12_86_2": {
+          "dmg_n": 97,
+          "orig": 63,
+          "native": 93,
+          "q512": 92,
+          "nb": 93,
+          "n_slots": 108
+        },
+        "FS_28_555_2": {
+          "dmg_n": 112,
+          "orig": 78,
+          "native": 94,
+          "q512": 91,
+          "nb": 94,
+          "n_slots": 85
+        },
+        "FS_13_89_2": {
+          "dmg_n": 190,
+          "orig": 101,
+          "native": 167,
+          "q512": 168,
+          "nb": 163,
+          "n_slots": 197
+        },
+        "FS_17_311_1": {
+          "dmg_n": 19,
+          "orig": 14,
+          "native": 17,
+          "q512": 18,
+          "nb": 18,
+          "n_slots": 16
+        },
+        "FS_27_546_1": {
+          "dmg_n": 43,
+          "orig": 40,
+          "native": 36,
+          "q512": 39,
+          "nb": 39,
+          "n_slots": 30
+        },
+        "FS_13_463_2": {
+          "dmg_n": 98,
+          "orig": 78,
+          "native": 87,
+          "q512": 87,
+          "nb": 86,
+          "n_slots": 107
+        },
+        "FS_13_32_2": {
+          "dmg_n": 145,
+          "orig": 104,
+          "native": 134,
+          "q512": 131,
+          "nb": 134,
+          "n_slots": 137
+        },
+        "FS_26_64_1": {
+          "dmg_n": 163,
+          "orig": 135,
+          "native": 150,
+          "q512": 149,
+          "nb": 152,
+          "n_slots": 139
+        },
+        "FS_18_868_2": {
+          "dmg_n": 14,
+          "orig": 9,
+          "native": 9,
+          "q512": 10,
+          "nb": 12,
+          "n_slots": 11
+        },
+        "FS_13_66_1": {
+          "dmg_n": 50,
+          "orig": 36,
+          "native": 35,
+          "q512": 41,
+          "nb": 42,
+          "n_slots": 50
+        },
+        "FS_28_538_2": {
+          "dmg_n": 93,
+          "orig": 65,
+          "native": 84,
+          "q512": 85,
+          "nb": 85,
+          "n_slots": 82
+        },
+        "FS_13_51_2": {
+          "dmg_n": 131,
+          "orig": 93,
+          "native": 104,
+          "q512": 108,
+          "nb": 117,
+          "n_slots": 107
+        },
+        "FS_13_357_1": {
+          "dmg_n": 189,
+          "orig": 104,
+          "native": 158,
+          "q512": 163,
+          "nb": 164,
+          "n_slots": 235
+        },
+        "FS_18_520_1": {
+          "dmg_n": 11,
+          "orig": 8,
+          "native": 10,
+          "q512": 10,
+          "nb": 10,
+          "n_slots": 11
+        },
+        "FS_16_546_1": {
+          "dmg_n": 50,
+          "orig": 45,
+          "native": 49,
+          "q512": 48,
+          "nb": 49,
+          "n_slots": 51
+        },
+        "FS_13_291_1": {
+          "dmg_n": 89,
+          "orig": 55,
+          "native": 78,
+          "q512": 81,
+          "nb": 84,
+          "n_slots": 119
+        },
+        "FS_12_421_1": {
+          "dmg_n": 126,
+          "orig": 79,
+          "native": 111,
+          "q512": 110,
+          "nb": 113,
+          "n_slots": 126
+        },
+        "FS_25_166_1": {
+          "dmg_n": 187,
+          "orig": 106,
+          "native": 163,
+          "q512": 165,
+          "nb": 160,
+          "n_slots": 200
+        },
+        "FS_13_412_1": {
+          "dmg_n": 36,
+          "orig": 32,
+          "native": 34,
+          "q512": 35,
+          "nb": 36,
+          "n_slots": 16
+        },
+        "FS_25_1_2": {
+          "dmg_n": 62,
+          "orig": 40,
+          "native": 53,
+          "q512": 53,
+          "nb": 55,
+          "n_slots": 70
+        },
+        "FS_12_628_1": {
+          "dmg_n": 83,
+          "orig": 35,
+          "native": 77,
+          "q512": 71,
+          "nb": 72,
+          "n_slots": 80
+        },
+        "FS_22_2_1": {
+          "dmg_n": 112,
+          "orig": 94,
+          "native": 106,
+          "q512": 105,
+          "nb": 102,
+          "n_slots": 117
+        },
+        "FS_13_83_1": {
+          "dmg_n": 228,
+          "orig": 138,
+          "native": 196,
+          "q512": 207,
+          "nb": 211,
+          "n_slots": 197
+        }
+      },
+      "ocr_s": 98.36
+    },
+    "n_retried": 438,
+    "n_upgraded": 0
+  }
+}

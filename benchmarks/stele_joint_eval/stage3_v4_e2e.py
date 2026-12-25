@@ -695,7 +695,10 @@ def run_stage4_qwen256(
                         side = ci[4]
                         im_s = im_256.convert("L").resize((side, side), Image.BICUBIC)
                         gx1, gy1, gx2, gy2 = ci[0], ci[1], ci[2], ci[3]
-                        eval_crops.append(255 - np.asarray(im_s, dtype=np.uint8)[gy1:gy2, gx1:gx2])
+                        bx1, by1, bx2, by2 = [int(round(val)) for val in b["slots"][ri["si"]]["target_bbox"]]
+                        lx1, ly1 = max(0, bx1 - gx1), max(0, by1 - gy1)
+                        lx2, ly2 = min(side, bx2 - gx1), min(side, by2 - gy1)
+                        eval_crops.append(255 - np.asarray(im_s, dtype=np.uint8)[ly1:ly2, lx1:lx2])
                     chars, probs = rm.recognize_crops(eval_crops, bs=32)
                     for ri, im_256, c_top, p_top in zip(retry_items, cand_seeds[sd], chars, probs, strict=True):
                         tgt = ri["tgt"]
