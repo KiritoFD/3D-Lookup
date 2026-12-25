@@ -181,6 +181,13 @@ def make_synth_relief_batch(
     return out
 
 
+def _render_eta(renderer: nn.Module, d_inward: torch.Tensor, eta: dict[str, torch.Tensor]) -> torch.Tensor:
+    keys = ("tau", "temp", "ink", "black", "paper", "stain", "psf", "gamma")
+    theta = {k: eta[k] for k in keys if k in eta}
+    out = renderer(-d_inward.float(), **theta)
+    return (out["I"] if isinstance(out, dict) else out[0]).clamp(0.0, 1.0)
+
+
 def render_random_eta(
     renderer: nn.Module,
     d_gt: torch.Tensor,
@@ -229,9 +236,7 @@ def render_random_eta(
         "gamma": torch.full((B, 1, 1, 1), cr["gamma"], device=dev),
         "stain": stain,
     }
-    out = renderer(-d_gt, eta)
-    y = out["I"] if isinstance(out, dict) else out[0]
-    return y.clamp(0.0, 1.0), eta
+    return _render_eta(renderer, d_gt, eta), eta
 
 
 def depth_normal_loss(d_pred: torch.Tensor, d_gt: torch.Tensor) -> tuple[torch.Tensor, float, float]:
@@ -273,8 +278,7 @@ def evaluate_arm(
         with torch.amp.autocast("cuda", dtype=torch.bfloat16):
             d_p, eta_p = model(yb)
         d_f = d_p.float()
-        rec = renderer(-d_f, eta_p)
-        y_rec = rec["I"] if isinstance(rec, dict) else rec[0]
+        y_rec = _render_eta(renderer, d_f, eta_p)
         robs_vals.append(float(F.l1_loss(y_rec, yb).item()))
         edge_vals.append(float(eta_p["edge_touch"].item()))
         # Per-patch corr(Y, D)
@@ -345,6 +349,28 @@ def main() -> None:
     args = ap.parse_args()
 
     sys.path.insert(0, str(args.pkg_dir))
+    # Allow running standalone without pulling full simulator_v3 (only BOUNDS from rubbing_cpu is needed by inverse.py)
+    import types
+    if "benchmarks.stele_joint_eval.degradation_sim.simulator_v3" not in sys.modules:
+        try:
+            import benchmarks.stele_joint_eval.degradation_sim.simulator_v3  # noqa: F401
+        except ModuleNotFoundError:
+            for mod_name in (
+                "benchmarks",
+                "benchmarks.stele_joint_eval",
+                "benchmarks.stele_joint_eval.degradation_sim",
+                "benchmarks.stele_joint_eval.degradation_sim.simulator_v3",
+            ):
+                sys.modules.setdefault(mod_name, types.ModuleType(mod_name))
+            class _AnyAttrMeta(type):
+                def __getattr__(cls, _name):
+                    return None
+
+            class _StubScene(metaclass=_AnyAttrMeta):
+                pass
+
+            sys.modules["benchmarks.stele_joint_eval.degradation_sim.simulator_v3"].FractureFloorScene = _StubScene
+            sys.modules["benchmarks.stele_joint_eval.degradation_sim.simulator_v3"]._field = None
     from stele_train.rubbing_torch import Renderer
     from stele_train.yd_net import YDNet
 
@@ -372,8 +398,7 @@ def main() -> None:
             cv2.circle(st[bi, 0], (args.crop_size // 2, args.crop_size // 2), 36, 1.0, -1)
             st[bi, 0] = cv2.GaussianBlur(st[bi, 0], (21, 21), 6.0) * 0.35
         eta_p["stain"] = torch.from_numpy(st).to(device)
-        out_sp = renderer(-d_zero, eta_p)
-        phantom_spot_y = (out_sp["I"] if isinstance(out_sp, dict) else out_sp[0]).clamp(0.0, 1.0).cpu()
+        phantom_spot_y = _render_eta(renderer, d_zero, eta_p).cpu()
         phantom_flat_y = phantom_flat_y.cpu()
 
     def build_model(v4_head: bool) -> nn.Module:
@@ -445,8 +470,7 @@ def main() -> None:
                     d_p2, _ = model(y2)
 
             loss_sup, _, _ = depth_normal_loss(d_p1.float(), d_gt)
-            rec_r = renderer(-d_pr.float(), eta_pr)
-            y_rec_r = rec_r["I"] if isinstance(rec_r, dict) else rec_r[0]
+            y_rec_r = _render_eta(renderer, d_pr.float(), eta_pr)
             loss_robs = F.l1_loss(y_rec_r, y_real)
             # Gentle interior prior on g_raw to keep parameters away from hard sigmoid walls unless physically needed
             g_r = eta_pr["g_raw"]
