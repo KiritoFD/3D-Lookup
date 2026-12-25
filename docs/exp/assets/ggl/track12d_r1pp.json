@@ -1,0 +1,125 @@
+{
+  "R0_Frozen_256": {
+    "renderer_params": 0,
+    "wall_s": 193.6,
+    "size": 256,
+    "final": {
+      "real_r_obs_l1": 0.07471,
+      "real_corr_Y_D": 0.8492,
+      "real_eta_edge_touch": 0.0208,
+      "real_D_p15": 0.0025,
+      "real_D_p90": 0.9903,
+      "stroke_to_stone_snr": 15.12,
+      "synth_depth_l1": 0.00995,
+      "synth_normal_deg": 0.554,
+      "multi_ink_invar_l1": 0.00358,
+      "phantom_ink_spot_mean": 0.03389,
+      "phantom_ink_spot_p95": 0.20092,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.3730028508842547
+      }
+    }
+  },
+  "R1_Global7_lrPhys8e3_256": {
+    "renderer_params": 7,
+    "wall_s": 195.4,
+    "size": 256,
+    "final": {
+      "real_r_obs_l1": 0.05295,
+      "real_corr_Y_D": 0.8448,
+      "real_eta_edge_touch": 0.0208,
+      "real_D_p15": 0.0025,
+      "real_D_p90": 0.8216,
+      "stroke_to_stone_snr": 13.749,
+      "synth_depth_l1": 0.01013,
+      "synth_normal_deg": 0.552,
+      "multi_ink_invar_l1": 0.00378,
+      "phantom_ink_spot_mean": 0.03325,
+      "phantom_ink_spot_p95": 0.18428,
+      "learned_phys": {
+        "tau": 0.1218,
+        "temp": 0.0677,
+        "psf": 0.5918,
+        "gamma": 1.4389,
+        "scale_w": [
+          0.237,
+          0.276,
+          0.488
+        ]
+      }
+    }
+  },
+  "R1p_Det13_lrPhys8e3_256": {
+    "renderer_params": 13,
+    "wall_s": 218.9,
+    "size": 256,
+    "final": {
+      "real_r_obs_l1": 0.03722,
+      "real_corr_Y_D": 0.8785,
+      "real_eta_edge_touch": 0.0208,
+      "real_D_p15": 0.0027,
+      "real_D_p90": 0.6264,
+      "stroke_to_stone_snr": 25.291,
+      "synth_depth_l1": 0.01033,
+      "synth_normal_deg": 0.553,
+      "multi_ink_invar_l1": 0.00388,
+      "phantom_ink_spot_mean": 0.03121,
+      "phantom_ink_spot_p95": 0.19148,
+      "learned_phys": {
+        "tau": 0.1321,
+        "temp": 0.072,
+        "psf": 0.595,
+        "gamma": 1.4874,
+        "scale_w": [
+          0.221,
+          0.332,
+          0.447
+        ],
+        "drop_u": -0.133,
+        "sigma_ink": 0.4278,
+        "alpha_ink": 0.9782,
+        "c_depth": -0.0193,
+        "c_slope": -0.0158,
+        "c_gap2": -0.0031
+      }
+    }
+  },
+  "R1pp_Det13_lrPhys8e3_512": {
+    "renderer_params": 13,
+    "wall_s": 250.2,
+    "size": 512,
+    "final": {
+      "real_r_obs_l1": 0.04222,
+      "real_corr_Y_D": 0.7476,
+      "real_eta_edge_touch": 0.0208,
+      "real_D_p15": 0.0017,
+      "real_D_p90": 0.7464,
+      "stroke_to_stone_snr": 29.595,
+      "synth_depth_l1": 0.00653,
+      "synth_normal_deg": 0.552,
+      "multi_ink_invar_l1": 0.00222,
+      "phantom_ink_spot_mean": 0.04538,
+      "phantom_ink_spot_p95": 0.39487,
+      "learned_phys": {
+        "tau": 0.1549,
+        "temp": 0.0753,
+        "psf": 0.6067,
+        "gamma": 1.4621,
+        "scale_w": [
+          0.282,
+          0.246,
+          0.472
+        ],
+        "drop_u": -0.1813,
+        "sigma_ink": 0.4461,
+        "alpha_ink": 0.9425,
+        "c_depth": -0.0083,
+        "c_slope": -0.0058,
+        "c_gap2": -0.0163
+      }
+    }
+  }
+}
