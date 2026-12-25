@@ -72,7 +72,8 @@ def main() -> None:
     crops = [c for b in bundles for c in b["crop_paths"]]
     print(f"[Qwen {args.size}^2 HSR50] pages={len(pids)} slots={len(prompts)} dit_bs={args.dit_bs} lora={args.lora.name}", flush=True)
 
-    prefix_hs, ipm_prefix, suf_hs_list, t1 = rq.encode_novit_suffixes(prompts, TE_DIR, device)
+    img_tok_count = (args.size // 32) ** 2
+    prefix_hs, ipm_prefix, suf_hs_list, t1 = rq.encode_novit_suffixes(prompts, TE_DIR, device, img_tok_count=img_tok_count)
     cond_all, lh, lw, t2 = rq.vae_encode_all(crops, MODEL_DIR, device, size=args.size, vae_bs=64)
     out_all, t3 = rq.dit_denoise_all(
         cond_all, lh, lw, prefix_hs, ipm_prefix, suf_hs_list,
