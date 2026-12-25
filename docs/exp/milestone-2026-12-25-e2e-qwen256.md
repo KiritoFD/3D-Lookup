@@ -46,16 +46,22 @@
 
 ---
 
-## 四、线上 Serve 显存预算与卡数规划（不含 VLM 卡）
+## 四、线上双卡 Serve 实测验收（不动 `GPU 0/1/2/3` 现有进程，已上线常驻）
 
-按实测模型体积与峰值显存（VLM 常驻独立 `3090`，全库大正藏索引纯 CPU 约 `2.5 GB` 内存）：
+服务入口 [stele_v3_serve.py](../../benchmarks/stele_joint_eval/stele_v3_serve.py) 与运维脚本 [stele_serve_ctl.sh](../../scripts/stele_serve_ctl.sh) 已在 `4094` 实机跑通（监听 `http://127.0.0.1:18256`，不干扰 `GPU 2/3` 训练与 `GPU 0/1` 原有占用）：
 
-| 组件 | 权重体积 | 峰值显存 | 运行设备建议 |
-| --- | :---: | :---: | --- |
-| `Qwen-Image 256² BF16 DiT`（合并 LoRA）+ `VAE` | `14.0 + 0.65 GB` | **`~16.5 GB`** (`dit_bs=16`) | **`GPU 0`**（余 `~7.5 GB`） |
-| `Qwen3-VL-NoViT`（纯 BF16 文本编码器） | `15.1 GB` | `~16.2 GB` | **`GPU 1`** |
-| `AutoHDR det_model + reg_model` | `~3.4 GB` | `~3.4 GB` | **`GPU 1`** |
-| `YD-Net + V2_D_full + C4_convnext_t_y_yd` | `0.17 GB` | `~2.0 GB` | **`GPU 1`** |
+| 设备 | 驻留组件 | 实测显存状态（当前空余基线 `GPU0 18.7G / GPU1 5.6G`） |
+| --- | --- | --- |
+| **`GPU 1`（常驻前端）** | 复用 `:12348` `det_model`（`0` 新增）+ `reg_model` + `YD-Net P5` + `V2_D_full` + `C4` | 仅新增 `~2.0 GB`，服务态仍余 **`3.51 GB`** 空闲 |
+| **`GPU 0`（零拷贝秒级交替）** | `PinnedReadOnlySwapper` 依托 `209 GiB` 锁页内存交替 `NoViT (15.1G)` ↔ `VAE (0.65G)` ↔ `DiT (14.0G)` | 推理峰值 **`15.83 GB`**（零 OOM），闲时回落 **`18.01 GB`** 空闲（0 泄漏） |
+| **CPU + `3090`** | 全库大正藏 `T01–T32`（`2.5 GB` RAM，`0.25 s/页`）+ `3090` 约束 VLM（断连自动降级 `fast`） | `NoViT + DiT` 四次切入切出总开销仅 **`2.06 s/页`**（`in 0.72/0.63s`, `out 0.38/0.34s`） |
 
-- **结论（能否只用 `GPU 0 + GPU 1`）**：**完全可以！** 只要 `GPU 0` 与 `GPU 1` 各自清出空卡（当前两卡分别还有 `5.4 GB` / `18.5 GB` 外部占用需先释放），**2 张 24 GB 卡即可全常驻、零卸载切换地完整 Serve**（`GPU 0` 专跑 `DiT+VAE` 峰值 `~16.5 GB`；`GPU 1` 串行跑前端小模型与 `NoViT` 峰值 `~21.5 GB`，若对 `NoViT` 做 `INT8` 量化可再省 `~7 GB`）。
-- **单卡兜底方案**：若极端情况只剩 1 张 24 GB 卡，可通过按页换出 `NoViT`（每页多 `~5 s` 加载）单卡运行；生产推荐 **2 卡全常驻**（不动 `GPU 2/3`）。
+- **双页连续 HTTP 实测**：
+  - `FS_13_157_1`（`mode=v3b`, `53` 槽, `T19n0956`）：端到端 **`56.77 s`**，与离线 `Stage3-v3b` 像素平均绝对差仅 **`0.16 / 255`**；
+  - `FS_12_52_2`（`mode=fast`, `71` 槽, `T13n0423`）：端到端 **`61.23 s`**，连续调用前后 `GPU 0/1` 显存逐字节零泄漏。
+- **一键启停与调用**：
+  ```bash
+  bash /root/Test/scripts/stele_serve_ctl.sh start|stop|restart|status|health|logs
+  bash /root/Test/scripts/stele_serve_ctl.sh restore /path/to/page.png v3b /tmp/out
+  # 或直接 HTTP POST http://127.0.0.1:18256/restore  {"image_path":"...","mode":"v3b|v3a|fast","out_dir":"..."}
+  ```
