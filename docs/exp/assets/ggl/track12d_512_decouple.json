@@ -1,0 +1,410 @@
+{
+  "P0_Legacy_Frozen": {
+    "flags": {
+      "bridge": false,
+      "local_tau": false,
+      "mod_blur": false
+    },
+    "wall_s": 245.4,
+    "history": [
+      {
+        "step": 450,
+        "real_r_obs_l1": 0.07516,
+        "real_corr_Y_D": 0.7308,
+        "real_eta_edge_touch": 0.0,
+        "real_D_p15": 0.0003,
+        "real_D_p90": 0.9884,
+        "stroke_to_stone_snr": 11.25,
+        "synth_depth_l1": 0.00752,
+        "synth_normal_deg": 0.609,
+        "multi_ink_invar_l1": 0.00282,
+        "phantom_ink_spot_mean": 0.03052,
+        "phantom_ink_spot_p95": 0.05355,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.95,
+          "gamma": 1.373,
+          "scale_w": [
+            0.333,
+            0.333,
+            0.333
+          ],
+          "drop_u": 0.0,
+          "sigma_ink": 0.7,
+          "alpha_ink": 1.0,
+          "c_depth": 0.0,
+          "c_slope": 0.0,
+          "c_gap2": 0.0
+        }
+      },
+      {
+        "step": 900,
+        "real_r_obs_l1": 0.07542,
+        "real_corr_Y_D": 0.7127,
+        "real_eta_edge_touch": 0.0,
+        "real_D_p15": 0.0019,
+        "real_D_p90": 0.9419,
+        "stroke_to_stone_snr": 15.518,
+        "synth_depth_l1": 0.00675,
+        "synth_normal_deg": 0.563,
+        "multi_ink_invar_l1": 0.00212,
+        "phantom_ink_spot_mean": 0.03897,
+        "phantom_ink_spot_p95": 0.24629,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.95,
+          "gamma": 1.373,
+          "scale_w": [
+            0.333,
+            0.333,
+            0.333
+          ],
+          "drop_u": 0.0,
+          "sigma_ink": 0.7,
+          "alpha_ink": 1.0,
+          "c_depth": 0.0,
+          "c_slope": 0.0,
+          "c_gap2": 0.0
+        }
+      }
+    ],
+    "final": {
+      "real_r_obs_l1": 0.07542,
+      "real_corr_Y_D": 0.7127,
+      "real_eta_edge_touch": 0.0,
+      "real_D_p15": 0.0019,
+      "real_D_p90": 0.9419,
+      "stroke_to_stone_snr": 15.518,
+      "synth_depth_l1": 0.00675,
+      "synth_normal_deg": 0.563,
+      "multi_ink_invar_l1": 0.00212,
+      "phantom_ink_spot_mean": 0.03897,
+      "phantom_ink_spot_p95": 0.24629,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.373,
+        "scale_w": [
+          0.333,
+          0.333,
+          0.333
+        ],
+        "drop_u": 0.0,
+        "sigma_ink": 0.7,
+        "alpha_ink": 1.0,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0
+      }
+    }
+  },
+  "P1_Bridge_Only": {
+    "flags": {
+      "bridge": true,
+      "local_tau": false,
+      "mod_blur": false
+    },
+    "wall_s": 244.5,
+    "history": [
+      {
+        "step": 450,
+        "real_r_obs_l1": 0.07868,
+        "real_corr_Y_D": 0.7256,
+        "real_eta_edge_touch": 0.0,
+        "real_D_p15": 0.0085,
+        "real_D_p90": 0.8589,
+        "stroke_to_stone_snr": 10.553,
+        "synth_depth_l1": 0.00741,
+        "synth_normal_deg": 0.591,
+        "multi_ink_invar_l1": 0.0026,
+        "phantom_ink_spot_mean": 0.03651,
+        "phantom_ink_spot_p95": 0.17937,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.95,
+          "gamma": 1.373,
+          "scale_w": [
+            0.26,
+            0.26,
+            0.48
+          ],
+          "drop_u": -0.16,
+          "sigma_ink": 0.7,
+          "alpha_ink": 1.0,
+          "c_depth": 0.0,
+          "c_slope": 0.0,
+          "c_gap2": 0.0
+        }
+      },
+      {
+        "step": 900,
+        "real_r_obs_l1": 0.07608,
+        "real_corr_Y_D": 0.7625,
+        "real_eta_edge_touch": 0.0,
+        "real_D_p15": 0.0027,
+        "real_D_p90": 0.8217,
+        "stroke_to_stone_snr": 12.422,
+        "synth_depth_l1": 0.00682,
+        "synth_normal_deg": 0.56,
+        "multi_ink_invar_l1": 0.00213,
+        "phantom_ink_spot_mean": 0.04615,
+        "phantom_ink_spot_p95": 0.3394,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.95,
+          "gamma": 1.373,
+          "scale_w": [
+            0.26,
+            0.26,
+            0.48
+          ],
+          "drop_u": -0.16,
+          "sigma_ink": 0.7,
+          "alpha_ink": 1.0,
+          "c_depth": 0.0,
+          "c_slope": 0.0,
+          "c_gap2": 0.0
+        }
+      }
+    ],
+    "final": {
+      "real_r_obs_l1": 0.07608,
+      "real_corr_Y_D": 0.7625,
+      "real_eta_edge_touch": 0.0,
+      "real_D_p15": 0.0027,
+      "real_D_p90": 0.8217,
+      "stroke_to_stone_snr": 12.422,
+      "synth_depth_l1": 0.00682,
+      "synth_normal_deg": 0.56,
+      "multi_ink_invar_l1": 0.00213,
+      "phantom_ink_spot_mean": 0.04615,
+      "phantom_ink_spot_p95": 0.3394,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.373,
+        "scale_w": [
+          0.26,
+          0.26,
+          0.48
+        ],
+        "drop_u": -0.16,
+        "sigma_ink": 0.7,
+        "alpha_ink": 1.0,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0
+      }
+    }
+  },
+  "P2_Bridge_LocalTau": {
+    "flags": {
+      "bridge": true,
+      "local_tau": true,
+      "mod_blur": false
+    },
+    "wall_s": 244.5,
+    "history": [
+      {
+        "step": 450,
+        "real_r_obs_l1": 0.0796,
+        "real_corr_Y_D": 0.7135,
+        "real_eta_edge_touch": 0.0625,
+        "real_D_p15": -0.0007,
+        "real_D_p90": 0.856,
+        "stroke_to_stone_snr": 8.329,
+        "synth_depth_l1": 0.0072,
+        "synth_normal_deg": 0.579,
+        "multi_ink_invar_l1": 0.00239,
+        "phantom_ink_spot_mean": 0.03502,
+        "phantom_ink_spot_p95": 0.10358,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.95,
+          "gamma": 1.373,
+          "scale_w": [
+            0.26,
+            0.26,
+            0.48
+          ],
+          "drop_u": -0.16,
+          "sigma_ink": 0.7,
+          "alpha_ink": 1.0,
+          "c_depth": -0.01,
+          "c_slope": -0.008,
+          "c_gap2": -0.015
+        }
+      },
+      {
+        "step": 900,
+        "real_r_obs_l1": 0.07483,
+        "real_corr_Y_D": 0.839,
+        "real_eta_edge_touch": 0.0,
+        "real_D_p15": -0.0013,
+        "real_D_p90": 0.8224,
+        "stroke_to_stone_snr": 8.465,
+        "synth_depth_l1": 0.00671,
+        "synth_normal_deg": 0.561,
+        "multi_ink_invar_l1": 0.00209,
+        "phantom_ink_spot_mean": 0.06037,
+        "phantom_ink_spot_p95": 0.53112,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.95,
+          "gamma": 1.373,
+          "scale_w": [
+            0.26,
+            0.26,
+            0.48
+          ],
+          "drop_u": -0.16,
+          "sigma_ink": 0.7,
+          "alpha_ink": 1.0,
+          "c_depth": -0.01,
+          "c_slope": -0.008,
+          "c_gap2": -0.015
+        }
+      }
+    ],
+    "final": {
+      "real_r_obs_l1": 0.07483,
+      "real_corr_Y_D": 0.839,
+      "real_eta_edge_touch": 0.0,
+      "real_D_p15": -0.0013,
+      "real_D_p90": 0.8224,
+      "stroke_to_stone_snr": 8.465,
+      "synth_depth_l1": 0.00671,
+      "synth_normal_deg": 0.561,
+      "multi_ink_invar_l1": 0.00209,
+      "phantom_ink_spot_mean": 0.06037,
+      "phantom_ink_spot_p95": 0.53112,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.373,
+        "scale_w": [
+          0.26,
+          0.26,
+          0.48
+        ],
+        "drop_u": -0.16,
+        "sigma_ink": 0.7,
+        "alpha_ink": 1.0,
+        "c_depth": -0.01,
+        "c_slope": -0.008,
+        "c_gap2": -0.015
+      }
+    }
+  },
+  "P3_Bridge_LocalTau_ModBlur": {
+    "flags": {
+      "bridge": true,
+      "local_tau": true,
+      "mod_blur": true
+    },
+    "wall_s": 243.6,
+    "history": [
+      {
+        "step": 450,
+        "real_r_obs_l1": 0.06148,
+        "real_corr_Y_D": 0.6635,
+        "real_eta_edge_touch": 0.0,
+        "real_D_p15": 0.0137,
+        "real_D_p90": 0.7665,
+        "stroke_to_stone_snr": 17.478,
+        "synth_depth_l1": 0.00904,
+        "synth_normal_deg": 0.61,
+        "multi_ink_invar_l1": 0.0023,
+        "phantom_ink_spot_mean": 0.03962,
+        "phantom_ink_spot_p95": 0.26582,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.75,
+          "gamma": 1.373,
+          "scale_w": [
+            0.26,
+            0.26,
+            0.48
+          ],
+          "drop_u": -0.16,
+          "sigma_ink": 0.55,
+          "alpha_ink": 1.0,
+          "c_depth": -0.01,
+          "c_slope": -0.008,
+          "c_gap2": -0.015
+        }
+      },
+      {
+        "step": 900,
+        "real_r_obs_l1": 0.05823,
+        "real_corr_Y_D": 0.6705,
+        "real_eta_edge_touch": 0.0,
+        "real_D_p15": 0.003,
+        "real_D_p90": 0.7375,
+        "stroke_to_stone_snr": 18.549,
+        "synth_depth_l1": 0.00662,
+        "synth_normal_deg": 0.554,
+        "multi_ink_invar_l1": 0.00218,
+        "phantom_ink_spot_mean": 0.03209,
+        "phantom_ink_spot_p95": 0.19925,
+        "learned_phys": {
+          "tau": 0.17,
+          "temp": 0.055,
+          "psf": 0.75,
+          "gamma": 1.373,
+          "scale_w": [
+            0.26,
+            0.26,
+            0.48
+          ],
+          "drop_u": -0.16,
+          "sigma_ink": 0.55,
+          "alpha_ink": 1.0,
+          "c_depth": -0.01,
+          "c_slope": -0.008,
+          "c_gap2": -0.015
+        }
+      }
+    ],
+    "final": {
+      "real_r_obs_l1": 0.05823,
+      "real_corr_Y_D": 0.6705,
+      "real_eta_edge_touch": 0.0,
+      "real_D_p15": 0.003,
+      "real_D_p90": 0.7375,
+      "stroke_to_stone_snr": 18.549,
+      "synth_depth_l1": 0.00662,
+      "synth_normal_deg": 0.554,
+      "multi_ink_invar_l1": 0.00218,
+      "phantom_ink_spot_mean": 0.03209,
+      "phantom_ink_spot_p95": 0.19925,
+      "learned_phys": {
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.75,
+        "gamma": 1.373,
+        "scale_w": [
+          0.26,
+          0.26,
+          0.48
+        ],
+        "drop_u": -0.16,
+        "sigma_ink": 0.55,
+        "alpha_ink": 1.0,
+        "c_depth": -0.01,
+        "c_slope": -0.008,
+        "c_gap2": -0.015
+      }
+    }
+  }
+}
