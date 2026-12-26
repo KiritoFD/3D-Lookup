@@ -1,0 +1,72 @@
+{
+  "val": {
+    "n": 50572,
+    "wall_s": 133.1,
+    "all_exact": 72.95,
+    "all_trad": 73.07,
+    "all_top5": 83.86,
+    "dmg_exact": 37.1,
+    "dmg_trad": 37.22,
+    "per_grade": {
+      "intact": {
+        "exact": 90.42,
+        "trad": 90.54,
+        "top5": 98.82,
+        "n": 34000
+      },
+      "light": {
+        "exact": 73.6,
+        "trad": 73.71,
+        "top5": 91.97,
+        "n": 947
+      },
+      "medium": {
+        "exact": 59.71,
+        "trad": 59.91,
+        "top5": 82.63,
+        "n": 7952
+      },
+      "severe": {
+        "exact": 9.16,
+        "trad": 9.2,
+        "top5": 17.88,
+        "n": 7673
+      }
+    }
+  },
+  "test": {
+    "n": 35111,
+    "wall_s": 53.9,
+    "all_exact": 91.03,
+    "all_trad": 91.14,
+    "all_top5": 97.92,
+    "dmg_exact": 77.19,
+    "dmg_trad": 77.39,
+    "per_grade": {
+      "intact": {
+        "exact": 93.85,
+        "trad": 93.95,
+        "top5": 99.41,
+        "n": 29161
+      },
+      "light": {
+        "exact": 84.46,
+        "trad": 84.54,
+        "top5": 96.08,
+        "n": 1274
+      },
+      "medium": {
+        "exact": 78.61,
+        "trad": 78.86,
+        "top5": 92.28,
+        "n": 4404
+      },
+      "severe": {
+        "exact": 20.22,
+        "trad": 20.22,
+        "top5": 38.24,
+        "n": 272
+      }
+    }
+  }
+}
