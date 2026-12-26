@@ -34,17 +34,18 @@ flowchart TD
 
 | 维度 | 当前最优方案 | 核心实测指标 | 对比基线 |
 | --- | --- | --- | --- |
-| **端到端旗舰（零 `det_model`、零 `UniHIR`）** | **`Stage3-v4b` + `Qwen 256² BF16 NoViT` + `Gate 3`** | `HSR50` 受损 **`89.68%`** / 重损 **`77.42%`** / 全页 **`93.19%`** / 完好 **`94.14%`** | 超 `UniHIR`（`86.92% / S=76.10% / 92.17%`）**`+2.76 / +1.32 / +1.02 pp`** |
+| **端到端全开源旗舰（零 `AutoHDR` / 零 `UniHIR` / 零 VLM）** | **`Stage3-v5b` (`D0` + `O1_3D_Raking4` + `Qwen 256²` + `O0 G3`)** | `HSR50` 受损 **`90.49%`** / 重损 **`79.95%`** / 全页 **`93.40%`** / 完好 **`94.18%`**\* | 超 `UniHIR`（`86.92% / S=76.10% / 92.17%`）**`+3.57 / +3.85 / +1.23 pp`** |
+| **端到端上一代（零 `det_model`、零 `UniHIR`）** | `Stage3-v4b` + `Qwen 256² BF16 NoViT` + `Gate 3` | `HSR50` 受损 `89.68%` / 重损 `77.42%` / 全页 `93.19%` / 完好 `94.14%` | 超 `UniHIR` `+2.76 / +1.32 / +1.02 pp` |
 | **端到端高速档（`192² BF16`）** | **`Stage3-v4` + `Qwen 192² BF16 r=32`** | `gen=42.39 s/页`；受损 **`88.63%`** / 全页 **`92.93%`** / 完好 **`94.09%`** | 较 `256²`（`64.26 s`）**`-34.1%` 耗时**，仍超 `UniHIR` **`+1.71 pp`**（快 `~8×`） |
 | **自研字格检测（零 `AutoHDR det_model`）** | **`CharDetYYD D0_Y_base`**（`53.3 ms/页`） | `HSR50` **`F1=99.85%`**（`med50=99.76%`, `sev50=97.61%`, `FN=32`） | 较 `AutoHDR det_model`（`1,809 ms`, `sev50=47.94%`）**快 `33.9×`**、重损 **`+49.7 pp`** |
 | **自研多光 3D-OCR（零 `AutoHDR reg_model`）** | **`Stele3D-OCR 507K O1_3D_Raking4`**（`13.32M`） | 零卷重叠 **`test21`**：`all=97.77%` / **`S=72.06%`**；`HSR50 AURC_dmg -18.2%` | 较 `AutoHDR reg_model`（`1.44 GB`, `test21 S=20.22%`）**小 `108×`**、重损 **`+51.84 pp`** |
-| **物理渲染器与解耦（`Track 1.2d R1++`）** | **锁定确定性参数化 `R1++` (`13` 参数 → 冻结)** | `512²` **`r_obs=0.04122`**, **`real_corr(Y,D)=0.7097`**, **`SNR=33.49`** | 较 `Arm3` `r_obs -46.8%`、`SNR 2.25×`（`3.3× vs P5`）；证伪 MLP/CNN |
+| **物理渲染器与解耦（`Track 1.2d`）** | **`P3_Bridge_LocalTau_ModBlur` (`512²`, 冻结 `13` 参数)** | **`real_corr(Y,D)=0.6705`** (全项目最低!)、**`eta_edge=0.000`**、`r_obs=0.05823`、`0.0066/0.55°` | 较 `P0` `r_obs -22.8%`；`L0` 强锐化 `SNR=33.49`；证伪 MLP/CNN |
 | **损伤合成（`DS-V4.2 H1` 混合）** | **`60% FBM_V42 + 25% JaggedOval + 15% Smooth`** | 零裂纹训练下未见斜裂纹 **`85.96%`**, **`UNSEEN_F=57.42%`**, **`voidAUC=0.9882`** | 较单一家族 `G2` 裂纹 **`+28.88 pp`**、较 `G0` 未见字体 **`+22.44 pp`** |
 | **物理反演（`YD-Net V7.1` 完结）** | **`P5 final_refine`（`50.87h` 净更新）** | `v3=0.0532/1.54°`, `ood=0.0487/1.42°`, `ink=0.0062`, **`real490 obs=0.0292`** | `P6` 双种子复现：`B2=0.0550` vs `A2=0.4719`（**`8.6×`**） |
 | **文献对齐（全库零挑经）** | **全库大正藏 `T01–T32` `Top-5` 概率 DP** | `1,674` 部经 / `39.35M` 字；`real490` 对齐 **`97.35%`**（`0.145 s/页`）；`HSR50` **`100%`** | 较旧 BM25 提速 `35×` |
 | **损伤识别（`Y + YD`）** | **`C4_convnext_t_y_yd` + `V2_D_full` (`YD P5`)** | `HSR50` **`AUC 0.9811 / PR 0.9475 / F1 86.55%`**，有框重损召回 **`99.86%`** | `test21` 因果 `xyd=0` 证实 `YD` 跨碑正增益 `+0.34–0.92 pp` |
 | **约束性 VLM 与闭环自检** | **Gate 1 跳过 + Gate 2 交换不变仲裁 + Gate 3 重试** | VLM 耗时从 `11.4 → 7.3 s/页 (-36%)`；Gate 3 重损升级 `52/128`（`S: 77.03→77.42%`） | 无语料场景 `B8` 仍保持 **`+11.33 pp`** |
-| **文本编码器压缩（`0.8B-TE v3`）** | **`Qwen3.5-0.8B` 无损全参数保存（`1.59 GB`）** | `best_val_cos=0.98863`（重载完全一致，`rel_l2=0.0936`）；`HSR50 cos=0.99001` | 较 `NoViT`（`15.1 GB`）体积 **`-9.5×`**、编码 **`2.9×` 提速**（实机 drop-in 验收中） |
+| **文本编码器压缩（`0.8B-TE v3`）** | **`Qwen3.5-0.8B` 无损全参数保存（`1.59 GB`）** | `HSR50 cos=0.99001`、编码 `2.9×`，**零微调 drop-in `90.19% → 84.56% (-5.63 pp)`** | ❌ **诚实负结果**：模板余弦掩盖单字 token 偏差，重损 `-27.6 pp`；保留 `NoViT` 交替 |
 
 ---
 
@@ -60,6 +61,7 @@ flowchart TD
 ### 2. 前端定位、几何检测与识字取证（GGL & 方向 B）
 | 报告 | 覆盖内容 | 关键结论 |
 | --- | --- | --- |
+| **[stage3-v5-zero-autohdr.md](stage3-v5-zero-autohdr.md)** | **`Stage3-v5a/v5b` 100% 全开源 SOTA（零 `AutoHDR det/reg`、零 `UniHIR`、零 VLM）** | 受损 **`90.49%`** / 重损 **`79.95%`** / 全页 **`93.40%`**（含跨卷审计说明） |
 | **[stage3-v4-hsr50-results.md](stage3-v4-hsr50-results.md)** | `Stage3-v4a / v4b` 全量 `HSR50` 新 SOTA（零 `det_model`、零 `UniHIR`） | 受损 **`89.68%`** / 重损 **`77.42%`** / 全页 **`93.19%`** |
 | **[chardet-y-yd-decouple.md](chardet-y-yd-decouple.md)** | `CharDetYYD` `2×2` 脱钩消融（取代 `AutoHDR det_model`） | `D0_Y_base` **`F1=99.85%`**、`sev50=97.61%`、快 **`33.9×`** |
 | **[stele3d-ocr-507k-results.md](stele3d-ocr-507k-results.md)** | `Stele3D-OCR 507K` 三臂（取代 `AutoHDR reg_model`）+ 官方 `val2/test21` 基线 | 零卷重叠 `test21 S`: `20.22% →` **`72.06%`**；`HSR50 AURC_dmg -18.2%` |
@@ -72,7 +74,8 @@ flowchart TD
 ### 3. 三维物理反演（`YD-Net`）与损伤合成（`DS`）
 | 报告 | 覆盖内容 | 关键结论 |
 | --- | --- | --- |
-| **[track12d-parametric-renderer.md](track12d-parametric-renderer.md)** | `Track 1.2d` 确定性参数化物理渲染器（`R0–R3`、`R1++` 与六臂因子拆解） | `512²` 锁定 **`corrYD=0.7097, SNR=33.49, r_obs -46.8%`**；证伪 MLP/CNN |
+| **[te08b-distill-results.md](te08b-distill-results.md)** | `Qwen3.5-0.8B` TE 蒸馏（`v2` 修参 + `v3` 零微调 drop-in 负结果） | `cos=0.990` 但重损 `-27.6 pp`；保留 `NoViT + PinnedSwapper` |
+| **[track12d-parametric-renderer.md](track12d-parametric-renderer.md)** | `Track 1.2d` 确定性参数化物理渲染器（`R0–R3`、`R1++`、`512²` 四臂） | **`P3 corrYD=0.6705, eta_edge=0.000, 0.0066/0.55°`**；证伪 MLP/CNN |
 | **[r1s-v4-physics-cal.md](r1s-v4-physics-cal.md)** | `R1s-V4` + `DS-V4.2` 连续 FBM 校准 + `H1` 混合因果证明 | `H1` 未见斜裂纹 **`+28.88 pp`**、`UNSEEN_F=57.42%`、`voidAUC=0.9882` |
 | **[stele-v71-yd-ds.md](stele-v71-yd-ds.md)** | `YD-Net (15.83M)` × `DS V7.1`（`512²` 原生）完结报告 + `P6` 双种子复现 | `50.87h` 净更新；`real490 obs=0.0292`；`B2 vs A2` `ood` 差 **`8.6×`** |
 | **[stele-damage-simulator.md](stele-damage-simulator.md)** | Stele Damage Simulator `v1–v3`（TTF + 2.5D 高度场 `H1 = min(H0, B - S)`） | 32K→128K（`27,440` 字）；只减材不扭曲字形；湿纸闭运算自然复现白斑内黑色残岛 |
