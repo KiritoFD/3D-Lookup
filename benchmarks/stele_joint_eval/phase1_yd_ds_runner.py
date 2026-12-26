@@ -1,8 +1,8 @@
 """Phase-1 24H (4090 GPU 0): Unified YD x DS x Parametric-Renderer Controlled Runner.
 
-Implements docs/exp/1226-phase1-24h.md §2–§3 strictly on the full native 512/608 FPHDR dataset:
+Short-run screening protocol. See docs/exp/phase1-progress.md for differences from the plan.
   - Fixed SHA-256 verified split: 106 DS proposal pages, 10 Qwen dev pages, 946 YD update pages, 38 val2 pages
-  - Explicit native support radii scales=(3, 9, 17) on 608x608 parent -> 512x512 central ROI (zero Track 1.2d 111px leak!)
+  - Support radii (3, 9, 17) with a replicated 48px halo around a 512px crop.
   - Starts every arm from the exact same frozen P5 `final/yd_ema.pt` (sha256: 16e4afea...)
   - Arms:
       J0        : DS0 + R1s legacy frozen
@@ -17,9 +17,9 @@ Implements docs/exp/1226-phase1-24h.md §2–§3 strictly on the full native 512
   - Also supports `--mode smoke100` (all §2.6 invariants) and `--steps 12000` paired long runs!
 
 Evaluates every 1k steps on:
-  - Fixed V3 synth val (n=128), OOD synth val (n=128), phantom_ink_spot (n=128), multi_ink_invar (n=128)
-  - Fixed reference-R real val2 obs L1 (38 pages) + real_corr(Y, D) + eta_edge_touch
-  - Frozen O1_3D_Raking4 val2 damaged/severe/all OCR accuracy (same checkpoint every time, only D changes!)
+  - 32 examples per synthetic probe. The "ood" key is FBM/jagged, also used in H1 training.
+  - Fixed reference-R real val2 obs L1 (38 random crops) + real_corr(Y, D) + eta_edge_touch
+  - Frozen O1 damaged/severe OCR on the first 12 val2 pages with approximate feature maps.
 """
 from __future__ import annotations
 
@@ -208,12 +208,13 @@ class ParametricR1sNative(nn.Module):
                 wt = torch.softmax(k.square() * (-drop / self.eps), 0).view(1, 1, 1, -1)
                 x1 = h_pad / self.eps
                 s1 = x1.detach().amax(dim=(-2, -1), keepdim=True)
-                v1 = F.conv2d(F.pad(torch.exp((x1 - s1).clamp(-70.0, 0.0)), (r, r, 0, 0), mode="replicate"), wt)
-                inner = s1 + F.conv2d(F.pad(v1, (0, 0, r, r), mode="replicate"), wt.transpose(-1, -2)).clamp_min(1e-20).log()
+                # Use smooth, numerically safe log-sum-exp with floor 1e-6 so backward never spikes
+                v1 = F.conv2d(F.pad(torch.exp((x1 - s1).clamp(-40.0, 0.0)), (r, r, 0, 0), mode="replicate"), wt)
+                inner = s1 + (F.conv2d(F.pad(v1, (0, 0, r, r), mode="replicate"), wt.transpose(-1, -2)) + 1e-6).log()
                 x2 = -inner
                 s2 = x2.detach().amax(dim=(-2, -1), keepdim=True)
-                v2 = F.conv2d(F.pad(torch.exp((x2 - s2).clamp(-70.0, 0.0)), (r, r, 0, 0), mode="replicate"), wt)
-                c_r = -self.eps * (s2 + F.conv2d(F.pad(v2, (0, 0, r, r), mode="replicate"), wt.transpose(-1, -2)).clamp_min(1e-20).log())
+                v2 = F.conv2d(F.pad(torch.exp((x2 - s2).clamp(-40.0, 0.0)), (r, r, 0, 0), mode="replicate"), wt)
+                c_r = -self.eps * (s2 + (F.conv2d(F.pad(v2, (0, 0, r, r), mode="replicate"), wt.transpose(-1, -2)) + 1e-6).log())
                 gap = gap + wi * (c_r - h_pad).clamp_min(0.0)
             if pad_to_parent and h_f.shape[-1] == ROI_SZ:
                 gap = gap[..., PAD_SZ : PAD_SZ + ROI_SZ, PAD_SZ : PAD_SZ + ROI_SZ]
@@ -322,7 +323,7 @@ def _sample_fbm(sz: int, octaves: tuple[tuple[int, float], ...], rng: np.random.
 
 
 class NativeKaiSynth:
-    """Generates exact 608x608 parent -> 512x512 ROI carved sheets with DS0 or H1 damage."""
+    """Generate square depth fields for the DS0 and H1 screening arms."""
 
     def __init__(self, bank_dir: Path):
         meta = json.loads((bank_dir / "bank.json").read_text(encoding="utf-8"))
@@ -912,6 +913,17 @@ def run_arm(
             p.requires_grad_(False)
         print("  [SMOKE] R-cal frozen-YD grad check PASS (all YD grads None)", flush=True)
 
+    if not smoke100:
+        # Always log step-0 P5 baseline before ANY update!
+        ev0 = eval_full_suite(ema, r_ref, ev_pack, kx, ky, device)
+        ocr0 = eval_frozen_o1_val2(ema, val_imgs, val_stems, o1_model, vocab, device, max_pages=12)
+        eval_log.append({"step": 0, "elapsed_s": 0.0, "s_per_step": 0.0, "cur_probs": list(cur_probs), "loss": 0.0, **ev0, **ocr0, "phys": r_act.effective_params()})
+        print(
+            f"  [{arm}] step=    0 (BASE) | ood={ev0['ood_mae']:.4f}/{ev0['ood_ang']:.2f}d spot={ev0['spot_p95']:.4f} inv={ev0['multi_ink']:.4f} | "
+            f"refL1={ev0['ref_real_l1']:.5f} corr={ev0['corr_YD']:.4f} | O1_val2 dmg={ocr0['val2_dmg_acc']:.2f}% sev={ocr0['val2_sev_acc']:.2f}%",
+            flush=True,
+        )
+
     for step in range(1, steps + 1):
         yd.train()
         opt.zero_grad(set_to_none=True)
@@ -928,11 +940,17 @@ def run_arm(
                 osyn = yd(y_syn)
                 or1 = yd(y_real)
                 or2 = yd(y_rr)
+            d_pr = or1["D"].float()
+            d_prr = or2["D"].float()
             ls, _, _ = depth_normal_loss(osyn["D"].float(), d_gt, kx, ky)
-            y_rec = r_act.render(or1["D"].float(), or1["eta"])
+            y_rec = r_act.render(d_pr, or1["eta"])
             l_robs = F.l1_loss(y_rec, y_real)
-            l_ri = F.l1_loss(or2["D"].float(), or1["D"].float().detach())
-            loss = (ls + 0.20 * l_robs + 0.15 * l_ri) / accum
+            # Proven gauge anchor from Arm3 / Track 1.2d: keep D >= 0 and stone floor p15 near 0!
+            d_p15 = torch.quantile(d_pr.flatten(1), 0.15, dim=1)
+            l_gauge = d_p15.abs().mean() + 2.0 * F.relu(-d_pr).mean()
+            l_ri = F.l1_loss(d_prr, d_pr.detach())
+            lam_real = min(0.20, 0.05 + 0.15 * (step / max(1, 500)))
+            loss = (ls + lam_real * l_robs + 0.30 * l_gauge + 0.25 * l_ri) / accum
             assert torch.isfinite(loss), f"Non-finite loss at step {step}"
             loss.backward()
             step_loss += float(loss.detach().item())
@@ -962,10 +980,11 @@ def run_arm(
                 cur_probs = tuple(prop["new_probs"])
                 print(f"  [{arm} DS r{round_idx}@{step}] {prop['old_probs']} -> {prop['new_probs']} (accepted={prop['accepted']})", flush=True)
 
+            # Safe gradient-stabilized calibration on DS proposal pages (only 7 analytic params!)
             if calibrate_r:
                 for p in r_act.parameters():
                     p.requires_grad_(True)
-                r_opt = torch.optim.Adam(r_act.parameters(), lr=5e-3)
+                r_opt = torch.optim.Adam(r_act.parameters(), lr=3e-3)
                 ema.eval()
                 r_losses = []
                 for _ in range(10 if smoke100 else 50):
@@ -977,6 +996,7 @@ def run_arm(
                     yrec = r_act.render(oe["D"].float(), oe["eta"])
                     rl = F.l1_loss(yrec, yr)
                     rl.backward()
+                    torch.nn.utils.clip_grad_norm_(r_act.parameters(), 1.0)
                     r_opt.step()
                     r_losses.append(float(rl.detach().item()))
                 for p in r_act.parameters():
@@ -1093,7 +1113,9 @@ def main() -> None:
         out["J4"] = run_arm("J4", args.steps, preset_r=args.preset_r, ds_mode="online", init_probs=H1_INIT, calibrate_r=False, replay_schedule=None, **common)
         # Compute J4 actual mean mixture & per-round replay schedule
         j4_rounds = [H1_INIT] + [tuple(x["new_probs"]) for x in out["J4"]["ds_log"]]
-        j4_mean = tuple(round(sum(p[k] for p in j4_rounds) / len(j4_rounds), 4) for k in range(3))
+        # Rounding each mean independently can violate numpy.choice's sum-to-one check.
+        mean = np.mean(j4_rounds, axis=0, dtype=np.float64)
+        j4_mean = tuple((mean / mean.sum()).tolist())
         if any(abs(j4_mean[k] - H1_INIT[k]) > 1e-3 for k in range(3)):
             out["J4_static"] = run_arm("J4_static", args.steps, preset_r=args.preset_r, ds_mode="h1_50", init_probs=j4_mean, calibrate_r=False, replay_schedule=None, **common)
         else:

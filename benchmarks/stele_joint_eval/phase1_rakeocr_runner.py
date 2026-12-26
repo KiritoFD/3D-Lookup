@@ -65,79 +65,99 @@ def build_rake_input_gpu(raw4: torch.Tensor, arm: str) -> torch.Tensor:
     return (torch.cat([y, d_rel, r4, prv, drw], dim=1) - 0.5) / 0.5
 
 
-def project_ortho_yaw_gpu(feats: torch.Tensor, d_rel: torch.Tensor, yaw_deg: float, relief_scale: float = 0.22) -> tuple[torch.Tensor, torch.Tensor]:
-    """Differentiable/fast GPU orthographic yaw warp (-15/0/+15 deg) with front-to-back visibility mask.
+def project_ortho_yaw_gpu(
+    feats: torch.Tensor, d_rel: torch.Tensor, yaw_deg: float, relief_scale: float = 0.22
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Rasterize horizontal height-field segments under orthographic yaw.
 
-    feats: [B, C, H, W], d_rel: [B, 1, H, W] (inward carved depth >= 0, so height h = -d_rel).
-    Returns (warped_feats [B, C, H, W], vis_mask [B, 1, H, W]).
+    The features and depth share a pixel grid. Depth is normalized to [0, 1].
+    Lighting is baked in object space, so only the camera rotates.
     """
-    if abs(yaw_deg) < 1e-4:
+    if yaw_deg == 0:
         return feats, torch.ones_like(d_rel)
-    B, C, H, W = feats.shape
-    th = math.radians(yaw_deg)
-    ct, st = math.cos(th), math.sin(th)
-    # Normalized coords u, v in [-1, 1]; h in [-relief_scale, 0]
-    u = torch.linspace(-1.0, 1.0, W, device=feats.device, dtype=torch.float32).view(1, 1, W).expand(B, H, W)
-    v = torch.linspace(-1.0, 1.0, H, device=feats.device, dtype=torch.float32).view(1, H, 1).expand(B, H, W)
-    h = -d_rel[:, 0].float() * relief_scale
-    # For small orthographic yaw, iterative fixed-point inversion solves u_proj = ct * u_src + st * h(u_src)
-    u_src = u / max(0.5, ct)
-    for _ in range(4):
-        grid = torch.stack([u_src.clamp(-1.5, 1.5), v], dim=-1)
-        h_est = F.grid_sample(-d_rel.float() * relief_scale, grid, mode="bilinear", padding_mode="border", align_corners=True)[:, 0]
-        u_src = (u - st * h_est) / ct
-    in_bounds = (u_src >= -1.0) & (u_src <= 1.0)
-    grid = torch.stack([u_src, v], dim=-1)
-    warped = F.grid_sample(feats.float(), grid, mode="bilinear", padding_mode="zeros", align_corners=True)
-    # Visibility check: reject stretched self-occluded back-facing slopes where dh/du * sin(th) occludes
-    du_src = torch.zeros_like(u_src)
-    du_src[:, :, 1:-1] = (u_src[:, :, 2:] - u_src[:, :, :-2]) * 0.5
-    vis = (in_bounds & (du_src >= -1e-4)).float().unsqueeze(1)
-    return warped * vis, vis
+    if not 0 < abs(yaw_deg) < 90 or not 0 < relief_scale <= 1:
+        raise ValueError("invalid projection parameters")
+    b, _, h, w = feats.shape
+    angle = math.radians(yaw_deg)
+    ct, st = math.cos(angle), math.sin(angle)
+    mid = (w - 1) / 2
+    x = torch.arange(w, device=feats.device, dtype=torch.float32)
+    projected = mid + (x - mid) * ct - st * mid * relief_scale * d_rel[:, 0].float().clamp(0, 1)
+    left, right = projected[..., :-1], projected[..., 1:]
+    delta = right - left
+    start = torch.minimum(left, right).ceil()
+    # At fixed screen coordinate q, camera depth is (cos(yaw)*q - x)/sin(yaw).
+    # The nearest intersection thus has the smallest x at positive yaw, largest at negative.
+    positive = st > 0
+    sentinel = float("inf") if positive else -float("inf")
+    source = torch.full_like(projected, sentinel)
+    valid = delta.abs() > 1e-6
+    inv = torch.where(valid, delta, 1.0).reciprocal()
+    max_span = ct + abs(st) * mid * relief_scale
+    for k in range(math.floor(max_span) + 1):
+        q = start + k
+        t = (q - left) * inv
+        keep = valid & (t >= -1e-6) & (t <= 1.000001) & (q >= 0) & (q < w)
+        src = torch.where(keep, x[:-1] + t.clamp(0, 1), sentinel)
+        source.scatter_reduce_(2, q.long().clamp_(0, w - 1), src, reduce="amin" if positive else "amax")
+    visible = torch.isfinite(source)
+    v = torch.linspace(-1, 1, h, device=feats.device).view(1, h, 1).expand(b, h, w)
+    grid = torch.stack((source.masked_fill(~visible, 0) / mid - 1, v), dim=-1)
+    mask = visible[:, None].float()
+    return F.grid_sample(feats.float(), grid, align_corners=True) * mask, mask
 
 
 def verify_ortho_projection(device: torch.device) -> None:
-    """§4.3 geometric sanity checks: 0-deg identity, flat plane shift, ramp direction."""
-    B, H, W = 1, 96, 96
-    x = torch.rand(B, 8, H, W, device=device)
-    d_flat = torch.zeros(B, 1, H, W, device=device)
-    y0, m0 = project_ortho_yaw_gpu(x, d_flat, 0.0)
-    assert float((y0 - x).abs().max()) == 0.0 and float(m0.min()) == 1.0, "0-deg identity failed!"
-    d_step = torch.zeros(B, 1, H, W, device=device)
-    d_step[:, :, :, 48:] = 0.8  # carved deeper on right half (h < 0)
-    # Just confirm yaw +/-15 shifts finite and preserves visible fraction > 0.70
+    """Check direction and occlusion against an independent scalar z-buffer."""
+    width = 96
+    axis = np.linspace(-1, 1, width)
+    profiles = np.stack([np.zeros(width), (axis + 1) / 2, (axis > 0).astype(float)])
+    d = torch.tensor(profiles, dtype=torch.float32, device=device)[:, None, None].expand(-1, 1, 3, -1)
+    x = torch.linspace(-1, 1, width, device=device).expand_as(d)
+    y0, m0 = project_ortho_yaw_gpu(x, d, 0.0)
+    torch.testing.assert_close(y0, x, rtol=0, atol=0)
+    assert m0.all()
+    overlaps = 0
     for yaw in (-15.0, 15.0):
-        yw, mw = project_ortho_yaw_gpu(x, d_step, yaw)
-        assert torch.isfinite(yw).all() and float(mw.mean()) > 0.70, f"Bad yaw {yaw}: vis={float(mw.mean())}"
-    print("[RakeOCR] Ortho yaw projection checks PASS (0-deg exact identity, +/-15-deg finite & vis>0.70)", flush=True)
+        warped, mask = project_ortho_yaw_gpu(x, d, yaw)
+        ct, st = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        target = np.zeros_like(profiles)
+        seen = np.zeros_like(profiles, dtype=bool)
+        for i, depth in enumerate(profiles):
+            screen = ct * axis - st * 0.22 * depth
+            z = -st * axis - ct * 0.22 * depth
+            for j, q in enumerate(axis):
+                indices = np.flatnonzero((screen[:-1] - q) * (screen[1:] - q) <= 0)
+                if not len(indices):
+                    continue
+                overlaps += int(len(indices) > 1)
+                f = (q - screen[indices]) / np.diff(screen)[indices]
+                z_hits = z[indices] + f * np.diff(z)[indices]
+                target[i, j] = (axis[indices] + f * np.diff(axis)[indices])[z_hits.argmax()]
+                seen[i, j] = True
+        np.testing.assert_array_equal(mask[:, 0, 1].cpu().numpy(), seen)
+        np.testing.assert_allclose(warped[:, 0, 1].cpu().numpy(), target, atol=2e-5)
+    assert overlaps > 0
+    print(f"[RakeOCR] projection PASS: identity, plane, ramp, {overlaps} overlapping rays", flush=True)
 
 
-class MultiViewSteleOCR(nn.Module):
-    """Wraps Stele3DOCRNet encoder across 3 views with visibility-weighted feature pooling."""
+class MultiViewSteleOCR(s3o.Stele3DOCRNet):
+    """Share the single-view state dict and pool only visible feature cells."""
 
-    def __init__(self, base: s3o.Stele3DOCRNet):
-        super().__init__()
-        self.stem = base.stem
-        self.stages = base.stages
-        self.downs = base.downs
-        self.head_norm = base.head_norm
-        self.drop = base.drop
-        self.fc = base.fc
-        self.dmg_head = base.dmg_head
-
-    def encode_one(self, x: torch.Tensor) -> torch.Tensor:
+    def encode_one(self, x: torch.Tensor, visible: torch.Tensor) -> torch.Tensor:
         h = self.stem(x)
         for i, stage in enumerate(self.stages):
             h = stage(h)
             if i < len(self.downs):
                 h = self.downs[i](h)
-        return self.head_norm(h.mean(dim=(-2, -1)))
+        weight = F.adaptive_avg_pool2d(visible, h.shape[-2:])
+        return (h.float() * weight).sum((-2, -1)) / weight.sum((-2, -1)).clamp_min(1e-6)
 
-    def forward_views(self, views: list[torch.Tensor], vis_weights: list[float]) -> tuple[torch.Tensor, torch.Tensor]:
-        ws = torch.tensor(vis_weights, device=views[0].device, dtype=torch.float32)
-        ws = ws / ws.sum()
-        feat = sum(w * self.encode_one(v) for w, v in zip(ws, views))
-        fd = self.drop(feat)
+    def forward_views(self, views: list[torch.Tensor], masks: list[torch.Tensor]):
+        weights = torch.stack([m.mean((-2, -1)) for m in masks])
+        weights = weights / weights.sum(0).clamp_min(1e-6)
+        encoded = [self.head_norm(self.encode_one(x, m)) for x, m in zip(views, masks, strict=True)]
+        fd = self.drop((torch.stack(encoded) * weights).sum(0))
         return self.fc(fd), self.dmg_head(fd)
 
 
@@ -160,7 +180,7 @@ def eval_split(model: nn.Module, loader, arm: str, device: torch.device, multivi
                 for yw in yaws:
                     xv, mv = project_ortho_yaw_gpu(xin, d_rel, yw)
                     vs.append(xv)
-                    ws.append(float(mv.mean().item()))
+                    ws.append(mv)
                 logits, _ = model.forward_views(vs, ws)
             else:
                 xin = build_rake_input_gpu(xb, arm)
@@ -289,9 +309,8 @@ def train_multiview(
 ) -> tuple[dict, Path]:
     set_seed(42)
     ck = torch.load(init_ckpt, map_location="cpu", weights_only=False)
-    base = s3o.Stele3DOCRNet(in_ch=8, num_classes=len(vocab))
-    base.load_state_dict(ck["model"])
-    model = MultiViewSteleOCR(base).to(device)
+    model = MultiViewSteleOCR(in_ch=8, num_classes=len(vocab)).to(device)
+    model.load_state_dict(ck["model"])
 
     opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.04)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs * len(train_dl), eta_min=1e-5)
@@ -315,7 +334,7 @@ def train_multiview(
             for yw in yaws:
                 xv, mv = project_ortho_yaw_gpu(xin, d_rel, yw)
                 vs.append(xv)
-                ws.append(float(mv.mean().item()))
+                ws.append(mv)
             opt.zero_grad(set_to_none=True)
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 lg, dg = model.forward_views(vs, ws)
@@ -424,8 +443,7 @@ def main() -> None:
         hits = {}
         for arm, yaws in (("MV_3xFrontal", (0.0, 0.0, 0.0)), ("MV_3View_15", (-15.0, 0.0, 15.0))):
             rec, ck = train_multiview(arm, yaws, init_ck, tr_dl, va_dl, vocab, args.out_dir, device, epochs=args.mv_epochs)
-            base = s3o.Stele3DOCRNet(in_ch=8, num_classes=len(vocab))
-            m = MultiViewSteleOCR(base).to(device).eval()
+            m = MultiViewSteleOCR(in_ch=8, num_classes=len(vocab)).to(device).eval()
             m.load_state_dict(torch.load(ck, map_location="cpu", weights_only=False)["model"])
             _, hv, grv, _ = eval_split(m, va_dl, arm, device, multiview=True, yaws=yaws)
             hits[arm] = hv
@@ -454,8 +472,8 @@ def main() -> None:
             ck_p = args.out_dir / f"{arm}_best.pt"
             if not ck_p.exists():
                 continue
-            base = s3o.Stele3DOCRNet(in_ch=in_ch, num_classes=len(vocab))
-            m = (MultiViewSteleOCR(base) if mv else base).to(device).eval()
+            cls = MultiViewSteleOCR if mv else s3o.Stele3DOCRNet
+            m = cls(in_ch=in_ch, num_classes=len(vocab)).to(device).eval()
             m.load_state_dict(torch.load(ck_p, map_location="cpu", weights_only=False)["model"])
             te_m, _, _, _ = eval_split(m, te_dl, arm, device, multiview=mv, yaws=yaws)
             hsr_m, _, _, _ = eval_split(m, hsr_dl, arm, device, multiview=mv, yaws=yaws)

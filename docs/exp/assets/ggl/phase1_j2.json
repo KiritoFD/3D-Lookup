@@ -1,0 +1,242 @@
+{
+  "arm": "J2",
+  "steps": 3000,
+  "seed": 42,
+  "preset_r": "J0",
+  "ds_mode": "h1_50",
+  "calibrate_r": false,
+  "init_probs": [
+    0.6,
+    0.25,
+    0.15
+  ],
+  "family_counts": {
+    "ds0": 13529,
+    "smooth": 1987,
+    "jagged_oval": 3360,
+    "fbm_v42": 8073,
+    "shallow": 5433,
+    "ink_only": 2195,
+    "clean": 1423
+  },
+  "ds_log": [],
+  "cal_log": [],
+  "eval_log": [
+    {
+      "step": 0,
+      "elapsed_s": 0.0,
+      "s_per_step": 0.0,
+      "cur_probs": [
+        0.6,
+        0.25,
+        0.15
+      ],
+      "loss": 0.0,
+      "v3_mae": 0.24504,
+      "v3_ang": 7.208,
+      "ood_mae": 0.2509,
+      "ood_ang": 6.685,
+      "multi_ink": 0.13457,
+      "spot_mean": 0.05875,
+      "spot_p95": 0.17511,
+      "ref_real_l1": 0.04657,
+      "corr_YD": 0.8981,
+      "eta_edge_touch": 0.6417,
+      "n_pages": 12,
+      "val2_dmg_n": 6201,
+      "val2_dmg_acc": 47.83,
+      "val2_sev_n": 3591,
+      "val2_sev_acc": 20.02,
+      "phys": {
+        "scale_w": [
+          0.3333,
+          0.3333,
+          0.3333
+        ],
+        "drop": 0.75,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0,
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.3730028508842547,
+        "sig_ink": 0.7,
+        "alpha_ink": 1.0
+      }
+    },
+    {
+      "step": 1000,
+      "elapsed_s": 1040.9,
+      "s_per_step": 1.041,
+      "cur_probs": [
+        0.6,
+        0.25,
+        0.15
+      ],
+      "loss": 0.05753,
+      "v3_mae": 0.03722,
+      "v3_ang": 1.127,
+      "ood_mae": 0.05448,
+      "ood_ang": 1.512,
+      "multi_ink": 0.03411,
+      "spot_mean": 0.11456,
+      "spot_p95": 0.21371,
+      "ref_real_l1": 0.04613,
+      "corr_YD": 0.8998,
+      "eta_edge_touch": 0.3917,
+      "n_pages": 12,
+      "val2_dmg_n": 6201,
+      "val2_dmg_acc": 47.73,
+      "val2_sev_n": 3591,
+      "val2_sev_acc": 20.16,
+      "phys": {
+        "scale_w": [
+          0.3333,
+          0.3333,
+          0.3333
+        ],
+        "drop": 0.75,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0,
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.3730028508842547,
+        "sig_ink": 0.7,
+        "alpha_ink": 1.0
+      }
+    },
+    {
+      "step": 2000,
+      "elapsed_s": 2069.9,
+      "s_per_step": 1.035,
+      "cur_probs": [
+        0.6,
+        0.25,
+        0.15
+      ],
+      "loss": 0.05032,
+      "v3_mae": 0.03284,
+      "v3_ang": 0.968,
+      "ood_mae": 0.04932,
+      "ood_ang": 1.342,
+      "multi_ink": 0.02967,
+      "spot_mean": 0.20446,
+      "spot_p95": 0.39451,
+      "ref_real_l1": 0.04363,
+      "corr_YD": 0.9192,
+      "eta_edge_touch": 0.6667,
+      "n_pages": 12,
+      "val2_dmg_n": 6201,
+      "val2_dmg_acc": 47.91,
+      "val2_sev_n": 3591,
+      "val2_sev_acc": 20.25,
+      "phys": {
+        "scale_w": [
+          0.3333,
+          0.3333,
+          0.3333
+        ],
+        "drop": 0.75,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0,
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.3730028508842547,
+        "sig_ink": 0.7,
+        "alpha_ink": 1.0
+      }
+    },
+    {
+      "step": 3000,
+      "elapsed_s": 3100.4,
+      "s_per_step": 1.033,
+      "cur_probs": [
+        0.6,
+        0.25,
+        0.15
+      ],
+      "loss": 0.04831,
+      "v3_mae": 0.03131,
+      "v3_ang": 0.916,
+      "ood_mae": 0.0475,
+      "ood_ang": 1.285,
+      "multi_ink": 0.02821,
+      "spot_mean": 0.17029,
+      "spot_p95": 0.35797,
+      "ref_real_l1": 0.04431,
+      "corr_YD": 0.9056,
+      "eta_edge_touch": 0.7,
+      "n_pages": 12,
+      "val2_dmg_n": 6201,
+      "val2_dmg_acc": 48.23,
+      "val2_sev_n": 3591,
+      "val2_sev_acc": 20.41,
+      "phys": {
+        "scale_w": [
+          0.3333,
+          0.3333,
+          0.3333
+        ],
+        "drop": 0.75,
+        "c_depth": 0.0,
+        "c_slope": 0.0,
+        "c_gap2": 0.0,
+        "tau": 0.17,
+        "temp": 0.055,
+        "psf": 0.95,
+        "gamma": 1.3730028508842547,
+        "sig_ink": 0.7,
+        "alpha_ink": 1.0
+      }
+    }
+  ],
+  "final": {
+    "step": 3000,
+    "elapsed_s": 3100.4,
+    "s_per_step": 1.033,
+    "cur_probs": [
+      0.6,
+      0.25,
+      0.15
+    ],
+    "loss": 0.04831,
+    "v3_mae": 0.03131,
+    "v3_ang": 0.916,
+    "ood_mae": 0.0475,
+    "ood_ang": 1.285,
+    "multi_ink": 0.02821,
+    "spot_mean": 0.17029,
+    "spot_p95": 0.35797,
+    "ref_real_l1": 0.04431,
+    "corr_YD": 0.9056,
+    "eta_edge_touch": 0.7,
+    "n_pages": 12,
+    "val2_dmg_n": 6201,
+    "val2_dmg_acc": 48.23,
+    "val2_sev_n": 3591,
+    "val2_sev_acc": 20.41,
+    "phys": {
+      "scale_w": [
+        0.3333,
+        0.3333,
+        0.3333
+      ],
+      "drop": 0.75,
+      "c_depth": 0.0,
+      "c_slope": 0.0,
+      "c_gap2": 0.0,
+      "tau": 0.17,
+      "temp": 0.055,
+      "psf": 0.95,
+      "gamma": 1.3730028508842547,
+      "sig_ink": 0.7,
+      "alpha_ink": 1.0
+    }
+  },
+  "wall_s": 3100.5
+}

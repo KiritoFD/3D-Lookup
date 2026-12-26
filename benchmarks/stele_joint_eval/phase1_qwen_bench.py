@@ -9,11 +9,11 @@ Strictly NO history generated-image reuse! Loads frozen 4,852-slot Stage3-v5 inp
   - composite_s
   - gate3_selfcheck_s, gate3_gen_s, n_retried, n_upgraded
   - total_gen_s (excluding external scoring!)
-  - official hsr50_score.py accuracy (on 50p) + edit-mask leakage check
+  - official hsr50_score.py accuracy (on 50p). Run phase1_qwen_audit.py for mask checks.
 
 Supports:
-  --arm Q0_full50       : exact baseline replication (bs=16, 8 steps [0..7], Gate 3 O0_2D_Y seeds 101/202)
-  --arm custom          : arbitrary --step-indices, --dit-bs, --reuse-dit, --reuse-cond, --pages-subset
+  --name Q0_full50      : baseline replication (bs=16, 8 steps [0..7], Gate 3 O0_2D_Y seeds 101/202)
+  --name custom         : arbitrary --step-indices, --dit-bs, --reuse-dit, --pages-file
 """
 from __future__ import annotations
 
@@ -272,6 +272,7 @@ def main() -> None:
     ap.add_argument("--skip-gate3", action="store_true")
     ap.add_argument("--skip-score", action="store_true")
     ap.add_argument("--conditional-seed2", action="store_true", help="Skip seed 202 when seed 101 already passes top-1!")
+    ap.add_argument("--resume-pass1", action="store_true", help="Reuse already-saved out-dir/pass1 crops and run Gate 3 + score only.")
     ap.add_argument("--pages-file", type=Path, default=None)
     ap.add_argument("--img-root", type=Path, default=HSR_IMG)
     args = ap.parse_args()
@@ -307,48 +308,59 @@ def main() -> None:
     cond_all, lh, lw, t_ve = rq.vae_encode_all(flat_crops, MODEL_DIR, device)
     timings.update(t_ve)
 
-    # Phase 3: DiT Pass 1
-    tr, sigmas_full, sched, n_merged, dit_load_s = load_dit_with_lora(MODEL_DIR, args.lora, 32.0, device)
-    sig_use = [float(sigmas_full[i]) for i in step_idx]
-    sig_retry = [float(sigmas_full[i]) for i in retry_step_idx]
-    timings["dit_load_pass1_s"] = round(dit_load_s, 2)
-    timings["sigmas_pass1"] = sig_use
-    out_all, d1 = run_dit_with_steps(tr, sig_use, sched, cond_all, lh, lw, prefix_hs, ipm_prefix, suf_hs_list, device, dit_bs=args.dit_bs, seed=42, tag="pass1")
-    timings["pass1_dit"] = d1
-
-    if not args.reuse_dit:
-        del tr
-        gc.collect()
-        torch.cuda.empty_cache()
-        tr = None
-
-    # Phase 4: VAE Decode + Composite Pass 1
-    imgs_p1, t_vd = rq.vae_decode_all(out_all, lh, lw, MODEL_DIR, device)
-    timings.update(t_vd)
-    del out_all
-    torch.cuda.empty_cache()
-
-    tc0 = time.perf_counter()
     out_p1 = args.out_dir / "pass1"
-    (out_p1 / "pages").mkdir(parents=True, exist_ok=True)
-    (out_p1 / "raw_256").mkdir(parents=True, exist_ok=True)
-    ptr = 0
-    for b in bundles:
-        pid = b["page_id"]
-        rd = out_p1 / "raw_256" / pid
-        rd.mkdir(parents=True, exist_ok=True)
-        restored = []
-        for s in b["slots"]:
-            im = imgs_p1[ptr]
-            ptr += 1
-            im.save(rd / f"{s['cell_id']}.png")
-            restored.append(im)
-        pd = out_p1 / "pages" / pid
-        pd.mkdir(parents=True, exist_ok=True)
-        out_box, out_nb = composite_outputs(b["raw_gray"], b["slots"], b["crops_info"], restored)
-        Image.fromarray(out_box, mode="L").save(pd / "box_blend.png")
-        Image.fromarray(out_nb, mode="L").save(pd / "nb_blend.png")
-    timings["composite_pass1_s"] = round(time.perf_counter() - tc0, 2)
+    if not args.resume_pass1:
+        # Phase 3: DiT Pass 1
+        tr, sigmas_full, sched, n_merged, dit_load_s = load_dit_with_lora(MODEL_DIR, args.lora, 32.0, device)
+        sig_use = [float(sigmas_full[i]) for i in step_idx]
+        sig_retry = [float(sigmas_full[i]) for i in retry_step_idx]
+        timings["dit_load_pass1_s"] = round(dit_load_s, 2)
+        timings["sigmas_pass1"] = sig_use
+        out_all, d1 = run_dit_with_steps(tr, sig_use, sched, cond_all, lh, lw, prefix_hs, ipm_prefix, suf_hs_list, device, dit_bs=args.dit_bs, seed=42, tag="pass1")
+        timings["pass1_dit"] = d1
+
+        if args.reuse_dit:
+            tr.to("cpu")
+            torch.cuda.empty_cache()
+        else:
+            del tr
+            gc.collect()
+            torch.cuda.empty_cache()
+            tr = None
+
+        # Phase 4: VAE Decode + Composite Pass 1
+        imgs_p1, t_vd = rq.vae_decode_all(out_all, lh, lw, MODEL_DIR, device)
+        timings.update(t_vd)
+        del out_all
+        torch.cuda.empty_cache()
+
+        tc0 = time.perf_counter()
+        (out_p1 / "pages").mkdir(parents=True, exist_ok=True)
+        (out_p1 / "raw_256").mkdir(parents=True, exist_ok=True)
+        ptr = 0
+        for b in bundles:
+            pid = b["page_id"]
+            rd = out_p1 / "raw_256" / pid
+            rd.mkdir(parents=True, exist_ok=True)
+            restored = []
+            for s in b["slots"]:
+                im = imgs_p1[ptr]
+                ptr += 1
+                im.save(rd / f"{s['cell_id']}.png")
+                restored.append(im)
+            pd = out_p1 / "pages" / pid
+            pd.mkdir(parents=True, exist_ok=True)
+            out_box, out_nb = composite_outputs(b["raw_gray"], b["slots"], b["crops_info"], restored)
+            Image.fromarray(out_box, mode="L").save(pd / "box_blend.png")
+            Image.fromarray(out_nb, mode="L").save(pd / "nb_blend.png")
+        timings["composite_pass1_s"] = round(time.perf_counter() - tc0, 2)
+    else:
+        tr = None
+        sigmas_full = load_turbo_sigmas(str(MODEL_DIR))
+        sig_use = [float(sigmas_full[i]) for i in step_idx]
+        sig_retry = [float(sigmas_full[i]) for i in retry_step_idx]
+        sched = FlowMatchEulerDiscreteScheduler.from_pretrained(str(MODEL_DIR), subfolder="scheduler")
+        timings["resumed_from_pass1"] = True
 
     result = {
         "name": args.name,
@@ -401,6 +413,8 @@ def main() -> None:
             if tr is None:
                 tr, sigmas_full, sched, _, ld_r = load_dit_with_lora(MODEL_DIR, args.lora, 32.0, device)
                 timings["dit_load_retry_s"] = round(ld_r, 2)
+            else:
+                tr.to(device)
 
             # Seed 101 (reuse cached cond_all & suf_hs_list!)
             fis1 = [r["fi"] for r in retry_items]
@@ -408,6 +422,9 @@ def main() -> None:
             sufs1 = [suf_hs_list[i] for i in fis1]
             out1, d_r1 = run_dit_with_steps(tr, sig_retry, sched, cond1, lh, lw, prefix_hs, ipm_prefix, sufs1, device, dit_bs=args.dit_bs, seed=101, tag="retry101")
             timings["retry101_dit"] = d_r1
+            # Move DiT to CPU before VAE Decode to prevent 24GB OOM!
+            tr.to("cpu")
+            torch.cuda.empty_cache()
             imgs1, _ = rq.vae_decode_all(out1, lh, lw, MODEL_DIR, device)
             del out1
             torch.cuda.empty_cache()
@@ -439,8 +456,11 @@ def main() -> None:
             n_seed2 = len(need_s2)
             if need_s2:
                 fis2 = [r["fi"] for r in need_s2]
+                tr.to(device)
                 out2, d_r2 = run_dit_with_steps(tr, sig_retry, sched, cond_all[fis2], lh, lw, prefix_hs, ipm_prefix, [suf_hs_list[i] for i in fis2], device, dit_bs=args.dit_bs, seed=202, tag="retry202")
                 timings["retry202_dit"] = d_r2
+                tr.to("cpu")
+                torch.cuda.empty_cache()
                 imgs2, _ = rq.vae_decode_all(out2, lh, lw, MODEL_DIR, device)
                 del out2
                 torch.cuda.empty_cache()
@@ -499,13 +519,16 @@ def main() -> None:
             gc.collect()
             torch.cuda.empty_cache()
 
-    timings["total_gen_s"] = round(time.perf_counter() - t_all0, 2)
+    # A resumed job excludes the original denoising pass and cannot time full generation.
+    elapsed = round(time.perf_counter() - t_all0, 2)
+    timer_key = "resume_wall_s" if args.resume_pass1 else "total_gen_s"
+    timings[timer_key] = elapsed
 
     if not args.skip_score:
         sc_p1 = rq.score_pages(bundles, out_p1)
         result["score_pass1"] = sc_p1
         o = sc_p1["ocr"]
-        print(f"=== [{args.name} pass1] gen_s={timings['total_gen_s']:.1f}s | dmg={o['damaged']['nb_blend_pct']:.2f}% (L={o['light']['nb_blend_pct']:.2f}% M={o['medium']['nb_blend_pct']:.2f}% S={o['severe']['nb_blend_pct']:.2f}%) intact={o['intact']['nb_blend_pct']:.2f}% all={o['all']['nb_blend_pct']:.2f}% ===", flush=True)
+        print(f"=== [{args.name} pass1] {timer_key}={elapsed:.1f}s | dmg={o['damaged']['nb_blend_pct']:.2f}% (L={o['light']['nb_blend_pct']:.2f}% M={o['medium']['nb_blend_pct']:.2f}% S={o['severe']['nb_blend_pct']:.2f}%) intact={o['intact']['nb_blend_pct']:.2f}% all={o['all']['nb_blend_pct']:.2f}% ===", flush=True)
         if final_out_dir != out_p1:
             sc_f = rq.score_pages(bundles, final_out_dir)
             result["score_final"] = sc_f
@@ -513,7 +536,7 @@ def main() -> None:
             print(f"=== [{args.name} final] retried={timings.get('n_retried',0)} seed2={timings.get('n_seed2',0)} upgraded={timings.get('n_upgraded',0)} | dmg={o['damaged']['nb_blend_pct']:.2f}% (L={o['light']['nb_blend_pct']:.2f}% M={o['medium']['nb_blend_pct']:.2f}% S={o['severe']['nb_blend_pct']:.2f}%) intact={o['intact']['nb_blend_pct']:.2f}% all={o['all']['nb_blend_pct']:.2f}% ===", flush=True)
 
     (args.out_dir / "summary.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[{args.name}] DONE total_gen_s={timings['total_gen_s']:.1f}s -> {args.out_dir}", flush=True)
+    print(f"[{args.name}] DONE {timer_key}={elapsed:.1f}s -> {args.out_dir}", flush=True)
 
 
 if __name__ == "__main__":

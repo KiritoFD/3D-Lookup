@@ -1,0 +1,30 @@
+{
+  "cache_version": "p5_unified_v1",
+  "yd_ckpt": "/root/bagel_exp/stele_v71/release/runs/yd_ds_v71_64h/final/yd_ema.pt",
+  "yd_sha256": "16e4afea61546c1d10afc44d06963f88e2269f4da38b0d980b0cfb878e2409ae",
+  "rubbing": {
+    "tau": 0.17,
+    "temp": 0.055,
+    "ink": 3.9060540079540957,
+    "black": 0.026438735564289495,
+    "paper": 0.9390391717529797,
+    "gamma": 1.3730028508842547,
+    "psf": 0.95
+  },
+  "renderer": {
+    "mode": "R1s",
+    "fast": true,
+    "eps": 0.08,
+    "drop": 0.75
+  },
+  "stride": 384,
+  "preprocess": "half_res_inter_area_f16_d_u8_prv_drw_r",
+  "counts": {
+    "train": 1062,
+    "val": 38,
+    "test": 74,
+    "hsr50": 50
+  },
+  "total_pages": 1224,
+  "wall_s": 637.3
+}

@@ -1,0 +1,166 @@
+{
+  "runs": {
+    "S8": "qwen_q0_full50",
+    "S6": "qwen_q2_s6_full50",
+    "S4": "qwen_q2_s4_full50"
+  },
+  "pages": 50,
+  "slots": 4852,
+  "outside_pixels": 67523686,
+  "changed_outside": {
+    "S8": {
+      "pass1": 0,
+      "final_retry": 0
+    },
+    "S6": {
+      "pass1": 0,
+      "final_retry": 0
+    },
+    "S4": {
+      "pass1": 0,
+      "final_retry": 0
+    }
+  },
+  "bootstrap_draws": 2000,
+  "seed": 42,
+  "final_vs_S8": {
+    "S8": {
+      "damaged": {
+        "n": 4953,
+        "correct": 4485,
+        "wins": 0,
+        "losses": 0,
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ]
+      },
+      "severe": {
+        "n": 753,
+        "correct": 603,
+        "wins": 0,
+        "losses": 0,
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ]
+      },
+      "intact": {
+        "n": 18304,
+        "correct": 17238,
+        "wins": 0,
+        "losses": 0,
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ]
+      },
+      "all": {
+        "n": 23257,
+        "correct": 21723,
+        "wins": 0,
+        "losses": 0,
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "S6": {
+      "damaged": {
+        "n": 4953,
+        "correct": 4492,
+        "wins": 28,
+        "losses": 21,
+        "delta_pp": 0.1413,
+        "ci95_pp": [
+          -0.1957,
+          0.4823
+        ]
+      },
+      "severe": {
+        "n": 753,
+        "correct": 598,
+        "wins": 7,
+        "losses": 12,
+        "delta_pp": -0.664,
+        "ci95_pp": [
+          -1.9286,
+          0.625
+        ]
+      },
+      "intact": {
+        "n": 18304,
+        "correct": 17230,
+        "wins": 6,
+        "losses": 14,
+        "delta_pp": -0.0437,
+        "ci95_pp": [
+          -0.0955,
+          0.0053
+        ]
+      },
+      "all": {
+        "n": 23257,
+        "correct": 21722,
+        "wins": 34,
+        "losses": 35,
+        "delta_pp": -0.0043,
+        "ci95_pp": [
+          -0.085,
+          0.0811
+        ]
+      }
+    },
+    "S4": {
+      "damaged": {
+        "n": 4953,
+        "correct": 4494,
+        "wins": 36,
+        "losses": 27,
+        "delta_pp": 0.1817,
+        "ci95_pp": [
+          -0.0648,
+          0.4512
+        ]
+      },
+      "severe": {
+        "n": 753,
+        "correct": 605,
+        "wins": 13,
+        "losses": 11,
+        "delta_pp": 0.2656,
+        "ci95_pp": [
+          -0.8533,
+          1.4151
+        ]
+      },
+      "intact": {
+        "n": 18304,
+        "correct": 17232,
+        "wins": 10,
+        "losses": 16,
+        "delta_pp": -0.0328,
+        "ci95_pp": [
+          -0.0891,
+          0.0211
+        ]
+      },
+      "all": {
+        "n": 23257,
+        "correct": 21726,
+        "wins": 46,
+        "losses": 43,
+        "delta_pp": 0.0129,
+        "ci95_pp": [
+          -0.0512,
+          0.0735
+        ]
+      }
+    }
+  }
+}

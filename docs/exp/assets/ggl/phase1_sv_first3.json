@@ -1,0 +1,53 @@
+{
+  "M0": "=== [M0 Frozen O1 on unified P5 val2] all=80.78% dmg=58.39% sev=25.47% | geom_shuffled all=67.44% dmg=41.70% sev=12.38% ===",
+  "arms": {
+    "O0_2D_Y": {
+      "epoch": 15,
+      "val": {
+        "n": 50572,
+        "all": 81.15,
+        "all_top5": 88.379,
+        "dmg": 59.178,
+        "light": 87.328,
+        "med": 87.362,
+        "severe": 26.496,
+        "dmg_top5": 69.334,
+        "aurc_dmg": 0.13517,
+        "sel_score": 67.9667,
+        "ms_per_1k": 218.3
+      }
+    },
+    "P5_NoLight": {
+      "epoch": 15,
+      "val": {
+        "n": 50572,
+        "all": 80.9,
+        "all_top5": 88.248,
+        "dmg": 59.245,
+        "light": 86.8,
+        "med": 87.538,
+        "severe": 26.522,
+        "dmg_top5": 68.712,
+        "aurc_dmg": 0.13431,
+        "sel_score": 67.9069,
+        "ms_per_1k": 379.0
+      }
+    },
+    "P5_O1_Raking4": {
+      "epoch": 13,
+      "val": {
+        "n": 50572,
+        "all": 80.529,
+        "all_top5": 87.825,
+        "dmg": 57.808,
+        "light": 86.378,
+        "med": 86.054,
+        "severe": 25.01,
+        "dmg_top5": 67.789,
+        "aurc_dmg": 0.14177,
+        "sel_score": 66.8965,
+        "ms_per_1k": 221.3
+      }
+    }
+  }
+}
