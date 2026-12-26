@@ -1,13 +1,13 @@
 # 3D-Lookup 实验记录与研究脉络总览
 
 > **本目录定位**：系统沉淀 3D-Lookup 碑刻智能修复与三维取证管线的完整演进脉络、核心消融数据、失败教训与可复用配图。  
-> **最新阶段专项总结**：请先阅读 **[1225.md](1225.md)**（零 `UniHIR` 端到端 SOTA **`89.16% / 93.05%`**、分阶段瓶颈解剖、下一步训练路线与 Agent 边界、双卡零拷贝 Serve 验收）。
+> **下一轮训练计划**见 [1226.md](1226.md)，覆盖 YD × DS 联合训练、RakeOCR 多视角识字与 Qwen-Image 少步加速。当前整页基线见 [Stage3-v5b](stage3-v5-zero-autohdr.md)，上一阶段的双卡服务验收见 [1225.md](1225.md)。
 
 ---
 
 ## 一、研究主线与演进脉络
 
-整个实验从“依赖重型 VLM Agent + `UniHIR` 全栈”出发，经过四阶段正交消融与去伪存真，最终收敛为**“高速物理/视觉小模型 + 全库文献 DP + 极窄封闭式 VLM 裁判 + 轻量化 `Qwen-Image 256² NoViT`”**的零 `UniHIR` 端到端架构：
+下图回顾截至 12 月 25 日的四个阶段。12 月 26 日的 v5 已用 RakeOCR 替换识字与重试自检，并去掉了 VLM 仲裁。
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
 | **端到端上一代（零 `det_model`、零 `UniHIR`）** | `Stage3-v4b` + `Qwen 256² BF16 NoViT` + `Gate 3` | `HSR50` 受损 `89.68%` / 重损 `77.42%` / 全页 `93.19%` / 完好 `94.14%` | 超 `UniHIR` `+2.76 / +1.32 / +1.02 pp` |
 | **端到端高速档（`192² BF16`）** | **`Stage3-v4` + `Qwen 192² BF16 r=32`** | `gen=42.39 s/页`；受损 **`88.63%`** / 全页 **`92.93%`** / 完好 **`94.09%`** | 较 `256²`（`64.26 s`）**`-34.1%` 耗时**，仍超 `UniHIR` **`+1.71 pp`**（快 `~8×`） |
 | **自研字格检测（零 `AutoHDR det_model`）** | **`CharDetYYD D0_Y_base`**（`53.3 ms/页`） | `HSR50` **`F1=99.85%`**（`med50=99.76%`, `sev50=97.61%`, `FN=32`） | 较 `AutoHDR det_model`（`1,809 ms`, `sev50=47.94%`）**快 `33.9×`**、重损 **`+49.7 pp`** |
-| **自研多光 3D-OCR（零 `AutoHDR reg_model`）** | **`Stele3D-OCR 507K O1_3D_Raking4`**（`13.32M`） | 零卷重叠 **`test21`**：`all=97.77%` / **`S=72.06%`**；`HSR50 AURC_dmg -18.2%` | 较 `AutoHDR reg_model`（`1.44 GB`, `test21 S=20.22%`）**小 `108×`**、重损 **`+51.84 pp`** |
+| **RakeOCR 多光识字** | `Stele3D-OCR 507K O1_3D_Raking4`（13.32M） | test21 全体 97.77%、重损 72.06%，val2 重损 25.53% | 相对 O0，test21 重损 +1.84 pp，val2 重损 −0.84 pp |
 | **物理渲染器与解耦（`Track 1.2d`）** | **`P3_Bridge_LocalTau_ModBlur` (`512²`, 冻结 `13` 参数)** | **`real_corr(Y,D)=0.6705`** (全项目最低!)、**`eta_edge=0.000`**、`r_obs=0.05823`、`0.0066/0.55°` | 较 `P0` `r_obs -22.8%`；`L0` 强锐化 `SNR=33.49`；证伪 MLP/CNN |
 | **损伤合成（`DS-V4.2 H1` 混合）** | **`60% FBM_V42 + 25% JaggedOval + 15% Smooth`** | 零裂纹训练下未见斜裂纹 **`85.96%`**, **`UNSEEN_F=57.42%`**, **`voidAUC=0.9882`** | 较单一家族 `G2` 裂纹 **`+28.88 pp`**、较 `G0` 未见字体 **`+22.44 pp`** |
 | **物理反演（`YD-Net V7.1` 完结）** | **`P5 final_refine`（`50.87h` 净更新）** | `v3=0.0532/1.54°`, `ood=0.0487/1.42°`, `ink=0.0062`, **`real490 obs=0.0292`** | `P6` 双种子复现：`B2=0.0550` vs `A2=0.4719`（**`8.6×`**） |
@@ -64,7 +64,7 @@ flowchart TD
 | **[stage3-v5-zero-autohdr.md](stage3-v5-zero-autohdr.md)** | **`Stage3-v5a/v5b` 100% 全开源 SOTA（零 `AutoHDR det/reg`、零 `UniHIR`、零 VLM）** | 受损 **`90.49%`** / 重损 **`79.95%`** / 全页 **`93.40%`**（含跨卷审计说明） |
 | **[stage3-v4-hsr50-results.md](stage3-v4-hsr50-results.md)** | `Stage3-v4a / v4b` 全量 `HSR50` 新 SOTA（零 `det_model`、零 `UniHIR`） | 受损 **`89.68%`** / 重损 **`77.42%`** / 全页 **`93.19%`** |
 | **[chardet-y-yd-decouple.md](chardet-y-yd-decouple.md)** | `CharDetYYD` `2×2` 脱钩消融（取代 `AutoHDR det_model`） | `D0_Y_base` **`F1=99.85%`**、`sev50=97.61%`、快 **`33.9×`** |
-| **[stele3d-ocr-507k-results.md](stele3d-ocr-507k-results.md)** | `Stele3D-OCR 507K` 三臂（取代 `AutoHDR reg_model`）+ 官方 `val2/test21` 基线 | 零卷重叠 `test21 S`: `20.22% →` **`72.06%`**；`HSR50 AURC_dmg -18.2%` |
+| **[stele3d-ocr-507k-results.md](stele3d-ocr-507k-results.md)** | RakeOCR 三臂与 AutoHDR 在 val2、test21 的结果 | test21 重损 20.22% → 72.06%，HSR50 受损 AURC 较 O0 降低 19.1% |
 | **[stele3d-ocr-3d-ablation.md](stele3d-ocr-3d-ablation.md)** | `CrossFont Stele3D-OCR` 跨字体×多打光 2×2 消融 | 多字体+4方位掠射光 **`+9.98 pp`**（重损 `2.44×`） |
 | **[dirB-forensic-reading.md](dirB-forensic-reading.md)** | 方向 B 9+1 臂识字消融 + 全库大正藏 `T01–T32` + `HSR50` 全链对拍 | `B8` 无语料 `+11.33 pp`（边缘 `+16.2 pp`）；全库大正藏 `real490 97.35%`；端到端首超 `UniHIR` |
 | **[cbeta-retrieval-and-region-v2.md](cbeta-retrieval-and-region-v2.md)** | `CBETA v2` 检索跃升 + `RegionUNetV2` 步数对齐消融与 `xyd=0` 因果验证 | `ENS_AD` 达 `AUC 0.9471 / test21 PR 0.8150`；`V2_B_3600` 零 VLM 难区超 `R0`；坐实 `YD` 跨碑增益 |
